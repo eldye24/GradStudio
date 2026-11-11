@@ -11,41 +11,41 @@
   <!-- Main Navigation Landmark -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-between h-16 gap-4">
+      <div class="flex items-center justify-between min-h-16 gap-2 py-2 min-w-0">
         
         <!-- Logo / Brand -->
-        <div class="flex items-center gap-6">
+        <div class="flex items-center gap-3 min-w-0 flex-1">
           <a href="index.html" class="flex items-center gap-2 group min-h-[44px] focus:outline-none focus:ring-2 focus:ring-indigo-500 rounded-lg px-1">
             <span class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-xl shadow-sm">G</span>
             <span class="font-bold text-xl tracking-tight text-slate-900 group-hover:text-indigo-600 transition-colors">GradStudio</span>
           </a>
 
           <!-- Primary Navigation Links -->
-          <nav class="hidden md:flex items-center gap-1" aria-label="Điều hướng chính">
-            <a href="index.html" class="px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors min-h-[44px] flex items-center">
+          <nav class="hidden min-[767px]:flex items-center gap-0.5" aria-label="Điều hướng chính">
+            <a href="index.html" class="whitespace-nowrap px-2 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors min-h-[44px] flex items-center">
               Trang chủ
             </a>
-            <a href="studio.html" aria-current="page" class="px-3 py-2 text-sm font-medium text-indigo-700 bg-indigo-50 border-b-2 border-indigo-600 rounded-t-md min-h-[44px] flex items-center">
+            <a href="studio.html" aria-current="page" class="whitespace-nowrap px-2 py-2 text-sm font-medium text-indigo-700 bg-indigo-50 border-b-2 border-indigo-600 rounded-t-md min-h-[44px] flex items-center">
               Quản lý Studio
             </a>
-            <a href="booking.html" class="px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors min-h-[44px] flex items-center">
+            <a href="booking.html" class="whitespace-nowrap px-2 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors min-h-[44px] flex items-center">
               Chi tiết Booking
             </a>
             
             <!-- Disabled features clearly marked per rules -->
-            <span class="px-3 py-2 text-sm font-medium text-slate-400 cursor-not-allowed flex items-center gap-1 min-h-[44px]">
+            <span class="whitespace-nowrap px-2 py-2 text-sm font-medium text-slate-400 cursor-not-allowed flex items-center gap-1 min-h-[44px]">
               Lịch studio
-              <span class="text-[11px] font-normal px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200">Chưa khả dụng</span>
+              <span class="whitespace-nowrap text-[5px] font-normal px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200"></span>
             </span>
-            <span class="px-3 py-2 text-sm font-medium text-slate-400 cursor-not-allowed flex items-center gap-1 min-h-[44px]">
+            <span class="whitespace-nowrap px-2 py-2 text-sm font-medium text-slate-400 cursor-not-allowed flex items-center gap-1 min-h-[44px]">
               Nhân sự
-              <span class="text-[11px] font-normal px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200">Chưa khả dụng</span>
+              <span class="whitespace-nowrap text-[5px] font-normal px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200"></span>
             </span>
           </nav>
         </div>
 
         <!-- Right User / Admin Profile -->
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-3 shrink-0">
           <div class="flex items-center gap-2 bg-slate-100 py-1.5 px-3 rounded-full border border-slate-200">
             <div class="w-7 h-7 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs">
               T
@@ -61,7 +61,7 @@
   </header>
 
   <!-- Mobile Secondary Navigation Bar -->
-  <div class="md:hidden bg-slate-100 border-b border-slate-200 px-4 py-2">
+  <div class="hidden max-[766px]:block bg-slate-100 border-b border-slate-200 px-4 py-2">
     <nav class="flex items-center justify-between gap-2 text-sm" aria-label="Điều hướng di động">
       <a href="index.html" class="px-2.5 py-2 font-medium text-slate-600 hover:text-slate-900 min-h-[44px] flex items-center">Trang chủ</a>
       <a href="studio.html" aria-current="page" class="px-2.5 py-2 font-bold text-indigo-700 bg-white rounded shadow-sm border border-slate-200 min-h-[44px] flex items-center">Quản lý Studio</a>
@@ -324,7 +324,7 @@
                 <label for="field-package" class="block text-sm font-semibold text-slate-800 mb-1">
                   Gói dịch vụ
                 </label>
-                <input type="text" id="field-package" name="package" readonly value="Gói Tốt nghiệp Premium · 2 giờ · 30 ảnh chính" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3.5 py-2.5 text-slate-900 font-medium text-base">
+                <input type="text" id="field-package" name="package" readonly value="Gói Tốt nghiệp Premium · 2 giờ · 30 ảnh chính" title="Gói Tốt nghiệp Premium · 2 giờ · 30 ảnh chính" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2.5 text-slate-900 font-medium text-sm sm:text-base">
               </div>
             </div>
 
@@ -356,7 +356,7 @@
                 <label for="field-staff" class="block text-sm font-semibold text-slate-800 mb-1">
                   Nhân sự phân công
                 </label>
-                <input type="text" id="field-staff" name="staff" readonly value="Mai (makeup), Tuấn (chụp)" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3.5 py-2.5 text-slate-900 font-medium text-base">
+                <input type="text" id="field-staff" name="staff" readonly value="Mai (makeup), Tuấn (chụp)" title="Mai (makeup), Tuấn (chụp)" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2.5 text-slate-900 font-medium text-sm sm:text-base">
               </div>
             </div>
 
