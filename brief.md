@@ -219,3 +219,42 @@ Hãy tạo mock/data/*.json với dữ liệu khởi tạo (seed) khớp đúng 
 - Có sẵn 1 file ảnh PNG mẫu dùng làm fixture cho ví dụ upload preview (ghi chú rõ đường dẫn file này trong code, tôi sẽ bổ sung file ảnh thật sau).
 
 Đừng tự thêm field nào không được nhắc tới ở các file 01–09 — nếu cần field nào mà README.md không đủ chi tiết để biết tên chính xác, hãy để TODO comment trong JSON thay vì đoán, tôi sẽ xác nhận lại ở phiên tương ứng file đó.
+
+# Prompt 7
+Đây là `docs/api/README.md` + `docs/api/01-auth.md` + `docs/api/02-catalog.md`, và mock hiện có (`lib/`, `server.mjs`, `data/` đã seed). Thực hiện đồng thời cả 2 module `auth` và `catalog` theo đúng tài liệu đặc tả:
+
+1. Viết `mock/routes/auth.mjs`
+
+Implement đúng 3 endpoint trong `01-auth.md`:
+
+- `POST /api/auth/login` (public)
+- `GET /api/auth/me` (mọi role đã đăng nhập)
+- `POST /api/auth/logout` (mọi role đã đăng nhập)
+
+LƯU Ý:
+
+- Đăng nhập KHÔNG bị chặn bởi `MOCK_MODE=error` (xem lại `lib/mode.mjs`).
+- Token phải ổn định qua restart (dạng `token-<userId>`), vì toàn bộ 8 file sau đều dựa vào các token `{{token:linh}}`, `{{token:han}}`, `{{token:thao}}`, `{{token:mai}}`, `{{token:tuan}}`, `{{token:superadmin}}` đúng như bảng mục 2 `README.md`.
+- Sai mật khẩu/email → `401 INVALID_CREDENTIALS` (không phải `UNAUTHORIZED`, đây là 2 mã khác nhau trong registry).
+- Thiếu/sai token ở `/auth/me`, `/auth/logout` → `401 UNAUTHORIZED`.
+
+2. Viết `mock/routes/catalog.mjs`
+
+Implement đúng 4 endpoint public (không cần `Authorization` header, theo mục 2 `README.md`):
+
+- `GET /api/catalog/services`
+- `GET /api/catalog/packages/{packageId}`
+- `GET /api/catalog/gallery`
+- `GET /api/catalog/reviews`
+
+LƯU Ý:
+
+- Đây là endpoint PUBLIC nhưng `README.md` ghi *"The client sends its Bearer token whenever signed in, including on public reads"* — nghĩa là route KHÔNG được bắt buộc có token, nhưng nếu có token hợp lệ đi kèm thì vẫn phải xử lý bình thường, không được lỗi vì có token dư thừa.
+- `{packageId}` không tồn tại → `404 NOT_FOUND`.
+
+3. Tích hợp & Kiểm thử
+
+- Gắn cả `mock/routes/auth.mjs` và `mock/routes/catalog.mjs` vào `server.mjs`, thay thế các route TODO cũ tương ứng.
+- Cho tôi các lệnh `curl` mẫu để test:
+  - **Auth:** Đúng theo ví dụ trong `01-auth.md` cho cả 6 tài khoản demo (`linh`, `han`, `thao`, `mai`, `tuan`, `superadmin`) và test case sai mật khẩu.
+  - **Catalog:** Khớp với `02-catalog.md`, bao gồm cả trường hợp có và không có token.

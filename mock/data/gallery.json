@@ -1,0 +1,26 @@
+[
+  {
+    "id": "gal_01",
+    "title": "Tốt nghiệp cá nhân — Studio Phòng B",
+    "serviceType": "Tốt nghiệp cá nhân",
+    "imageUrl": "/assets/gallery/grad-solo-01.jpg",
+    "alt": "Minh họa buổi chụp tốt nghiệp cá nhân trong studio",
+    "photographerName": "Tuấn"
+  },
+  {
+    "id": "gal_02",
+    "title": "Kỷ yếu lớp — Ảnh tập thể",
+    "serviceType": "Kỷ yếu lớp",
+    "imageUrl": "/assets/gallery/yearbook-01.jpg",
+    "alt": "Minh họa nhóm bạn mặc lễ phục chụp ảnh kỷ yếu",
+    "photographerName": "Tuấn"
+  },
+  {
+    "id": "gal_03",
+    "title": "Chân dung / CV — Studio",
+    "serviceType": "Chân dung / CV",
+    "imageUrl": "/assets/gallery/portrait-01.jpg",
+    "alt": "Minh họa ảnh chân dung với áo vest trên nền sáng",
+    "photographerName": "Tuấn"
+  }
+]

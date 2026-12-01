@@ -37,5 +37,59 @@
         ]
       }
     ]
+  },
+  {
+    "id": "srv_yearbook",
+    "serviceType": "Kỷ yếu lớp",
+    "description": "Chụp ảnh tập thể và ảnh nhóm lưu giữ kỷ niệm cuối cấp.",
+    "startingPrice": 350000,
+    "priceUnit": "per_person",
+    "packages": [
+      {
+        "id": "pkg_yearbook",
+        "name": "Gói Kỷ yếu lớp",
+        "serviceType": "Kỷ yếu lớp",
+        "durationMinutes": 180,
+        "makeupIncluded": false,
+        "editedPhotoLimit": 40,
+        "price": 350000,
+        "priceUnit": "per_person",
+        "depositPercent": 30,
+        "depositAmount": 105000,
+        "remainingAmount": 245000,
+        "availableExtras": [
+          { "code": "makeup", "label": "Trang điểm chuyên nghiệp", "requiresStaffRole": "makeup" },
+          { "code": "costume", "label": "Thuê lễ phục tốt nghiệp", "requiresStaffRole": null }
+        ],
+        "includes": ["3 giờ chụp tập thể và ảnh nhóm", "40 ảnh chỉnh sửa"]
+      }
+    ]
+  },
+  {
+    "id": "srv_portrait",
+    "serviceType": "Chân dung / CV",
+    "description": "Chụp chân dung cá nhân dùng cho hồ sơ nghề nghiệp và CV.",
+    "startingPrice": 690000,
+    "priceUnit": "per_booking",
+    "packages": [
+      {
+        "id": "pkg_portrait",
+        "name": "Gói Chân dung / CV",
+        "serviceType": "Chân dung / CV",
+        "durationMinutes": 60,
+        "makeupIncluded": false,
+        "editedPhotoLimit": 10,
+        "price": 690000,
+        "priceUnit": "per_booking",
+        "depositPercent": 30,
+        "depositAmount": 207000,
+        "remainingAmount": 483000,
+        "availableExtras": [
+          { "code": "makeup", "label": "Trang điểm chuyên nghiệp", "requiresStaffRole": "makeup" },
+          { "code": "costume", "label": "Thuê lễ phục tốt nghiệp", "requiresStaffRole": null }
+        ],
+        "includes": ["1 giờ chụp chân dung tại studio", "10 ảnh chỉnh sửa"]
+      }
+    ]
   }
 ]

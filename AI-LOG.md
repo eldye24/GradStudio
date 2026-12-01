@@ -89,3 +89,11 @@ Asked for: Generate `mock/data/*.json` seed fixtures matching Section 7 ("Sequen
 Kept: Exact fixture identifiers (`conv_1022`, `prop_1022_1`, `GS-1023`, `GS-1025`, `GS-1027`, `prv_01`, `prv_02`), role emails from Section 2, and unseeded state for `conv_1024`/`GS-1024` so sequential API examples can create them cleanly.
 Changed: Seeded modular JSON stores in `mock/data/` with baseline schedule conflicts, locked task states, and `TODO` annotations for resource-specific fields deferred to the `01`–`09` route implementation sessions.
 Rejected: Pre-creating `conv_1024` or `GS-1024` records and inventing undocumented field names not confirmed in `README.md`.
+
+## 2026-12-01 — Implement auth & catalog mock routes (`mock/routes/auth.mjs`, `catalog.mjs`)
+
+Tool: Claude
+Asked for: Implement the 3 authentication endpoints (`POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`) in `mock/routes/auth.mjs` and the 4 public catalog endpoints (`GET /api/catalog/services`, `/packages/{packageId}`, `/gallery`, `/reviews`) in `mock/routes/catalog.mjs`, wire both modules into `mock/server.mjs` replacing their TODO stubs, and provide `curl` verification commands across all 6 demo accounts and error/optional-token cases.
+Kept: All generated route handlers in `mock/routes/auth.mjs` and `mock/routes/catalog.mjs`, deterministic `token-<userId>` session handling, `MOCK_MODE=error` login bypass, `401 INVALID_CREDENTIALS` vs. `401 UNAUTHORIZED` error mapping, optional Bearer token acceptance on public catalog routes, `404 NOT_FOUND` handling for unknown `packageId`, and `mock/server.mjs` route wiring—all passed verification tests without manual edits.
+Changed: N/A
+Rejected: N/A
