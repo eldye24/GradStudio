@@ -8,6 +8,11 @@ const [services, gallery, reviews] = await Promise.all(
   )
 );
 const packages = services.flatMap((service) => service.packages);
+
+export function findPackage(packageId) {
+  return packages.find(({ id }) => id === packageId);
+}
+
 const totalReviews = reviews.length;
 const ratingSum = reviews.reduce((sum, review) => sum + review.rating, 0);
 const averageRating = totalReviews ? Number((ratingSum / totalReviews).toFixed(1)) : 0;
@@ -56,7 +61,7 @@ function getPackage(req, res) {
   } catch {
     return sendError(res, req, NOT_FOUND, `Package '${packageId}' was not found.`);
   }
-  const item = packages.find(({ id }) => id === packageId);
+  const item = findPackage(packageId);
   if (!item) {
     return sendError(res, req, NOT_FOUND, `Package '${packageId}' was not found.`);
   }

@@ -258,3 +258,46 @@ LƯU Ý:
 - Cho tôi các lệnh `curl` mẫu để test:
   - **Auth:** Đúng theo ví dụ trong `01-auth.md` cho cả 6 tài khoản demo (`linh`, `han`, `thao`, `mai`, `tuan`, `superadmin`) và test case sai mật khẩu.
   - **Catalog:** Khớp với `02-catalog.md`, bao gồm cả trường hợp có và không có token.
+
+# Prompt 8
+Đây là docs/api/README.md + docs/api/03-chat.md + docs/api/04-schedule.md, và mock hiện có (sau khi xong auth + catalog) — đính kèm toàn bộ.
+
+Hãy thực hiện đồng thời 2 phần sau:
+
+Phần 1: Viết mock/routes/chat.mjs
+Implement 6 endpoint:
+- POST /api/conversations (Customer)
+- GET /api/conversations (Customer, Admin)
+- GET /api/conversations/{conversationId} (Customer, Admin)
+- POST /api/conversations/{conversationId}/messages (Customer, Admin)
+- POST /api/conversations/{conversationId}/proposals (Admin)
+- POST /api/conversations/{conversationId}/proposals/{proposalId}/respond (Customer)
+
+LƯU Ý QUAN TRỌNG VỀ THỨ TỰ FIXTURE (mục 7 README.md):
+
+- Các ví dụ trong 03-chat.md phải chạy ĐÚNG THỨ TỰ từ trên xuống trên 1 mock mới khởi động — chúng TẠO RA conv_1024/prop_1024_1 (Linh chưa có thread mở nào lúc start, booking GS-1024 sẽ được tạo ở file 05 dựa trên kết quả này).
+- conv_1022/prop_1022_1 là thread của Hân, dùng cho ví dụ TỪ CHỐI proposal (PROPOSAL_EXPIRED khi phản hồi vào proposal cũ sau khi có proposal mới hơn).
+- GS-1023/conv_1023 đã seed sẵn inquiry: null và tin nhắn mới nhất của Linh — ví dụ gửi text đầu tiên trong file này phải route vào đúng conversation này, không tạo mới.
+- Đừng tạo thêm conversation nào ngoài các ID đã nêu.
+
+Quy tắc trạng thái & lỗi:
+- Trạng thái conversation chuyển TỰ ĐỘNG theo mục 3 README.md, Admin không được sửa tay:
+Chưa trả lời → Đang tư vấn (Admin reply/đề xuất giờ, hoặc gửi proposal mới đè lên proposal cũ) → Đã chốt lịch (khách đồng ý) → Hoàn thành (khi booking liên kết Hoàn thành — sẽ nối ở phiên bookings).
+- Lỗi cần xử lý đúng mã: PROPOSAL_EXPIRED (409, phản hồi vào proposal đã bị thay thế), FORBIDDEN (403, không phải chủ cuộc hội thoại), NOT_FOUND (404), VALIDATION_ERROR (400, thiếu field).
+
+Phần 2: Viết mock/routes/schedule.mjs
+Implement 2 endpoint (Admin only):
+- POST /api/schedule/check
+- GET /api/schedule/availability
+
+LƯU Ý:
+- Mai bận ngày 2026-10-24 từ 08:00–12:00 (đã seed) — check 09:00 phải trả về SCHEDULE_CONFLICT (409) với lý do bằng chữ, check giờ chiều (14:00, 15:00) phải trả về trống.
+- Interval kiểm tra là half-open [startTime, endTime) theo đúng định nghĩa SCHEDULE_CONFLICT trong registry — tức là giờ kết thúc ca này trùng giờ bắt đầu ca kia thì KHÔNG coi là trùng.
+- Endpoint này sẽ được GỌI LẠI ở phiên 05-bookings.md cho bước đổi lịch (G10) — viết hàm logic check trùng lịch (ví dụ checkScheduleConflict(date, slots)) tách riêng trong mock/lib hoặc export từ routes/schedule.mjs để routes/bookings.mjs tái sử dụng được, tránh viết trùng lặp.
+
+Tích hợp & Kiểm thử
+- Gắn cả routes/chat.mjs và routes/schedule.mjs vào server.mjs.
+- Cho tôi curl mẫu test:
+  - ĐÚNG THỨ TỰ như các ví dụ trong 03-chat.md.
+  - Khớp với 04-schedule.md, bao gồm cả case trùng (09:00) và case trống (14:00, 15:00, 25/10).
+  

@@ -97,3 +97,11 @@ Asked for: Implement the 3 authentication endpoints (`POST /api/auth/login`, `GE
 Kept: All generated route handlers in `mock/routes/auth.mjs` and `mock/routes/catalog.mjs`, deterministic `token-<userId>` session handling, `MOCK_MODE=error` login bypass, `401 INVALID_CREDENTIALS` vs. `401 UNAUTHORIZED` error mapping, optional Bearer token acceptance on public catalog routes, `404 NOT_FOUND` handling for unknown `packageId`, and `mock/server.mjs` route wiring—all passed verification tests without manual edits.
 Changed: N/A
 Rejected: N/A
+
+## 2026-12-02 — Implement chat proposals & schedule conflict mock routes (`mock/routes/chat.mjs`, `schedule.mjs`)
+
+Tool: Claude
+Asked for: Implement the 6 conversation and proposal endpoints (`POST /api/conversations`, `GET /api/conversations`, `GET /api/conversations/{conversationId}`, `POST /api/conversations/{conversationId}/messages`, `POST /api/conversations/{conversationId}/proposals`, `POST /api/conversations/{conversationId}/proposals/{proposalId}/respond`) in `mock/routes/chat.mjs` and the 2 schedule endpoints (`POST /api/schedule/check`, `GET /api/schedule/availability`) in `mock/routes/schedule.mjs` with a reusable half-open `[startTime, endTime)` conflict helper, wire both into `mock/server.mjs`, and provide sequential verification commands matching `03-chat.md` and `04-schedule.md`.
+Kept: All generated route handlers in `mock/routes/chat.mjs` and `mock/routes/schedule.mjs`, sequential fixture routing (`conv_1023` message append, `conv_1024`/`prop_1024_1` creation, `conv_1022`/`prop_1022_1` decline and `409 PROPOSAL_EXPIRED` handling), automatic conversation status transitions (`Chưa trả lời` → `Đang tư vấn` → `Đã chốt lịch`), reusable half-open `[startTime, endTime)` conflict detection (`409 SCHEDULE_CONFLICT` on Mai's `08:00–12:00` slot vs. clear afternoon slots), and `mock/server.mjs` integration—used as-is without manual edits.
+Changed: N/A
+Rejected: N/A
