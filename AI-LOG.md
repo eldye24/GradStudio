@@ -73,3 +73,11 @@ Asked for: Update `docs/api/07-reminders.md`, `docs/api/08-staff.md`, and `docs/
 Kept: Existing resource file boundaries (`07-` through `09-`), field naming conventions, and `## Changes` sections.
 Changed: Documented the two `409 TASK_LOCKED` boundary conditions in `08-staff.md`, specified mandatory/optional reminder fields and rescheduling/past-due behavior in `07-reminders.md`, and added weekday/weekend hours, `reminderHoursBefore` (default `24`), and mandatory-vs-optional admin account endpoints in `09-admin.md`.
 Rejected: N/A
+
+## 2026-12-01 — Scaffold PA#3 Node.js mock server skeleton (`mock/`)
+
+Tool: Claude
+Asked for: Scaffold the zero-dependency `node:http` mock server architecture (`mock/server.mjs`), shared helper modules (`mock/lib/errors.mjs`, `mode.mjs`, `respond.mjs`, `auth.mjs`), and 9 route stubs (`mock/routes/*.mjs`) covering all 35 endpoints from `docs/api/README.md` with `501 Not Implemented` placeholder handlers, without seeding `mock/data/*.json` or writing endpoint business logic.
+Kept: Strict `node:http` zero-npm-dependency constraint, unified `{ error: { code, message, details } }` envelope, canonical error code registry with default HTTP statuses, deterministic `token-<userId>` Bearer auth lookup, and all 4 `MOCK_MODE` behaviors (`normal`, `slow`, `error` bypassing `POST /api/auth/login`, and recursive `empty` array stripping).
+Changed: Organized route registration as a central `{ method, pattern, handler }` regex dispatch table wired to 9 modular route files mirroring `01-auth.md` through `09-admin.md`, with safe fallback handling when `mock/data/users.json` is not yet seeded.
+Rejected: N/A

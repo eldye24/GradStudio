@@ -182,3 +182,24 @@ SPECIFIC REQUIREMENTS:
 - Clarify Admin accounts scope:
   - Only `"list"` and `"create"` endpoints are mandatory; editing or deleting accounts is NOT supported (no endpoints required).
   - Account locking/unlocking is optional—if included, clearly mark it as optional (not required for grading).
+
+# Prompt 5
+Tôi đang làm mock server cho GradStudio theo rubric PA#3. Đính kèm docs/api/README.md duy nhất (chứa base path, auth, error format chung, bảng status, bảng mã lỗi, và bảng liệt kê toàn bộ 35 endpoint với role/flow/file tương ứng).
+
+Hãy viết PHẦN KHUNG của mock server — CHƯA cần biết chi tiết field/body của từng endpoint (tôi sẽ làm ở các phiên riêng theo từng file 01–09). Yêu cầu:
+
+1. mock/server.mjs — dùng node:http thuần, không npm install. Parse URL + method, match route qua mảng {method, pattern (regex), handler}, đọc MOCK_MODE từ env, lắng nghe PORT (mặc định 3001). Không khớp route nào → trả 404 NOT_FOUND theo error envelope ở mục 4 README.md.
+
+2. mock/lib/errors.mjs — hàm tạo error envelope đúng format mục 4: { error: { code, message, details: [] } }. Export sẵn các hằng mã lỗi trong bảng "Canonical error.code Registry" (VALIDATION_ERROR, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, SCHEDULE_CONFLICT, PROPOSAL_EXPIRED, PROPOSAL_NOT_ACCEPTED, BOOKING_ALREADY_EXISTS, INVALID_STATE_TRANSITION, PENDING_PAYMENT_BLOCK, PAYMENT_WINDOW_EXPIRED, DUPLICATE_PAYMENT, PHOTO_SELECTION_LOCKED, DELIVERY_LOCKED, TASK_LOCKED, EMAIL_ALREADY_EXISTS, OUTSIDE_BUSINESS_HOURS, PHOTO_SELECTION_EMPTY, PHOTO_LIMIT_EXCEEDED, INVALID_CREDENTIALS, INTERNAL_ERROR) kèm status code mặc định tương ứng, để các route sau gọi createError(code, message, details) mà không phải tra bảng lại.
+
+3. mock/lib/mode.mjs — 4 mode theo mục cuối README.md: normal (~150ms delay), slow (~2s delay), error (mọi request trả 500 INTERNAL_ERROR theo error envelope, TRỪ POST /api/auth/login), empty (duyệt đệ quy response trước khi gửi, convert mọi array thành [], kể cả array lồng trong object — giữ nguyên object đơn lẻ).
+
+4. mock/lib/respond.mjs — hàm sendJson(res, status, body, req) set header JSON, áp mode "empty" nếu cần, log 1 dòng "<method> <path> <status>" ra console. Mọi route phải dùng hàm này.
+
+5. mock/lib/auth.mjs — đọc header Authorization: Bearer <token>, token có dạng cố định qua restart (ví dụ token-<userId>), tra user trong mock/data/users.json (sẽ tạo ở phiên sau, tạm để placeholder nếu file chưa có), hàm requireAuth(allowedRoles) trả middleware gắn req.user hoặc trả 401 UNAUTHORIZED / 403 FORBIDDEN theo đúng registry lỗi.
+
+6. Dựa vào bảng 35 endpoint ở mục 6 README.md, tạo sẵn các file mock/routes/*.mjs rỗng theo đúng 9 spec file (auth.mjs, catalog.mjs, chat.mjs, schedule.mjs, bookings.mjs, payments.mjs, reminders.mjs, staff.mjs, admin.mjs), mỗi file export 1 object/array TODO liệt kê đúng path + method sẽ cần implement (lấy từ bảng mục 6), CHƯA viết logic nghiệp vụ — tôi sẽ điền ở phiên riêng kèm file spec chi tiết tương ứng.
+
+7. Gắn toàn bộ route TODO đó vào server.mjs (tạm handler trả 501 "not implemented" để tôi biết endpoint nào chưa làm).
+
+Chưa cần tạo mock/data/*.json ở phiên này — tôi sẽ làm ở phiên seed data riêng.
