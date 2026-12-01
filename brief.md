@@ -103,3 +103,44 @@ SPECIFIC REQUIREMENTS:
 - Add business hour settings (referencing `09-admin.md`):
   - Requests made outside the hours configured by the Admin/Superadmin (with distinctions between weekdays, Mon–Fri, and weekends, Sat–Sun) will trigger an `OUTSIDE_BUSINESS_HOURS` error, accompanied by a message specifying the valid operating hours.
 - Add a note: There are no restrictions preventing bookings for past dates or last-minute (same-day) bookings.
+
+# Prompt 3
+Continuing the GradStudio PA#3 API documentation update: please UPDATE `docs/api/05-bookings.md` and `docs/api/06-payments.md`—without rewriting them from scratch or altering existing structures/field names (unless there is a direct conflict)—and keep all error codes consistent with `docs/api/README.md`.
+
+IMPORTANT REGARDING SCOPE:
+- This is PA#3; the mock server only needs to return static, fixed data—no actual computation is required.
+- For rules describing *how* things are calculated (e.g., race conditions between two clients, 15-minute timeout countdowns, or automatic state inference), simply document the *shape* of the response for those scenarios (which fields, statuses, error codes, or sample messages are returned). Do NOT describe underlying server-side concurrent/processing algorithms or include "pseudocode".
+- Do NOT generate mock data in `mock/data/`, do NOT write/modify any React code, and do NOT write/modify `mock/server.mjs`.
+
+SPECIFIC REQUIREMENTS:
+
+1. `docs/api/05-bookings.md` (booking lifecycle):
+- Add pricing & extras rules:
+  - The total price and the 30% deposit are always calculated by the server; there is no field for Admins to manually override the price.
+  - For `"Class Yearbook"` packages, a mandatory `soLuongNguoi` (number of people) field is required (an integer, minimum threshold e.g., ≥ 1). Total price = unit price × `soLuongNguoi`.
+  - `soLuongNguoi` can only be modified when a booking is in the `"Awaiting 30% Deposit"` state (the server recalculates the price and deposit amount). This field becomes locked once the deposit has been paid (attempts to modify it return a `409` error).
+  - Extras (e.g., makeup, costume rental) are represented as boolean fields; there are no separate price fields for them, as the total booking price is always equal to the package price.
+- Add `"Cancelled"` state to the booking status enum.
+- Add `PATCH /bookings/{id}` endpoint (for rescheduling):
+  - Permitted only if status is `"Awaiting 30% Deposit"` or `"Scheduled"`, AND the `"Photoshoot"` task is not currently `"In Progress"`. Violations return `409 INVALID_STATE_TRANSITION`.
+  - If an active payment transaction exists (not yet timed out), return `409 PENDING_PAYMENT_BLOCK`, including the transaction's expiration timestamp in the message.
+- Add cancellation endpoint:
+  - Follows the same status and `PENDING_PAYMENT_BLOCK` conditions above. Attempting to cancel a `"Completed"` booking returns a `409` error.
+  - Note: The system does not manage refunds; it only updates the booking status to `"Cancelled"`, releases the scheduled slot, cancels any unsent reminders, and tags the associated task as `"Booking Cancelled"`.
+- Add `selected-photos` endpoint:
+  - Allows selecting between `1` and the maximum number of photos permitted by the chosen package.
+  - If `0` photos are selected, return `400 PHOTO_SELECTION_EMPTY`.
+  - If a user attempts to modify the selection after the 70% payment has been made, return `409 PHOTO_SELECTION_LOCKED`.
+  - The 70% payment can only be initiated if the `"Photo Shoot"` task is marked as `"Completed"` AND a valid list of photos has been saved. If these conditions are not met, the `GET booking` response must include fields explaining why the 70% payment option is locked (e.g., `"remainingPaymentLocked": true`, `"remainingPaymentLockReason"`).
+- Add `final-delivery` endpoint:
+  - Accessible only when the 70% payment has been completed AND the `"Photo Editing"` task is marked as `"Completed"`; otherwise, returns `409 DELIVERY_LOCKED`.
+- Add `confirm-delivery` endpoint:
+  - Can only be invoked once the 70% payment has been made and the final photo link is available.
+  - Upon success, the booking is marked as `"Completed"` (and the associated conversation is also automatically marked as `"Completed"`—refer to `03-chat.md`).
+
+2. `docs/api/06-payments.md`:
+- Add a transaction timeout field (suggested: 15 minutes) and an `expiresAt` field to the payment session creation response.
+- Document the session expiration scenario: if a session expires without a result, the session is marked as `"Failed"`, and any late callbacks received after expiration are rejected with `409 PAYMENT_WINDOW_EXPIRED`.
+- Document duplicate payment handling: attempting to re-process a payment that has already succeeded returns `409 DUPLICATE_PAYMENT`.
+- Document the deposit slot race condition (response shape only, no concurrent algorithms): if two clients attempt to place a deposit for the same slot and a callback succeeds after the slot has already been claimed, the booking remains in `"Awaiting 30% Deposit"`, while the payment session is marked as `"Paid"`. In this case, the `GET booking` response includes a field explaining the reason (e.g., `"depositHeldReason": "schedule-taken-by-other-booking"`).
+- Document post-cancellation callback scenario (response shape only): if a successful callback arrives after the Admin has already cancelled the booking, the payment is recorded as `"Paid"`, while the booking remains `"Cancelled"`.

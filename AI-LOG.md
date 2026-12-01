@@ -57,3 +57,11 @@ Asked for: Update `docs/api/03-chat.md` and `docs/api/04-schedule.md` to specify
 Kept: Existing endpoint paths, sample identifiers, and sequential HTTP example formatting in `03-chat.md` and `04-schedule.md`.
 Changed: Added status transition rules (`Unanswered` → `In Consultation` → `Schedule Confirmed` → `Completed`), added declined/expired proposal response shapes, clarified optional makeup-artist conflict skipping, and documented business-hour error responses referencing `09-admin.md`.
 Rejected: Including backend concurrency/matching pseudocode or blocking past/same-day booking requests.
+
+## 2026-12-01 — Update booking lifecycle & payment window specs (`05-bookings.md`, `06-payments.md`)
+
+Tool: Claude
+Asked for: Update `docs/api/05-bookings.md` and `docs/api/06-payments.md` to cover server-calculated pricing (`soLuongNguoi` for Class Yearbook, boolean extras), `"Cancelled"` status, `PATCH /bookings/{id}` rescheduling and cancellation endpoints (`INVALID_STATE_TRANSITION`, `PENDING_PAYMENT_BLOCK`), `selected-photos`, `final-delivery`, and `confirm-delivery` endpoints with lock fields, plus 15-minute payment `expiresAt` timeouts, `PAYMENT_WINDOW_EXPIRED`, `DUPLICATE_PAYMENT`, and response shapes for slot race conditions (`depositHeldReason`) and post-cancellation callbacks.
+Kept: Existing booking resource schema, deposit/remaining payment split structure, and sequential flow examples.
+Changed: Added the new lifecycle endpoints and lock/error response shapes (`PHOTO_SELECTION_EMPTY`, `PHOTO_SELECTION_LOCKED`, `DELIVERY_LOCKED`) in `05-bookings.md`, and documented expired-window, duplicate-payment, and late-callback response states in `06-payments.md`.
+Rejected: N/A
