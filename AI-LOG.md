@@ -39,3 +39,13 @@ Asked for: Run W3C markup validator checks across all pages and generate full-pa
 Kept: Generated image formats and validator success output files.
 Changed: Added missing `alt` attributes on user avatars and connected missing `<label for="...">` elements on input fields to reach 0 W3C errors.
 Rejected: Taking screenshots while JavaScript was enabled.
+
+## PA#3
+
+## 2026-12-01 — Write initial API contract specification (`docs/api/`)
+
+Tool: Claude
+Asked for: Write the complete API contract in `docs/api/` (`README.md` and `01-auth.md` through `09-admin.md`) covering main flow steps G1–G11 with consistent sample data (Linh, Thảo, Mai, Tuấn, Room B, `GS-1024`), unified error format, `{{token:...}}` placeholders, sequential ```http examples, and empty `## Changes` sections, without touching React or mock code.
+Kept: Sequential file numbering (`01-` to `09-`), unified error JSON shape, and sample data consistency across all request/response blocks.
+Changed: Reviewed all generated contract files and split them into 5 logical commits (`README.md` base contract, G1–G2 auth/catalog, G3–G6 chat/schedule, G6–G10 bookings/payments, and G7–G11 reminders/staff/admin) after manual verification against the PA#3 rubric and PA#2 screens.
+Rejected: N/A
