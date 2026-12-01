@@ -65,3 +65,11 @@ Asked for: Update `docs/api/05-bookings.md` and `docs/api/06-payments.md` to cov
 Kept: Existing booking resource schema, deposit/remaining payment split structure, and sequential flow examples.
 Changed: Added the new lifecycle endpoints and lock/error response shapes (`PHOTO_SELECTION_EMPTY`, `PHOTO_SELECTION_LOCKED`, `DELIVERY_LOCKED`) in `05-bookings.md`, and documented expired-window, duplicate-payment, and late-callback response states in `06-payments.md`.
 Rejected: N/A
+
+## 2026-12-01 — Update reminders, staff task locks & admin settings specs (`07-reminders.md`, `08-staff.md`, `09-admin.md`)
+
+Tool: Claude
+Asked for: Update `docs/api/07-reminders.md`, `docs/api/08-staff.md`, and `docs/api/09-admin.md` to define staff task statuses (`Not Started`, `In Progress`, `Completed`) and hard-coded lock rules (`TASK_LOCKED`), reminder reference-time calculation, reschedule history retention, email statuses (`Not Sent`, `Sent`, `Failed`), past-due immediate creation, non-retroactive weekday/weekend opening hours and `reminderHoursBefore` settings, and list/create-only admin account scope.
+Kept: Existing resource file boundaries (`07-` through `09-`), field naming conventions, and `## Changes` sections.
+Changed: Documented the two `409 TASK_LOCKED` boundary conditions in `08-staff.md`, specified mandatory/optional reminder fields and rescheduling/past-due behavior in `07-reminders.md`, and added weekday/weekend hours, `reminderHoursBefore` (default `24`), and mandatory-vs-optional admin account endpoints in `09-admin.md`.
+Rejected: N/A

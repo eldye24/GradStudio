@@ -144,3 +144,41 @@ SPECIFIC REQUIREMENTS:
 - Document duplicate payment handling: attempting to re-process a payment that has already succeeded returns `409 DUPLICATE_PAYMENT`.
 - Document the deposit slot race condition (response shape only, no concurrent algorithms): if two clients attempt to place a deposit for the same slot and a callback succeeds after the slot has already been claimed, the booking remains in `"Awaiting 30% Deposit"`, while the payment session is marked as `"Paid"`. In this case, the `GET booking` response includes a field explaining the reason (e.g., `"depositHeldReason": "schedule-taken-by-other-booking"`).
 - Document post-cancellation callback scenario (response shape only): if a successful callback arrives after the Admin has already cancelled the booking, the payment is recorded as `"Paid"`, while the booking remains `"Cancelled"`.
+
+# Prompt 4
+Continuing the GradStudio PA#3 API documentation update: please UPDATE `docs/api/07-reminders.md`, `docs/api/08-staff.md`, and `docs/api/09-admin.md`—without rewriting them from scratch or altering existing structures/field names (unless there is a direct conflict)—and keep all error codes consistent with `docs/api/README.md`.
+
+IMPORTANT REGARDING SCOPE:
+- This is PA#3; the mock server only needs to return static, fixed data—no actual computation is required.
+- For rules describing *how* things are calculated (e.g., workers sending scheduled emails or automatic state inference), simply document the *shape* of the response for those scenarios (which fields, statuses, error codes, or sample messages are returned). Do NOT include "implementation logic" or "pseudocode".
+- Do NOT generate mock data in `mock/data/`, do NOT write/modify any React code, and do NOT write/modify `mock/server.mjs`.
+
+SPECIFIC REQUIREMENTS:
+
+1. `docs/api/08-staff.md`:
+- Add an enum for task statuses: `"Not Started"`, `"In Progress"`, and `"Completed"`.
+- Staff members may freely transition between these three statuses, with two hard-coded exceptions:
+  a) `"Makeup & Photography"` becomes locked (`409 TASK_LOCKED`) once the client has paid at least 70% of the total.
+  b) `"Photo Editing"` becomes locked (`409 TASK_LOCKED`) once the Admin has attached the link to the final photos.
+- Add a note: Updating a task status does not automatically trigger a change in the booking status.
+
+2. `docs/api/07-reminders.md`:
+- Add reference time rule: The reference time for calculating reminders is the earliest scheduled event for the booking (if makeup is included, it starts from the makeup time; otherwise, it starts from the photography time).
+- Specify mandatory vs. optional content fields:
+  - Mandatory: booking code, date, and earliest reference time.
+  - Optional: staff name and room/studio.
+- Document rescheduling behavior:
+  - If a previously scheduled reminder has not yet been sent, it is cancelled and recalculated.
+  - If a reminder has already been sent, a new one is created (the original sent reminder is retained to preserve history).
+- Define email statuses enum: `"Not Sent"`, `"Sent"`, and `"Failed"`.
+- Add past-due reminder rule: If a reminder's scheduled time falls in the past (due to a last-minute booking or a schedule change), it is still created—not skipped—and appears immediately in the account.
+- Add configuration rule: Changes to the "reminder lead time" configuration (defined in `09-admin.md`) apply only to reminders created or recalculated *after* the change; existing reminders remain unaffected.
+
+3. `docs/api/09-admin.md`:
+- Add settings fields:
+  - Separate opening hours for weekdays (Mon–Fri) and weekends (Sat–Sun).
+  - Reminder lead time (e.g., `reminderHoursBefore`, defaulting to `24`).
+- Add rule note: Changes to settings do NOT apply retroactively to existing bookings or reminders.
+- Clarify Admin accounts scope:
+  - Only `"list"` and `"create"` endpoints are mandatory; editing or deleting accounts is NOT supported (no endpoints required).
+  - Account locking/unlocking is optional—if included, clearly mark it as optional (not required for grading).
