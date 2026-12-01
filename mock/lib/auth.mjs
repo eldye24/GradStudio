@@ -1,27 +1,20 @@
-import { readFile } from 'node:fs/promises';
 import { FORBIDDEN, UNAUTHORIZED } from './errors.mjs';
 import { sendError } from './respond.mjs';
-
-const usersFile = new URL('../data/users.json', import.meta.url);
+import { users } from './state.mjs';
 
 export function createToken(userId) {
   return `token-${userId}`;
 }
 
 export async function readUsers() {
-  try {
-    return JSON.parse(await readFile(usersFile, 'utf8'));
-  } catch (error) {
-    if (error.code === 'ENOENT') return [];
-    throw error;
-  }
+  return users;
 }
 
 export function isActiveUser(user) {
   return user.active !== false;
 }
 
-export function requireAuth(allowedRoles) {
+export function requireAuth(allowedRoles, forbiddenMessage = 'Your role cannot access this endpoint.') {
   return async (req, res, next) => {
     const token = /^Bearer\s+(token-\S+)$/i.exec(req.headers.authorization ?? '')?.[1];
     const users = token ? await readUsers() : [];
@@ -32,7 +25,7 @@ export function requireAuth(allowedRoles) {
       return sendError(res, req, UNAUTHORIZED, 'Missing or invalid Bearer token.');
     }
     if (allowedRoles && !allowedRoles.includes(user.role)) {
-      return sendError(res, req, FORBIDDEN, 'Your role cannot access this endpoint.');
+      return sendError(res, req, FORBIDDEN, forbiddenMessage);
     }
 
     req.user = user;

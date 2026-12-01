@@ -1,7 +1,7 @@
 import { isActiveUser, readUsers, requireAuth } from '../lib/auth.mjs';
 import {
   activePayment, awaitingDeposit, cancelled, cancelUnsentReminders, completed, confirmBookingSchedule,
-  confirmed, findBooking, paymentSummary, sendPendingPaymentBlock, syncTaskLocks, taskStatus, timestamp,
+  confirmed, findBooking, isAssignedStaff, paymentSummary, sendPendingPaymentBlock, syncTaskLocks, taskStatus, timestamp,
 } from '../lib/booking.mjs';
 import {
   BOOKING_ALREADY_EXISTS, DELIVERY_LOCKED, FORBIDDEN, INVALID_STATE_TRANSITION, NOT_FOUND,
@@ -28,9 +28,8 @@ function withBooking(authenticate, handler) {
     const booking = findBooking(id);
     if (!booking) return sendError(res, req, NOT_FOUND, "Booking '" + id + "' was not found.");
     const { role, id: userId } = req.user;
-    const { makeupSlot, shootSlot, retoucherStaffId } = booking.schedule;
     if ((role === 'Customer' && booking.customerId !== userId)
-      || (role === 'Staff' && ![makeupSlot?.staffId, shootSlot.staffId, retoucherStaffId].includes(userId))) {
+      || (role === 'Staff' && !isAssignedStaff(booking, userId))) {
       return sendError(res, req, FORBIDDEN, 'You do not have access to this booking.');
     }
     return handler(req, res, booking);

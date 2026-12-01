@@ -346,3 +346,52 @@ Quy tắc trạng thái & lỗi:
 Tích hợp & Kiểm thử
 - Gắn cả routes/bookings.mjs và routes/payments.mjs vào server.mjs.
 - Không lưu file script test tạm (.sh/.ps1) vào docs/api/ để giữ đồng nhất cấu trúc repo; xuất trực tiếp các lệnh curl mẫu test ĐÚNG THỨ TỰ như ví dụ trong 05-bookings.md và 06-payments.md, bao gồm cả case thanh toán thất bại rồi retry.
+
+# Prompt 10
+Đây là `docs/api/README.md`, `docs/api/07-reminders.md`, `docs/api/08-staff.md`, `docs/api/09-admin.md` và mã nguồn `mock` hiện có (sau khi xong `payments`) — đính kèm toàn bộ.
+
+Hãy thực hiện tuần tự cả 3 phần dưới đây trên cùng codebase `mock`, gắn đầy đủ vào `mock/server.mjs` và cung cấp bộ lệnh `curl` mẫu tương ứng cho từng phần:
+
+Phần 1: `mock/routes/reminders.mjs` (theo `docs/api/README.md` + `docs/api/07-reminders.md`)
+
+Viết `mock/routes/reminders.mjs`, implement:
+- `GET /api/reminders` (`Customer`, `Admin`)
+
+**Lưu ý:**
+- Reminder của `GS-1024` được tạo tự động ở phiên `payments` (sau khi deposit thành công), bắt đầu ở trạng thái `"Chưa gửi"` — ví dụ trong file này đọc lại danh sách đó, không tạo mới.
+- `emailStatus` có 4 giá trị theo mục 3 của `07-reminders.md`: `Chưa gửi`, `Đã gửi`, `Gửi lỗi`, `Đã hủy` (khi booking bị dời lịch hoặc huỷ — nối lại với case `GS-1027` đã huỷ ở phiên `bookings`, reminder liên quan nếu có phải chuyển `Đã hủy`).
+- `Customer` chỉ thấy reminder của chính mình; `Admin` thấy theo quyền quản lý (xem rõ trong `07-reminders.md`).
+- Gắn vào `mock/server.mjs` và xuất `curl` mẫu test khớp với `07-reminders.md`.
+
+Phần 2: `mock/routes/staff.mjs` (theo `docs/api/README.md` + `docs/api/08-staff.md`)
+
+Viết `mock/routes/staff.mjs`, implement 3 endpoint (`Staff` only):
+- `GET /api/staff/tasks`
+- `PATCH /api/staff/tasks/{taskId}`
+- `POST /api/bookings/{bookingId}/previews`
+
+**Lưu ý về fixture:**
+- `GS-1024`: Tuấn hoàn thành `task_1024_shoot`, rồi thử bắt đầu `task_1024_edit` TRƯỚC KHI có photo selection + thanh toán 70% → phải trả `TASK_LOCKED` (`409`). Sau đó Tuấn upload 1 preview qua `POST` previews.
+- `GS-1025`: `task_1025_shoot` của Tuấn vẫn tồn tại nhưng ở trạng thái KHOÁ (`TASK_LOCKED`) vì booking đã hoàn thành / final-delivery đã gắn — test case Staff cố sửa task này phải bị chặn.
+- Preview upload dùng `multipart/form-data` theo mục 1 `README.md`, nhưng mock CÓ THỂ bỏ qua xử lý file thật (*"An uploaded file may be ignored"* — theo rubric), chỉ cần ghi nhận đã nhận file và trả response đúng field.
+- File PNG mẫu dùng cho ví dụ upload đã có trong `mock/data` (từ phiên seed) — dùng đúng tên đó.
+
+**Trạng thái & mã lỗi:**
+- Status Staff Task đúng mục 3 của `08-staff.md`: `Chưa bắt đầu` → `Đang làm` → `Hoàn thành`.
+- Lỗi: `TASK_LOCKED`, `FORBIDDEN` (không phải task của mình), `NOT_FOUND`, `VALIDATION_ERROR`.
+- Gắn vào `mock/server.mjs` và xuất `curl` mẫu test ĐÚNG THỨ TỰ như ví dụ trong `08-staff.md`.
+
+Phần 3: `mock/routes/admin.mjs` (theo `docs/api/README.md` + `docs/api/09-admin.md`)
+
+Viết `mock/routes/admin.mjs`, implement 5 endpoint:
+- `GET /api/admin/accounts` (`Superadmin`)
+- `POST /api/admin/accounts` (`Superadmin`)
+- `PATCH /api/admin/accounts/{accountId}/status` (`Superadmin` — optional theo bảng mục 6, làm nếu `09-admin.md` có mô tả)
+- `GET /api/admin/settings` (`Superadmin`, `Admin` — cả 2 role đọc được)
+- `PUT /api/admin/settings` (chỉ `Superadmin` sửa được)
+
+**Lưu ý:**
+- Tạo account trùng email → `EMAIL_ALREADY_EXISTS` (`409`).
+- `GET /api/admin/settings` cho phép `Admin` đọc nhưng không cho `Admin` sửa — `PUT` phải chặn `Admin` bằng `FORBIDDEN` (`403`), chỉ `Superadmin` mới `PUT` được.
+- Settings bao gồm giờ mở cửa (dùng bởi `OUTSIDE_BUSINESS_HOURS` validation ở các phiên trước — kiểm tra lại logic đó có đọc đúng từ đây không, nếu trước đó hardcode giờ thì sửa lại cho đọc từ settings) và thời gian nhắc trước shoot.
+- Gắn vào `mock/server.mjs` và xuất `curl` mẫu test khớp với `09-admin.md`.

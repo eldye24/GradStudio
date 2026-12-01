@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
-import { INTERNAL_ERROR, NOT_FOUND, createError } from './lib/errors.mjs';
+import { INTERNAL_ERROR, NOT_FOUND } from './lib/errors.mjs';
 import { getMockMode, shouldForceError, waitForMockMode } from './lib/mode.mjs';
-import { sendError, sendJson } from './lib/respond.mjs';
+import { sendError } from './lib/respond.mjs';
 import authRoutes from './routes/auth.mjs';
 import catalogRoutes from './routes/catalog.mjs';
 import chatRoutes from './routes/chat.mjs';
@@ -15,10 +15,6 @@ import adminRoutes from './routes/admin.mjs';
 const port = Number(process.env.PORT ?? 3001);
 const mockMode = getMockMode();
 
-function notImplemented(req, res) {
-  return sendJson(res, 501, createError(INTERNAL_ERROR, 'not implemented'), req);
-}
-
 const routes = [
   ...authRoutes,
   ...catalogRoutes,
@@ -29,7 +25,7 @@ const routes = [
   ...reminderRoutes,
   ...staffRoutes,
   ...adminRoutes,
-].map(({ method, path, handler = notImplemented }) => {
+].map(({ method, path, handler }) => {
   const segments = path.split('/').map((segment) => {
     const parameter = /^\{(\w+)\}$/.exec(segment);
     if (parameter) return `(?<${parameter[1]}>[^/]+)`;

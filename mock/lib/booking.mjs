@@ -23,6 +23,17 @@ export function bookingTasks(booking) {
   return tasks.filter(({ bookingId }) => bookingId === booking.id);
 }
 
+export function taskAssignee(booking, title) {
+  const { makeupSlot, shootSlot, retoucherStaffId } = booking.schedule;
+  if (title === 'Trang điểm') return makeupSlot?.staffId;
+  if (title === 'Chụp ảnh') return shootSlot.staffId;
+  if (title === 'Chỉnh ảnh') return retoucherStaffId;
+}
+
+export function isAssignedStaff(booking, userId) {
+  return ['Trang điểm', 'Chụp ảnh', 'Chỉnh ảnh'].some((title) => taskAssignee(booking, title) === userId);
+}
+
 export function taskStatus(booking, title) {
   return bookingTasks(booking).find(({ taskTitle }) => taskTitle === title)?.status;
 }
@@ -67,10 +78,10 @@ export function syncTaskLocks(booking) {
     let lockReason = null;
     if (booking.status === cancelled) lockReason = 'Booking đã hủy';
     else if (editing && booking.finalFileUrl) lockReason = 'Booking đã có liên kết giao ảnh.';
-    else if (editing && (!booking.paymentSummary.remainingPaid || paymentSummary(booking).remainingPaymentLocked)) {
-      lockReason = 'Khách cần lưu ảnh đã chọn và thanh toán 70% còn lại.';
+    else if (editing && (!booking.paymentSummary.remainingPaid || !booking.selectedPhotoIds.length)) {
+      lockReason = 'Khách chưa chọn ảnh và thanh toán 70% còn lại.';
     } else if (!editing && booking.paymentSummary.remainingPaid) {
-      lockReason = `Công việc ${task.taskTitle} đã bị khóa sau khi khách hoàn tất thanh toán 70%.`;
+      lockReason = `Công việc ${task.taskTitle} đã bị khóa sau khi khách thanh toán đủ 70%.`;
     }
     Object.assign(task, {
       isLocked: lockReason !== null,
@@ -113,18 +124,27 @@ export function confirmBookingSchedule(booking) {
   booking.paymentSummary.depositHeldReason = null;
 
   const { id: bookingId, bookingCode, customerName, packageName, serviceType } = booking;
-  const { shootDate: date, makeupSlot, shootSlot, retoucherStaffId } = booking.schedule;
+  const { shootDate: date, makeupSlot, shootSlot } = booking.schedule;
+  const shootDescription = serviceType === 'Tốt nghiệp cá nhân' && booking.durationMinutes % 60 === 0
+    ? `Chụp ảnh tốt nghiệp cá nhân (${booking.durationMinutes / 60} giờ, chọn ${booking.editedPhotoLimit} ảnh chỉnh sửa)`
+    : `Chụp ảnh theo ${packageName}.`;
   const assignments = [
-    ['shoot', 'Chụp ảnh', shootSlot.staffId, shootSlot, 'photography', `Chụp ảnh theo ${packageName}.`],
-    ['edit', 'Chỉnh ảnh', retoucherStaffId, null, undefined, 'Chỉnh sửa ảnh khách đã chọn.'],
+    ['shoot', 'Chụp ảnh', shootSlot, 'photography', shootDescription],
+    ['edit', 'Chỉnh ảnh', null, 'retouching', 'Chỉnh sửa ảnh khách đã chọn.'],
   ];
   if (makeupSlot) {
-    assignments.unshift(['makeup', 'Trang điểm', makeupSlot.staffId, makeupSlot, undefined, 'Trang điểm trước buổi chụp.']);
+    assignments.unshift(['makeup', 'Trang điểm', makeupSlot, 'makeup', 'Trang điểm trước buổi chụp.']);
   }
   const existing = bookingTasks(booking);
-  for (const [suffix, taskTitle, staffId, slot, taskType, description] of assignments) {
+  for (const [suffix, taskTitle, slot, taskType, description] of assignments) {
     const task = existing.find((item) => item.taskTitle === taskTitle);
-    const timing = { date, startTime: slot?.startTime ?? null, endTime: slot?.endTime ?? null, location: slot?.roomName ?? null };
+    const staffId = taskAssignee(booking, taskTitle);
+    const timing = {
+      date: slot ? date : null,
+      startTime: slot?.startTime ?? null,
+      endTime: slot?.endTime ?? null,
+      location: slot?.roomName ?? null,
+    };
     if (task) Object.assign(task, timing, { staffId });
     else tasks.push({
       id: `task_${bookingCode.slice(3)}_${suffix}`, bookingId, bookingCode, customerName, packageName, serviceType,
