@@ -300,4 +300,49 @@ Tích hợp & Kiểm thử
 - Cho tôi curl mẫu test:
   - ĐÚNG THỨ TỰ như các ví dụ trong 03-chat.md.
   - Khớp với 04-schedule.md, bao gồm cả case trùng (09:00) và case trống (14:00, 15:00, 25/10).
-  
+
+# Prompt 9
+Đây là docs/api/README.md + docs/api/05-bookings.md + docs/api/06-payments.md, và mock hiện có (sau khi xong schedule) — đính kèm toàn bộ.
+Hãy thực hiện đồng thời 2 phần sau:
+
+Phần 1: Viết mock/routes/bookings.mjs
+Implement 8 endpoint:
+- POST /api/bookings (Admin)
+- GET /api/bookings (Customer, Admin)
+- GET /api/bookings/{bookingId} (Customer, Admin, Staff — xử lý quyền xem khác nhau theo role trong CÙNG 1 route)
+- PATCH /api/bookings/{bookingId} (Admin)
+- POST /api/bookings/{bookingId}/cancel (Admin)
+- PUT /api/bookings/{bookingId}/selected-photos (Customer)
+- PATCH /api/bookings/{bookingId}/final-delivery (Admin)
+- POST /api/bookings/{bookingId}/confirm-delivery (Customer)
+
+LƯU Ý VỀ FIXTURE (mục 7 README.md), test phải chạy đúng thứ tự:
+- GS-1024 được tạo trong file này từ prop_1024_1 đã accept ở file 03. Trước khi accept → PROPOSAL_NOT_ACCEPTED (409) nếu Admin thử tạo booking sớm. Nếu conversation đã có booking liên kết → BOOKING_ALREADY_EXISTS (409).
+- GS-1023: đã Đã đặt lịch, previews prv_01/prv_02 đã sẵn, ví dụ ở đây sẽ CHỌN prv_01 và prv_02 qua PUT selected-photos.
+- GS-1025: đã thanh toán đủ, đã có selection, CHƯA có finalFileUrl — ví dụ ở đây ATTACH final link qua PATCH final-delivery rồi customer confirm-delivery.
+- GS-1027: dời lịch (PATCH, gọi lại check trùng lịch từ routes/schedule.mjs) từ 25/10 sang 26/10, rồi HUỶ (POST cancel).
+
+Quy tắc trạng thái & lỗi:
+- Áp đúng các mã lỗi: VALIDATION_ERROR, FORBIDDEN, NOT_FOUND, SCHEDULE_CONFLICT (khi đổi lịch trùng), INVALID_STATE_TRANSITION (ví dụ sửa soLuongNguoi sau khi đã cọc, huỷ booking đã Hoàn thành, dời lịch khi task Chụp ảnh đang Đang làm), PENDING_PAYMENT_BLOCK (có payment session Chờ thanh toán còn hiệu lực), PHOTO_SELECTION_EMPTY, PHOTO_LIMIT_EXCEEDED (vượt editedPhotoLimit), PHOTO_SELECTION_LOCKED (sửa selection sau khi đã thanh toán 70%), DELIVERY_LOCKED (gắn finalFileUrl trước khi đủ điều kiện thanh toán 70% + task Chỉnh ảnh Hoàn thành).
+- Trạng thái booking chuyển đúng mục 3: Chờ cọc 30% → Đã đặt lịch (nối với phiên payments) → Hoàn thành; hoặc → Đã hủy.
+
+Phần 2: Viết mock/routes/payments.mjs
+Implement 3 endpoint:
+- POST /api/payments/checkout (Customer)
+- POST /api/payments/callback (Customer, test gateway)
+- GET /api/payments/{sessionId} (Customer, Admin)
+
+LƯU Ý VỀ FIXTURE:
+- GS-1024: ví dụ có 1 lần thanh toán cọc THẤT BẠI rồi RETRY thành công — sau khi thành công, mock phải TỰ TẠO ra Mai + Tuấn assignments (tasks) và 1 reminder mới (emailStatus: "Chưa gửi"), và booking chuyển Chờ cọc 30% → Đã đặt lịch.
+- GS-1023: ví dụ thanh toán nốt 70% còn lại.
+- Session hết hạn sau 15 phút kể từ lúc tạo (dùng clock thật của mock, không dùng timestamp cố định trong ví dụ — "a session created during grading stays usable for 15 minutes from creation").
+- Mỗi lần tạo payment attempt mới phải có ID riêng biệt (không tái dùng sessionId cũ).
+
+Quy tắc trạng thái & lỗi:
+- Áp đúng mã lỗi: PENDING_PAYMENT_BLOCK (đã có session Chờ thanh toán chưa hết hạn, không cho tạo checkout mới), PAYMENT_WINDOW_EXPIRED (callback tới sau khi hết 15 phút), DUPLICATE_PAYMENT (trả tiền 1 giai đoạn đã trả rồi), NOT_FOUND.
+- Status Payment Session đúng mục 3: Chờ thanh toán → Đã thanh toán / Thất bại.
+- Đây chính là "cổng thanh toán test" mà PA#3 rubric yêu cầu — route này KHÔNG redirect ra ngoài, chỉ trả data để React tự dựng trang test-payment nội bộ với 2 nút giả lập thành công/thất bại gọi /api/payments/callback.
+
+Tích hợp & Kiểm thử
+- Gắn cả routes/bookings.mjs và routes/payments.mjs vào server.mjs.
+- Không lưu file script test tạm (.sh/.ps1) vào docs/api/ để giữ đồng nhất cấu trúc repo; xuất trực tiếp các lệnh curl mẫu test ĐÚNG THỨ TỰ như ví dụ trong 05-bookings.md và 06-payments.md, bao gồm cả case thanh toán thất bại rồi retry.

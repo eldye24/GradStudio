@@ -5,6 +5,9 @@ async function loadFixture(name) {
 }
 
 // Shared in-memory state for routes that participate in the same workflow.
-export const [conversations, messages, proposals, bookings, schedule, settings] = await Promise.all(
-  ['conversations', 'messages', 'proposals', 'bookings', 'schedule', 'settings'].map(loadFixture)
+export const [
+  conversations, messages, proposals, bookings, schedule, settings, payments, tasks, reminders,
+] = await Promise.all(
+  ['conversations', 'messages', 'proposals', 'bookings', 'schedule', 'settings',
+    'payments', 'tasks', 'reminders'].map(loadFixture)
 );

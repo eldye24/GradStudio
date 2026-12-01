@@ -2,7 +2,7 @@ import { requireAuth } from '../lib/auth.mjs';
 import {
   BOOKING_ALREADY_EXISTS, FORBIDDEN, INVALID_STATE_TRANSITION, NOT_FOUND, PROPOSAL_EXPIRED, VALIDATION_ERROR,
 } from '../lib/errors.mjs';
-import { isDate, isTime, readBody } from '../lib/input.mjs';
+import { isDate, isTime, readBody, readPathId } from '../lib/input.mjs';
 import { sendError, sendJson } from '../lib/respond.mjs';
 import { checkScheduleConflict, scheduleConflictError, validateSchedule } from '../lib/schedule.mjs';
 import { bookings, conversations, messages, proposals } from '../lib/state.mjs';
@@ -32,14 +32,6 @@ let nextMessageNumber = 4;
 
 function now() {
   return new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
-}
-
-function readPathId(value) {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
 }
 
 function statusOf(conversation) {
