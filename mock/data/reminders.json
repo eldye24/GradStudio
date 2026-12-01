@@ -1,0 +1,26 @@
+[
+  {
+    "id": "rem_1027_1",
+    "bookingId": "GS-1027",
+    "bookingCode": "GS-1027",
+    "packageName": "Gói Tốt nghiệp Premium",
+    "recipientEmail": "linh@gradstudio.test",
+    "shootDate": "2026-10-25",
+    "anchorTime": "09:00",
+    "channels": [
+      "account",
+      "email"
+    ],
+    "staffNames": [
+      "Mai",
+      "Tuấn"
+    ],
+    "roomName": "Phòng B",
+    "reminderHoursBefore": 24,
+    "scheduledSendAt": "2026-10-24T02:00:00Z",
+    "emailStatus": "Chưa gửi",
+    "sentAt": null,
+    "subject": "[GradStudio] Nhắc lịch chụp GS-1027 ngày 25/10/2026 lúc 09:00",
+    "content": "Nhắc lịch hẹn mã GS-1027 vào ngày 25/10/2026 bắt đầu lúc 09:00 (Make-up: Mai, Chụp: Tuấn tại Phòng B)."
+  }
+]

@@ -203,3 +203,19 @@ Hãy viết PHẦN KHUNG của mock server — CHƯA cần biết chi tiết fie
 7. Gắn toàn bộ route TODO đó vào server.mjs (tạm handler trả 501 "not implemented" để tôi biết endpoint nào chưa làm).
 
 Chưa cần tạo mock/data/*.json ở phiên này — tôi sẽ làm ở phiên seed data riêng.
+
+# Prompt 6
+Đính kèm docs/api/README.md (mục "7. Sequential Example Fixtures" là phần quan trọng nhất ở đây) và mock/lib/ + server.mjs đã dựng ở phiên trước.
+
+Hãy tạo mock/data/*.json với dữ liệu khởi tạo (seed) khớp đúng bảng fixtures trong README.md:
+
+- Tài khoản demo đúng bảng mục 2: linh, han (cả 2 Customer), thao (Admin), mai + tuan (Staff), superadmin — email đúng như bảng, mật khẩu demo tự đặt đơn giản.
+- conv_1024 / prop_1024_1 / GS-1024: Linh, chưa có thread mở nào lúc khởi tạo cho case này — các example sẽ TỰ TẠO ra nó tuần tự (không seed sẵn), chỉ cần đảm bảo data nền (Mai bận 08:00–12:00 ngày 2026-10-24) đã có sẵn để check trùng lịch đúng.
+- conv_1022 / prop_1022_1: thread riêng của Hân, status "Đang tư vấn", có 1 proposal đang chờ (dùng cho ví dụ từ chối).
+- GS-1023 / conv_1023: booking đã "Đã đặt lịch" của Linh, ngày KHÔNG trùng GS-1024, điều ảnh đã xong, đã đóng cọc, chưa đóng 70% còn lại, chưa chọn ảnh, conversation liên kết có status "Đã chốt lịch", inquiry: null, có sẵn previews prv_01 và prv_02.
+- GS-1025: booking đã thanh toán đủ của Linh, đã hoàn thành chụp + chỉnh ảnh, có conversation liên kết, đã có selection ảnh, CHƯA có finalFileUrl, task_1025_shoot của Tuấn vẫn tồn tại ở trạng thái khoá (locked).
+- GS-1027: booking đã "Đã đặt lịch", không có payment session đang active, chưa bắt đầu chụp, ngày 2026-10-25 (sẽ dời sang 2026-10-26 rồi huỷ trong ví dụ sau).
+- Mỗi reminder mới tạo mặc định "Chưa gửi".
+- Có sẵn 1 file ảnh PNG mẫu dùng làm fixture cho ví dụ upload preview (ghi chú rõ đường dẫn file này trong code, tôi sẽ bổ sung file ảnh thật sau).
+
+Đừng tự thêm field nào không được nhắc tới ở các file 01–09 — nếu cần field nào mà README.md không đủ chi tiết để biết tên chính xác, hãy để TODO comment trong JSON thay vì đoán, tôi sẽ xác nhận lại ở phiên tương ứng file đó.

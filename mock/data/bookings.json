@@ -1,0 +1,192 @@
+[
+  {
+    "id": "GS-1023",
+    "bookingCode": "GS-1023",
+    "conversationId": "conv_1023",
+    "proposalId": "prop_1023_1",
+    "customerId": "usr_linh",
+    "customerName": "Nguyễn Thúy Linh",
+    "customerEmail": "linh@gradstudio.test",
+    "packageId": "pkg_grad_premium",
+    "packageName": "Gói Tốt nghiệp Premium",
+    "serviceType": "Tốt nghiệp cá nhân",
+    "durationMinutes": 120,
+    "editedPhotoLimit": 30,
+    "soLuongNguoi": null,
+    "extras": {
+      "makeup": true,
+      "costume": false
+    },
+    "status": "Đã đặt lịch",
+    "paymentSummary": {
+      "totalAmount": 1800000,
+      "depositPercent": 30,
+      "depositAmount": 540000,
+      "depositPaid": true,
+      "remainingAmount": 1260000,
+      "remainingPaid": false,
+      "remainingPaymentLocked": true,
+      "remainingPaymentLockReason": "Khách chưa lưu danh sách ảnh chọn.",
+      "depositHeldReason": null,
+      "lastPaymentError": null
+    },
+    "schedule": {
+      "shootDate": "2026-10-22",
+      "makeupSlot": {
+        "startTime": "08:00",
+        "endTime": "09:00",
+        "staffId": "usr_mai",
+        "staffName": "Mai"
+      },
+      "shootSlot": {
+        "startTime": "09:00",
+        "endTime": "11:00",
+        "staffId": "usr_tuan",
+        "staffName": "Tuấn",
+        "roomId": "room_b",
+        "roomName": "Phòng B"
+      },
+      "retoucherStaffId": "usr_tuan",
+      "retoucherStaffName": "Tuấn"
+    },
+    "originalRequest": null,
+    "previewPhotos": [
+      {
+        "id": "prv_01",
+        "url": "/assets/previews/gs-1023/01.jpg",
+        "filename": "IMG_1001.JPG"
+      },
+      {
+        "id": "prv_02",
+        "url": "/assets/previews/gs-1023/02.jpg",
+        "filename": "IMG_1002.JPG"
+      }
+    ],
+    "selectedPhotoIds": [],
+    "finalFileUrl": null,
+    "createdAt": "2026-10-17T02:04:00Z",
+    "updatedAt": "2026-10-22T05:00:00Z"
+  },
+  {
+    "id": "GS-1025",
+    "bookingCode": "GS-1025",
+    "conversationId": "conv_1025",
+    "proposalId": "prop_1025_1",
+    "customerId": "usr_linh",
+    "customerName": "Nguyễn Thúy Linh",
+    "customerEmail": "linh@gradstudio.test",
+    "packageId": "pkg_grad_premium",
+    "packageName": "Gói Tốt nghiệp Premium",
+    "serviceType": "Tốt nghiệp cá nhân",
+    "durationMinutes": 120,
+    "editedPhotoLimit": 30,
+    "soLuongNguoi": null,
+    "extras": {
+      "makeup": true,
+      "costume": false
+    },
+    "status": "Đã đặt lịch",
+    "paymentSummary": {
+      "totalAmount": 1800000,
+      "depositPercent": 30,
+      "depositAmount": 540000,
+      "depositPaid": true,
+      "remainingAmount": 1260000,
+      "remainingPaid": true,
+      "remainingPaymentLocked": false,
+      "remainingPaymentLockReason": null,
+      "depositHeldReason": null,
+      "lastPaymentError": null
+    },
+    "schedule": {
+      "shootDate": "2026-10-21",
+      "makeupSlot": {
+        "startTime": "13:00",
+        "endTime": "14:00",
+        "staffId": "usr_mai",
+        "staffName": "Mai"
+      },
+      "shootSlot": {
+        "startTime": "14:00",
+        "endTime": "16:00",
+        "staffId": "usr_tuan",
+        "staffName": "Tuấn",
+        "roomId": "room_b",
+        "roomName": "Phòng B"
+      },
+      "retoucherStaffId": "usr_tuan",
+      "retoucherStaffName": "Tuấn"
+    },
+    "originalRequest": null,
+    "previewPhotos": [
+      {
+        "id": "prv_1025_01",
+        "url": "/assets/previews/gs-1025/01.jpg",
+        "filename": "IMG_2001.JPG"
+      }
+    ],
+    "selectedPhotoIds": [
+      "prv_1025_01"
+    ],
+    "finalFileUrl": null,
+    "createdAt": "2026-10-16T03:30:00Z",
+    "updatedAt": "2026-10-23T09:00:00Z"
+  },
+  {
+    "id": "GS-1027",
+    "bookingCode": "GS-1027",
+    "conversationId": "conv_1027",
+    "proposalId": "prop_1027_1",
+    "customerId": "usr_linh",
+    "customerName": "Nguyễn Thúy Linh",
+    "customerEmail": "linh@gradstudio.test",
+    "packageId": "pkg_grad_premium",
+    "packageName": "Gói Tốt nghiệp Premium",
+    "serviceType": "Tốt nghiệp cá nhân",
+    "durationMinutes": 120,
+    "editedPhotoLimit": 30,
+    "soLuongNguoi": null,
+    "extras": {
+      "makeup": true,
+      "costume": false
+    },
+    "status": "Đã đặt lịch",
+    "paymentSummary": {
+      "totalAmount": 1800000,
+      "depositPercent": 30,
+      "depositAmount": 540000,
+      "depositPaid": true,
+      "remainingAmount": 1260000,
+      "remainingPaid": false,
+      "remainingPaymentLocked": true,
+      "remainingPaymentLockReason": "Công việc Chụp ảnh chưa Hoàn thành và khách chưa lưu danh sách ảnh chọn.",
+      "depositHeldReason": null,
+      "lastPaymentError": null
+    },
+    "schedule": {
+      "shootDate": "2026-10-25",
+      "makeupSlot": {
+        "startTime": "09:00",
+        "endTime": "10:00",
+        "staffId": "usr_mai",
+        "staffName": "Mai"
+      },
+      "shootSlot": {
+        "startTime": "10:00",
+        "endTime": "12:00",
+        "staffId": "usr_tuan",
+        "staffName": "Tuấn",
+        "roomId": "room_b",
+        "roomName": "Phòng B"
+      },
+      "retoucherStaffId": "usr_tuan",
+      "retoucherStaffName": "Tuấn"
+    },
+    "originalRequest": null,
+    "previewPhotos": [],
+    "selectedPhotoIds": [],
+    "finalFileUrl": null,
+    "createdAt": "2026-10-17T03:30:00Z",
+    "updatedAt": "2026-10-17T03:40:00Z"
+  }
+]

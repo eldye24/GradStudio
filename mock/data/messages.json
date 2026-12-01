@@ -1,0 +1,53 @@
+[
+  {
+    "id": "msg_1022_initial",
+    "conversationId": "conv_1022",
+    "senderId": "usr_han",
+    "senderName": "Hân",
+    "senderRole": "Customer",
+    "type": "text",
+    "content": "Chào studio, mình muốn hỏi lịch chụp tốt nghiệp ngày 23/10 ạ.",
+    "createdAt": "2026-10-17T01:00:00Z"
+  },
+  {
+    "id": "msg_1022_proposal",
+    "conversationId": "conv_1022",
+    "senderId": "usr_thao",
+    "senderName": "Thảo",
+    "senderRole": "Admin",
+    "type": "schedule_proposal",
+    "proposalId": "prop_1022_1",
+    "content": "Studio đề xuất make-up lúc 15:00 và chụp lúc 16:00 tại Phòng B.",
+    "createdAt": "2026-10-17T02:15:00Z"
+  },
+  {
+    "id": "msg_1023_initial",
+    "conversationId": "conv_1023",
+    "senderId": "usr_linh",
+    "senderName": "Nguyễn Thúy Linh",
+    "senderRole": "Customer",
+    "type": "text",
+    "content": "Mình xác nhận lịch chụp sáng 22/10 tại Phòng B ạ.",
+    "createdAt": "2026-10-18T01:58:00Z"
+  },
+  {
+    "id": "msg_1025_initial",
+    "conversationId": "conv_1025",
+    "senderId": "usr_linh",
+    "senderName": "Nguyễn Thúy Linh",
+    "senderRole": "Customer",
+    "type": "text",
+    "content": "Mình xác nhận lịch chụp chiều 21/10 tại Phòng B ạ.",
+    "createdAt": "2026-10-16T03:30:00Z"
+  },
+  {
+    "id": "msg_1027_initial",
+    "conversationId": "conv_1027",
+    "senderId": "usr_linh",
+    "senderName": "Nguyễn Thúy Linh",
+    "senderRole": "Customer",
+    "type": "text",
+    "content": "Mình xác nhận lịch chụp sáng 25/10 tại Phòng B ạ.",
+    "createdAt": "2026-10-17T03:30:00Z"
+  }
+]

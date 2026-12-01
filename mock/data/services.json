@@ -1,0 +1,41 @@
+[
+  {
+    "id": "srv_grad_solo",
+    "serviceType": "Tốt nghiệp cá nhân",
+    "description": "Chụp ảnh tốt nghiệp cá nhân trong studio hoặc ngoại cảnh với hỗ trợ make-up và trang phục.",
+    "startingPrice": 1800000,
+    "priceUnit": "per_booking",
+    "packages": [
+      {
+        "id": "pkg_grad_premium",
+        "name": "Gói Tốt nghiệp Premium",
+        "serviceType": "Tốt nghiệp cá nhân",
+        "durationMinutes": 120,
+        "makeupIncluded": true,
+        "editedPhotoLimit": 30,
+        "price": 1800000,
+        "priceUnit": "per_booking",
+        "depositPercent": 30,
+        "depositAmount": 540000,
+        "remainingAmount": 1260000,
+        "availableExtras": [
+          {
+            "code": "makeup",
+            "label": "Trang điểm chuyên nghiệp",
+            "requiresStaffRole": "makeup"
+          },
+          {
+            "code": "costume",
+            "label": "Thuê lễ phục tốt nghiệp",
+            "requiresStaffRole": null
+          }
+        ],
+        "includes": [
+          "2 giờ chụp tại studio",
+          "30 ảnh chỉnh sửa chi tiết",
+          "Toàn bộ file gốc chất lượng cao"
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,62 @@
+[
+  {
+    "sessionId": "pay_sess_1023_dep",
+    "bookingId": "GS-1023",
+    "phase": "deposit",
+    "amount": 540000,
+    "currency": "VND",
+    "status": "Đã thanh toán",
+    "timeoutMinutes": 15,
+    "checkoutUrl": "/payment/gateway?sessionId=pay_sess_1023_dep",
+    "returnUrl": "/booking/GS-1023/payment-result",
+    "createdAt": "2026-10-17T02:05:00Z",
+    "expiresAt": "2026-10-17T02:20:00Z",
+    "failureReason": null,
+    "processedAt": "2026-10-17T02:06:00Z"
+  },
+  {
+    "sessionId": "pay_sess_1025_dep",
+    "bookingId": "GS-1025",
+    "phase": "deposit",
+    "amount": 540000,
+    "currency": "VND",
+    "status": "Đã thanh toán",
+    "timeoutMinutes": 15,
+    "checkoutUrl": "/payment/gateway?sessionId=pay_sess_1025_dep",
+    "returnUrl": "/booking/GS-1025/payment-result",
+    "createdAt": "2026-10-16T03:35:00Z",
+    "expiresAt": "2026-10-16T03:50:00Z",
+    "failureReason": null,
+    "processedAt": "2026-10-16T03:36:00Z"
+  },
+  {
+    "sessionId": "pay_sess_1025_final",
+    "bookingId": "GS-1025",
+    "phase": "final",
+    "amount": 1260000,
+    "currency": "VND",
+    "status": "Đã thanh toán",
+    "timeoutMinutes": 15,
+    "checkoutUrl": "/payment/gateway?sessionId=pay_sess_1025_final",
+    "returnUrl": "/booking/GS-1025/payment-result",
+    "createdAt": "2026-10-22T07:00:00Z",
+    "expiresAt": "2026-10-22T07:15:00Z",
+    "failureReason": null,
+    "processedAt": "2026-10-22T07:01:00Z"
+  },
+  {
+    "sessionId": "pay_sess_1027_dep",
+    "bookingId": "GS-1027",
+    "phase": "deposit",
+    "amount": 540000,
+    "currency": "VND",
+    "status": "Đã thanh toán",
+    "timeoutMinutes": 15,
+    "checkoutUrl": "/payment/gateway?sessionId=pay_sess_1027_dep",
+    "returnUrl": "/booking/GS-1027/payment-result",
+    "createdAt": "2026-10-17T03:35:00Z",
+    "expiresAt": "2026-10-17T03:50:00Z",
+    "failureReason": null,
+    "processedAt": "2026-10-17T03:36:00Z"
+  }
+]

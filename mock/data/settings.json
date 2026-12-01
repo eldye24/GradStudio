@@ -1,0 +1,12 @@
+{
+  "weekdayHours": {
+    "openTime": "08:00",
+    "closeTime": "20:00"
+  },
+  "weekendHours": {
+    "openTime": "08:00",
+    "closeTime": "20:00"
+  },
+  "reminderHoursBefore": 24,
+  "updatedAt": "2026-10-01T00:00:00Z"
+}

@@ -81,3 +81,11 @@ Asked for: Scaffold the zero-dependency `node:http` mock server architecture (`m
 Kept: Strict `node:http` zero-npm-dependency constraint, unified `{ error: { code, message, details } }` envelope, canonical error code registry with default HTTP statuses, deterministic `token-<userId>` Bearer auth lookup, and all 4 `MOCK_MODE` behaviors (`normal`, `slow`, `error` bypassing `POST /api/auth/login`, and recursive `empty` array stripping).
 Changed: Organized route registration as a central `{ method, pattern, handler }` regex dispatch table wired to 9 modular route files mirroring `01-auth.md` through `09-admin.md`, with safe fallback handling when `mock/data/users.json` is not yet seeded.
 Rejected: N/A
+
+## 2026-12-01 — Seed initial mock fixtures aligned with README (`mock/data/`)
+
+Tool: Claude
+Asked for: Generate `mock/data/*.json` seed fixtures matching Section 7 ("Sequential Example Fixtures") of `docs/api/README.md`, including demo accounts (`linh`, `han`, `thao`, `mai`, `tuan`, `superadmin`), baseline schedule occupancy (Mai booked `08:00–12:00` on `2026-10-24`), active thread `conv_1022` with pending `prop_1022_1`, pre-seeded bookings (`GS-1023` with `prv_01`/`prv_02`, `GS-1025` fully paid with locked `task_1025_shoot` and no `finalFileUrl`, `GS-1027` scheduled on `2026-10-25`), default `"Chưa gửi"` reminder status, and a documented sample PNG fixture path, leaving explicit `TODO` markers for unconfirmed schema fields instead of guessing.
+Kept: Exact fixture identifiers (`conv_1022`, `prop_1022_1`, `GS-1023`, `GS-1025`, `GS-1027`, `prv_01`, `prv_02`), role emails from Section 2, and unseeded state for `conv_1024`/`GS-1024` so sequential API examples can create them cleanly.
+Changed: Seeded modular JSON stores in `mock/data/` with baseline schedule conflicts, locked task states, and `TODO` annotations for resource-specific fields deferred to the `01`–`09` route implementation sessions.
+Rejected: Pre-creating `conv_1024` or `GS-1024` records and inventing undocumented field names not confirmed in `README.md`.

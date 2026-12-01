@@ -1,0 +1,32 @@
+[
+  {
+    "date": "2026-10-24",
+    "staff": [
+      {
+        "staffId": "usr_mai",
+        "staffName": "Mai",
+        "specialty": "Make-up",
+        "busySlots": [
+          {
+            "startTime": "08:00",
+            "endTime": "12:00",
+            "reason": "Mai bận 08:00–12:00"
+          }
+        ]
+      },
+      {
+        "staffId": "usr_tuan",
+        "staffName": "Tuấn",
+        "specialty": "Photographer",
+        "busySlots": []
+      }
+    ],
+    "rooms": [
+      {
+        "roomId": "room_b",
+        "roomName": "Phòng B",
+        "busySlots": []
+      }
+    ]
+  }
+]

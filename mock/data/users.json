@@ -1,0 +1,52 @@
+[
+  {
+    "id": "usr_linh",
+    "fullName": "Nguyễn Thúy Linh",
+    "email": "linh@gradstudio.test",
+    "password": "password123",
+    "role": "Customer",
+    "homeRoute": "/booking"
+  },
+  {
+    "id": "usr_han",
+    "fullName": "Hân",
+    "email": "han@gradstudio.test",
+    "password": "password123",
+    "role": "Customer",
+    "homeRoute": "/booking"
+  },
+  {
+    "id": "usr_thao",
+    "fullName": "Thảo",
+    "email": "thao@gradstudio.test",
+    "password": "password123",
+    "role": "Admin",
+    "homeRoute": "/studio",
+    "active": true,
+    "createdAt": "2026-09-01T00:00:00Z"
+  },
+  {
+    "id": "usr_mai",
+    "fullName": "Mai",
+    "email": "mai@gradstudio.test",
+    "password": "password123",
+    "role": "Staff",
+    "homeRoute": "/staff"
+  },
+  {
+    "id": "usr_tuan",
+    "fullName": "Tuấn",
+    "email": "tuan@gradstudio.test",
+    "password": "password123",
+    "role": "Staff",
+    "homeRoute": "/staff"
+  },
+  {
+    "id": "usr_superadmin",
+    "fullName": "System Superadmin",
+    "email": "superadmin@gradstudio.test",
+    "password": "password123",
+    "role": "Superadmin",
+    "homeRoute": "/admin"
+  }
+]
