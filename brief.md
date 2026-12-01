@@ -69,3 +69,37 @@ Prefix each filename with a sequence number (e.g., `01-auth.md`, `02-catalog.md`
 Once completed, provide the following: (a) a full list of all created endpoints and the corresponding G-steps (G1–G11) they support, and (b) an indication of whether any G-steps (G1–G11) lack a corresponding endpoint.
 
 DO NOT write React code, DO NOT create a mock server, and DO NOT create any files outside of the `docs/api/` directory at this stage. (All content must be in English and contained within the `.md` files.) If you require additional documentation to proceed, please ask; do not make assumptions or write content without clarification.
+
+# Prompt 2
+Continuing the GradStudio API documentation update: please UPDATE `docs/api/03-chat.md` and `docs/api/04-schedule.md`—without rewriting them from scratch or altering existing structures/field names (unless there is a direct conflict)—and keep all error codes consistent with `docs/api/README.md`.
+
+IMPORTANT REGARDING SCOPE:
+- This is PA#3; the mock server only needs to return static, fixed data—no actual computation is required.
+- For rules describing *how* things are calculated (e.g., automatic state inference or conflict checks), simply document the *shape* of the response for those scenarios (which fields, statuses, error codes, or sample messages are returned). Do NOT include "implementation logic" or "pseudocode".
+- Do NOT generate mock data in `mock/data/`, do NOT write/modify any React code, and do NOT write/modify `mock/server.mjs`.
+
+SPECIFIC REQUIREMENTS:
+
+1. `docs/api/03-chat.md` (conversations & scheduling proposals):
+- Define `status` transitions:
+  - `"Unanswered"` → `"In Consultation"` automatically when the Admin sends the first reply.
+  - `"In Consultation"` → `"Schedule Confirmed"` when the client accepts a proposal.
+  - `"Schedule Confirmed"` → `"Completed"` automatically when the associated booking reaches the `"Completed"` state.
+  - If a booking is canceled, the conversation status remains `"Schedule Confirmed"` (no specific transition).
+- Add a new message routing rule:
+  - A client may have at most one open conversation that does not yet have an associated booking.
+  - Messages sent from the service page (without selecting a specific conversation) should be appended to the most recent non-`"Completed"` conversation; if none exists, a new conversation should be created.
+  - Within a conversation: If a booking already exists, subsequent messages are appended to the existing thread; however, a new scheduling request always initiates a new conversation.
+- Add/update the `proposals` endpoint:
+  - A new proposal overwrites any previous one (the old proposal immediately becomes invalid; if a client attempts to respond to an expired proposal, the system returns a `PROPOSAL_EXPIRED` error).
+  - If a client has already accepted a proposal but the Admin sends a new one before the booking is created, the previously accepted proposal becomes invalid, and the conversation status reverts to `"In Consultation"` / `"Consulting"` (keep status naming consistent with existing file).
+- Include an example response for the scenario where a proposal is declined (the conversation status remains `"In Consultation"` / `"Consulting"`).
+
+2. `docs/api/04-schedule.md` (scheduling conflict checks):
+- Clarify conflict check scope:
+  - Conflict checks are performed only based on assigned personnel (makeup artists, photographers) and the studio/room.
+  - If no makeup artist is selected for a booking, the makeup artist availability check is skipped.
+  - Time slots follow a half-open interval—`[start, end)`—meaning if one session ends at `14:00`, the next session can begin at `14:00` without requiring a buffer period; this is not considered a conflict.
+- Add business hour settings (referencing `09-admin.md`):
+  - Requests made outside the hours configured by the Admin/Superadmin (with distinctions between weekdays, Mon–Fri, and weekends, Sat–Sun) will trigger an `OUTSIDE_BUSINESS_HOURS` error, accompanied by a message specifying the valid operating hours.
+- Add a note: There are no restrictions preventing bookings for past dates or last-minute (same-day) bookings.

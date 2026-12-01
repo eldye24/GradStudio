@@ -49,3 +49,11 @@ Asked for: Write the complete API contract in `docs/api/` (`README.md` and `01-a
 Kept: Sequential file numbering (`01-` to `09-`), unified error JSON shape, and sample data consistency across all request/response blocks.
 Changed: Reviewed all generated contract files and split them into 5 logical commits (`README.md` base contract, G1–G2 auth/catalog, G3–G6 chat/schedule, G6–G10 bookings/payments, and G7–G11 reminders/staff/admin) after manual verification against the PA#3 rubric and PA#2 screens.
 Rejected: N/A
+
+## 2026-12-01 — Update chat proposal & schedule conflict specs (`03-chat.md`, `04-schedule.md`)
+
+Tool: Claude
+Asked for: Update `docs/api/03-chat.md` and `docs/api/04-schedule.md` to specify conversation status transitions, single-open-conversation routing rules, proposal overwriting/expiration (`PROPOSAL_EXPIRED`) and decline responses, `[start, end)` half-open interval conflict checks for assigned staff and rooms, and weekday/weekend business hour validation (`OUTSIDE_BUSINESS_HOURS`), documenting only response shapes without server-side algorithms.
+Kept: Existing endpoint paths, sample identifiers, and sequential HTTP example formatting in `03-chat.md` and `04-schedule.md`.
+Changed: Added status transition rules (`Unanswered` → `In Consultation` → `Schedule Confirmed` → `Completed`), added declined/expired proposal response shapes, clarified optional makeup-artist conflict skipping, and documented business-hour error responses referencing `09-admin.md`.
+Rejected: Including backend concurrency/matching pseudocode or blocking past/same-day booking requests.
