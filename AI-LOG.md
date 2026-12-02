@@ -265,3 +265,11 @@ Asked for: Investigate and fix the authentication and logout flow bug in `client
 Kept: All generated fixes in `AuthContext`, route guards, header logout handlers, and `Login.jsx` ensuring complete session/storage cleanup on logout, immediate navigation to `/`, and role-checked post-login redirects in `client/src/`.
 Changed: N/A
 Rejected: N/A
+
+## 2026-12-02 — Fix role-aware post-login redirect and Admin default route (`client/src/`)
+
+Tool: Claude
+Asked for: Fix a post-login redirect bug in `client/` (`Login.jsx` and route guard / role routing config) where an unauthenticated visitor opening a customer-only route (e.g., `/my-bookings`), getting redirected to `/login`, and then signing in with an Admin account (`thao`) gets redirected back to `/my-bookings` with an access-denied message instead of `/admin/bookings`, without modifying `docs/api/` or `mock/` or installing new packages: (1) inspect how `ProtectedRoute` / route guards pass the intended destination (`location.state?.from` or search params) to `Login.jsx` and how role-to-route permissions are defined; (2) check whether the newly authenticated user's `role` is permitted to access the saved `from` path before redirecting—honoring `from` when permitted (e.g., signing in as `customer` `linh` for `/my-bookings`) and ignoring `from` to redirect to the role's default home route when missing or unpermitted; (3) ensure the `admin` role's default landing/home route is consistently `/admin/bookings` across `Login.jsx` and role-redirect helpers while keeping semantic HTML, existing API calls, responsive rules (360px, 768px, 1280px), and a minimal diff.
+Kept: All generated updates to `Login.jsx`, route guards, and role-routing helpers enforcing role-compatible `from` redirect checks and setting `/admin/bookings` as the consistent default Admin home route in `client/src/`.
+Changed: N/A
+Rejected: N/A

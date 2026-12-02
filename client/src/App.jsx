@@ -18,6 +18,7 @@ import StaffJobDetailPage from './pages/staff/StaffJobDetailPage.jsx'
 import AdminAccountsPage from './pages/superadmin/AdminAccountsPage.jsx'
 import AdminSettingsPage from './pages/superadmin/AdminSettingsPage.jsx'
 import { useAuth } from './context/AuthContext.jsx'
+import { protectedGroups } from './protectedRoutes.js'
 
 function ChatRoute() {
   const { user } = useAuth()
@@ -25,29 +26,6 @@ function ChatRoute() {
     ? <CustomerChatPage />
     : <AdminConversationsPage />
 }
-
-const protectedGroups = [
-  {
-    roles: ['customer', 'admin'],
-    paths: ['/chat'],
-  },
-  {
-    roles: ['customer'],
-    paths: ['/my-bookings', '/my-bookings/:id', '/payment/test', '/gallery/:bookingId'],
-  },
-  {
-    roles: ['admin'],
-    paths: ['/chat/:conversationId', '/admin/bookings', '/admin/bookings/:id'],
-  },
-  {
-    roles: ['staff'],
-    paths: ['/staff/jobs', '/staff/jobs/:id'],
-  },
-  {
-    roles: ['superadmin'],
-    paths: ['/admin/accounts', '/admin/settings'],
-  },
-]
 
 const pagesByPath = {
   '/chat': ChatRoute,

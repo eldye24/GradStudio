@@ -1047,3 +1047,20 @@ Constraints (strict):
 - Ensure every request after sign-in attaches `Authorization: Bearer <token>`, and no request after logout sends a stale token.
 - Keep semantic HTML and responsive rules intact across 360px, 768px, and 1280px.
 - Keep the diff minimal and focused only on fixing this logout/session/redirect bug.
+
+# Prompt 29
+Fix a post-login redirect bug in `client/` (`Login.jsx` and route guard / role routing config):
+Currently, when an unauthenticated user opens a customer-only route like `/my-bookings`, gets redirected to `/login`, and then signs in with an Admin account (`thao`), the app redirects them back to `/my-bookings` and displays "Bạn không có quyền truy cập trang này" instead of sending them to the Admin destination (`/admin/bookings`).
+
+Requirements:
+1. Check how `ProtectedRoute` / route guards pass the intended destination to `Login.jsx` (e.g., `location.state?.from` or search params) and how role-to-route permissions are defined across the app.
+2. Before redirecting to the saved `from` path after a successful login, verify whether the newly authenticated user's `role` is permitted to access that path:
+   - If the `from` path IS allowed for the user's role (e.g., visiting `/my-bookings` while signed out and then signing in as `customer` `linh`), redirect to that `from` path as required by G2.
+   - If there is no `from` path OR the `from` path is NOT allowed for the user's role (e.g., visiting `/my-bookings` while signed out and then signing in as `admin` `thao`), ignore the incompatible `from` path and redirect directly to that role's default home route (for `admin`, redirect to `/admin/bookings`).
+3. Ensure the Admin role's default landing/home route is consistently `/admin/bookings` across `Login.jsx` and role-redirect helpers.
+
+Constraints (strict):
+- Do NOT modify anything in `docs/api/` or `mock/`.
+- Do NOT install any new packages.
+- Keep semantic HTML, existing API calls, and responsive rules (360px, 768px, 1280px) intact.
+- Keep the diff minimal and focused only on fixing this role-aware post-login redirect logic.

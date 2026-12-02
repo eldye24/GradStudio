@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '../../api/apiFetch.js'
 import { useAuth } from '../../context/AuthContext.jsx'
+import { canAccessProtectedPath } from '../../protectedRoutes.js'
 
 const homeByRole = new Map([
   ['customer', '/my-bookings'],
@@ -56,7 +57,11 @@ export default function Login() {
     setIsSubmitting(true)
     try {
       const user = await login(trimmedEmail, password)
-      const destination = location.state?.from ?? homeByRole.get(user.role?.toLowerCase()) ?? '/'
+      const role = user.role?.toLowerCase()
+      const requestedLocation = location.state?.from
+      const destination = canAccessProtectedPath(requestedLocation?.pathname, role)
+        ? requestedLocation
+        : homeByRole.get(role) ?? '/'
       navigate(destination, { replace: true })
     } catch (loginError) {
       setError(loginError instanceof Error ? loginError.message : 'Không thể đăng nhập. Vui lòng thử lại.')
