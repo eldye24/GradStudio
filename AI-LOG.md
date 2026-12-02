@@ -137,3 +137,11 @@ Asked for: Resolve discrepancies #2 and #3 flagged by `tools/contract-check.mjs`
 Kept: Existing HTTP example blocks, endpoint paths/methods, and sample fixture data (`GS-1024`, `GS-1027`); updated `docs/api/05-bookings.md` examples for `GS-1024` (`proposalId`) and `GS-1027` (`paymentSummary` lock/error fields) using exact values from live mock responses, documented the update under `## Changes` in `docs/api/05-bookings.md`, and confirmed 45/45 `contract-check.mjs` checks passing.
 Changed: N/A
 Rejected: N/A
+
+## 2026-12-02 — Implement AuthContext and apiFetch helper (`client/src/context/AuthContext.jsx`, `client/src/api/apiFetch.js`, `client/src/main.jsx`)
+
+Tool: Claude
+Asked for: Read `docs/api/README.md` and `docs/api/auth.md` without modifying `docs/api/` or `mock/`, and implement shared authentication state and an API fetch wrapper in `client/` (without building UI screens): (1) create `client/src/context/AuthContext.jsx` managing `user`, `token`, and `loading` states persisted via `localStorage` (`gradstudio_auth`), exposing `login(email, password)`, `logout()`, and `useAuth()`, and wrap the app in `<AuthProvider>` (`main.jsx` or `App.jsx`); (2) create/update `client/src/api/apiFetch.js` using relative `/api/...` paths (no hardcoded localhost URL), automatically attaching `Authorization: Bearer <token>`, throwing structured `Error` objects matching the shared API error format (preserving field-level errors), and invoking an externally registered `apiFetch.onUnauthorized` callback on `401` responses to avoid circular dependencies.
+Kept: All generated files and changes in `client/src/context/AuthContext.jsx`, `client/src/api/apiFetch.js`, and app root `<AuthProvider>` wrapping (`main.jsx`/`App.jsx`).
+Changed: N/A
+Rejected: Unrequested edits made by AI to `vite.config.js`

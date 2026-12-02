@@ -464,3 +464,40 @@ SAU KHI SỬA XONG:
 2. Chạy lại: node tools/contract-check.mjs --base http://localhost:3001
 3. Xác nhận 45/45 PASS (các dòng "note" về timestamp khác biệt là bình thường, không phải lỗi, không cần sửa)
 4. Báo lại kết quả chạy, không tự ý commit — tôi sẽ tự kiểm tra diff trước khi commit
+
+# Prompt 13
+Bạn đang làm việc trong thư mục client/ của dự án GradStudio (Vite + React + React Router).
+Hợp đồng API đã có sẵn ở docs/api/ — hãy đọc docs/api/README.md và docs/api/auth.md trước khi code.
+
+KHÔNG được sửa bất kỳ file nào trong docs/api/ hoặc mock/. Nếu thấy thiếu endpoint hoặc thiếu thông tin
+trong contract, hãy dừng lại và báo cho tôi biết, đừng tự đoán hoặc tự thêm.
+
+Nhiệm vụ: tạo AuthContext quản lý đăng nhập dùng chung cho toàn app.
+
+1. Tạo file client/src/context/AuthContext.jsx:
+   - State: user (object {id, name, role}), token (string), loading (boolean — true trong lúc khôi phục
+     phiên đăng nhập cũ lúc app khởi động).
+   - Khi khởi tạo, đọc lại token + user từ localStorage (key: "gradstudio_auth") nếu có, để F5 không mất
+     đăng nhập.
+   - Hàm login(email, password): gọi đúng endpoint trong docs/api/auth.md bằng apiFetch, nếu thành công
+     thì lưu token + user vào state VÀ localStorage, trả về user. Nếu lỗi thì throw lỗi kèm message lấy
+     từ response của API (theo format lỗi chung mô tả trong docs/api/README.md).
+   - Hàm logout(): xóa token, user khỏi state và localStorage.
+   - Export hook useAuth() để lấy { user, token, loading, login, logout } ở bất kỳ component nào.
+   - Bọc <AuthProvider> quanh toàn app trong main.jsx hoặc App.jsx.
+
+2. Tạo/cập nhật file client/src/api/apiFetch.js (nếu đã có từ trước thì sửa, đừng tạo file trùng):
+   - Hàm apiFetch(path, options) gọi fetch tới path tương đối bắt đầu bằng "/api/..." — TUYỆT ĐỐI không
+     được hardcode "http://localhost:3001" ở bất kỳ đâu trong code front-end.
+   - Tự động đọc token hiện tại (từ localStorage, vì AuthContext cũng đọc từ đó) và gắn header
+     "Authorization: Bearer <token>" nếu có token, trừ khi gọi endpoint không cần auth.
+   - Parse response: nếu không phải 2xx, throw Error chứa message lỗi theo đúng format lỗi chung trong
+     docs/api/README.md (bao gồm cả lỗi theo từng field nếu có, giữ nguyên cấu trúc đó trong object lỗi
+     ném ra, đừng chỉ throw string).
+   - Nếu response trả về 401, hãy gọi một callback có thể đăng ký từ bên ngoài (ví dụ apiFetch.onUnauthorized)
+     để AuthContext có thể tự logout khi token hết hạn — đừng tự import AuthContext vào file này để tránh
+     phụ thuộc vòng.
+
+Không cần code bất kỳ màn hình UI nào trong task này — chỉ làm phần logic auth + fetch.
+Sau khi xong, liệt kê ngắn gọn: bạn đã tạo/sửa những file nào, và endpoint nào trong docs/api/auth.md
+bạn đã dùng.
