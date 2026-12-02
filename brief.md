@@ -945,3 +945,40 @@ Yêu cầu:
 
 Sau khi xong, cho tôi biết chính xác endpoint (method+path) bạn gọi cho: cập nhật 
 booking (đổi giờ), hủy booking, thêm link file cuối.
+
+# Prompt 24
+Đọc docs/api/09-admin.md trước khi làm bất cứ việc gì.
+
+Nhiệm vụ: route /admin/accounts và /admin/settings, cho role Superadmin, phục vụ 
+G11.
+
+Yêu cầu:
+1. /admin/accounts:
+   - danh sách tài khoản Admin hiện có, lấy từ đúng endpoint trong 09-admin.md
+   - form tạo tài khoản Admin mới: tên, email, password — validate theo đúng giới 
+     hạn trong contract TRƯỚC khi gửi (định dạng email, độ dài password tối thiểu...)
+   - có <label> cho mọi input
+   - nếu API trả lỗi 400, hiện lỗi đúng field, dữ liệu đã nhập không mất
+   - sau khi tạo thành công, tài khoản mới hiện ngay trong danh sách, không reload 
+     trang
+   - nút gửi disable trong lúc đang chờ API, không cho gửi 2 lần
+
+2. /admin/settings:
+   - form hiện giá trị hiện tại lấy từ API: giờ mở cửa (ví dụ từ-đến), thời điểm 
+     gửi nhắc lịch (bao nhiêu giờ trước buổi chụp sớm nhất)
+   - validate trước khi lưu (ví dụ giờ đóng phải sau giờ mở, số giờ nhắc lịch phải 
+     là số dương)
+   - lưu qua đúng endpoint, hiện thông báo lưu thành công, giá trị cập nhật ngay 
+     trên form
+
+3. Đủ 3 trạng thái cho mọi khối dữ liệu: đang tải, lỗi + nút Thử lại, rỗng (chưa 
+   có tài khoản Admin nào ngoài chính Superadmin).
+
+4. Chỉ role Superadmin truy cập được 2 route này — route guard đã có từ Bước 1, 
+   kiểm tra lại nó vẫn hoạt động đúng ở đây.
+
+5. Không sửa file trong docs/api/ hoặc mock/. Nếu thiếu endpoint, liệt kê và dừng 
+   lại hỏi tôi.
+
+Sau khi xong, cho tôi biết chính xác endpoint (method+path) bạn gọi cho: lấy danh 
+sách admin, tạo admin mới, lấy cài đặt hệ thống, lưu cài đặt hệ thống.

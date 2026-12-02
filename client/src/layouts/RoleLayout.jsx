@@ -33,6 +33,7 @@ export default function RoleLayout() {
     || (role === 'admin' && Boolean(adminBookingMatch))
     || (role === 'customer' && Boolean(bookingMatch || testPaymentMatch || galleryMatch))
     || (role === 'staff' && Boolean(staffJobsMatch))
+    || role === 'superadmin'
 
   function handleLogout(event) {
     event.preventDefault()

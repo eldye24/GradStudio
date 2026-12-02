@@ -225,3 +225,11 @@ Asked for: Read `docs/api/05-bookings.md` and `docs/api/04-schedule.md` without 
 Kept: All generated Admin bookings list and detail views, extracted/reused clash-check component, reschedule/cancel/final-link handlers, form validation, and loading/error/empty states in `client/src/`.
 Changed: N/A
 Rejected: N/A
+
+## 2026-12-02 — Implement Superadmin admin-account management and system settings (`/admin/accounts`, `/admin/settings`)
+
+Tool: Claude
+Asked for: Read `docs/api/09-admin.md` without modifying `docs/api/` or `mock/`, and build the Superadmin `/admin/accounts` and `/admin/settings` routes for G11: (1) `/admin/accounts` fetching and listing existing Admin accounts from `09-admin.md`, providing an Admin creation form (name, email, password) with explicit `<label>` elements, pre-submit contract validation (email format, minimum password length), disabled submit button during requests, field-level `400` error mapping without losing entered input, and immediate list update on creation without page reload; (2) `/admin/settings` loading current system settings (opening/closing hours and reminder lead-time hours before the earliest shoot slot), validating inputs before saving (closing hour after opening hour, positive reminder lead time), saving via the contract endpoint with a success notice and immediate form state update; (3) loading, error (with client-side retry), and empty states for all data sections; (4) verify existing Superadmin-only route guard enforcement on both routes; (5) report exact HTTP methods and paths used.
+Kept: All generated Superadmin account management and system settings views, form validation, API handlers, loading/error/empty states, and route guard verification in `client/src/`.
+Changed: N/A
+Rejected: N/A

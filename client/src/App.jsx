@@ -15,6 +15,8 @@ import Login from './pages/public/Login.jsx'
 import NotFoundPage from './pages/public/NotFoundPage.jsx'
 import StaffJobsPage from './pages/staff/StaffJobsPage.jsx'
 import StaffJobDetailPage from './pages/staff/StaffJobDetailPage.jsx'
+import AdminAccountsPage from './pages/superadmin/AdminAccountsPage.jsx'
+import AdminSettingsPage from './pages/superadmin/AdminSettingsPage.jsx'
 import { useAuth } from './context/AuthContext.jsx'
 
 function ChatRoute() {
@@ -52,6 +54,8 @@ const pagesByPath = {
   '/chat/:conversationId': AdminConversationsPage,
   '/admin/bookings': AdminBookingsPage,
   '/admin/bookings/:id': AdminBookingDetailPage,
+  '/admin/accounts': AdminAccountsPage,
+  '/admin/settings': AdminSettingsPage,
   '/my-bookings': CustomerBookingsPage,
   '/my-bookings/:id': CustomerBookingDetailPage,
   '/payment/test': TestPaymentPage,
