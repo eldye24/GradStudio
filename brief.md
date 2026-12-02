@@ -998,3 +998,17 @@ Constraints (strict):
 - Do NOT install any new packages.
 - Keep semantic HTML and responsive rules intact (at 360px, 768px, and 1280px, no horizontal scroll, interactive header links/buttons >= 44px tall on mobile).
 - Keep the diff minimal and focused only on fixing this header/auth state issue.
+
+# Prompt 26
+Fix a UI compliance issue in `client/` per the GradStudio "Fix these" rules ("Things that lead nowhere"): remove the non-functional "Xem đường đi" button/link on the right side of the Footer.
+
+Requirements:
+1. Locate the Footer component (and any shared layout where it renders) and completely remove the non-working "Xem đường đi" button/link on the right side.
+2. While in the Footer (and any studio location card), check for any other dead links (`href="#"`, empty `onClick`, or links/buttons that lead nowhere) and remove them or replace them with plain static text if informational, so zero dead links remain.
+3. Adjust the footer's flex/grid spacing so the remaining content stays clean, aligned, and balanced across 360px, 768px, and 1280px viewports with no horizontal scroll.
+
+Constraints (strict):
+- Do NOT modify anything in `docs/api/` or `mock/`.
+- Do NOT install any new packages.
+- Maintain valid semantic HTML (`<footer>`, no skipped heading levels, interactive items >= 44px tall at 360px).
+- Keep the diff minimal and focused only on this fix.

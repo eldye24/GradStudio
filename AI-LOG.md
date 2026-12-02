@@ -241,3 +241,11 @@ Asked for: Investigate and fix the bug in `client/` where clicking the "GradStud
 Kept: Fixes connecting the Home route (`/`) to the shared authenticated Header/layout via `useAuth()`, using React Router `<Link to="/">` for the site brand, and displaying user info and role home navigation links when logged in.
 Changed: Added the missing `"Đăng xuất"` (logout) button to the header on the Home route (`/`).
 Rejected: N/A
+
+## 2026-12-02 — Remove non-functional "Xem đường đi" button and dead links from Footer (`client/src/`)
+
+Tool: Claude
+Asked for: Fix a UI compliance issue in `client/` per the GradStudio "Fix these" rules ("Things that lead nowhere") without modifying `docs/api/` or `mock/` or installing new packages: (1) locate the Footer component (and any shared layout where it renders) and completely remove the non-working `"Xem đường đi"` button/link on the right side; (2) audit the Footer and any studio location card for other dead links (`href="#"`, empty `onClick`, or links/buttons leading nowhere) and remove them or replace them with plain static text so zero dead links remain; (3) adjust flex/grid spacing so remaining footer content stays aligned and balanced across 360px, 768px, and 1280px viewports without horizontal scroll while keeping valid semantic HTML (`<footer>`, no skipped heading levels, interactive items >= 44px tall at 360px) and a minimal diff.
+Kept: Removal of the non-functional `"Xem đường đi"` button and dead links in the Footer/location card, updated responsive flex/grid spacing, and semantic HTML compliance in `client/src/`.
+Changed: N/A
+Rejected: N/A

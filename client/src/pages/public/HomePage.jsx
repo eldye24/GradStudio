@@ -236,19 +236,8 @@ export default function HomePage() {
       </main>
 
       <footer className="bg-slate-900 text-white">
-        <div className={`${shell} flex flex-wrap items-start justify-between gap-5 py-6`}>
+        <div className={`${shell} py-6`}>
           <p className="text-lg font-bold">GradStudio</p>
-          <div>
-            <button
-              type="button"
-              disabled
-              aria-describedby="directions-note"
-              className={`${action} cursor-not-allowed border border-slate-500 bg-slate-800 text-slate-200`}
-            >
-              Xem đường đi
-            </button>
-            <p id="directions-note" className="mt-2 text-sm text-slate-300">Chưa có trang chỉ đường.</p>
-          </div>
         </div>
       </footer>
     </div>
