@@ -680,3 +680,48 @@ Yêu cầu:
 
 Sau khi xong, cho tôi biết chính xác endpoint (method + path) bạn đã gọi, để tôi 
 đối chiếu với contract và log của mock server.
+
+# Prompt 18
+Đọc docs/api/03-chat.md, docs/api/04-schedule.md và docs/api/05-bookings.md trước 
+khi làm bất cứ việc gì.
+
+Tôi đính kèm studio.html (file PA#2 cũ, màn Admin) làm tham khảo bố cục 3 cột: 
+danh sách hội thoại / chat + form Booking mới / lịch tài nguyên. CHỈ tham khảo bố 
+cục và nhãn tiếng Việt, KHÔNG copy dữ liệu cứng, không copy nguyên cấu trúc chia 
+cột nếu nó gây ra lỗi responsive.
+
+Nhiệm vụ: route /chat (danh sách) và /chat/:conversationId (chi tiết) cho role 
+Admin, phục vụ G4, G5, và phần "Admin tạo booking" của G6.
+
+Yêu cầu:
+1. Danh sách hội thoại, mỗi cái hiện đúng 1 trong 4 trạng thái: Chưa trả lời, 
+   Đang tư vấn, Đã chốt lịch, Hoàn thành (lấy nguyên văn từ API, không tự dịch 
+   hay đổi chữ).
+2. Mở 1 hội thoại, xem được nội dung, trả lời được (dùng lại cùng cơ chế gửi tin 
+   nhắn đã làm ở G3, không viết trùng logic).
+3. Form "kiểm tra trùng lịch" (clash check):
+   - chọn ngày/giờ, người (staff), phòng
+   - gọi đúng endpoint trong 04-schedule.md
+   - kết quả hiện RÕ BẰNG CHỮ (không chỉ dùng màu sắc hay gạch chéo): có trùng 
+     hay không, lý do cụ thể (ví dụ "Mai bận 08:00–12:00 nên 09:00 bị trùng"), 
+     và gợi ý giờ trống thay thế nếu API trả về
+4. Admin đề xuất 1 giờ cụ thể ngay trong khung chat — gọi endpoint tạo đề xuất 
+   trong 03-chat.md, hiện ngay trong chat sau khi gửi.
+5. Nút "Tạo booking":
+   - chỉ enable khi API báo khách đã đồng ý giờ đề xuất (đọc trạng thái này từ 
+     API, KHÔNG tự suy luận ở front-end bằng cách đếm số tin nhắn hay gì khác)
+   - khi đang disable, hiện dòng chữ giải thích lý do ngay cạnh nút
+   - khi bấm (đã enable): gọi API tạo booking trong 05-bookings.md, booking được 
+     link với đúng conversation này, trạng thái khởi tạo "Chờ cọc 30%"
+   - sau khi tạo thành công, hiện kết quả (mã booking, trạng thái) ngay, không 
+     reload trang
+6. Lịch tài nguyên (resource calendar): tên người/loại dịch vụ hiển thị đầy đủ, 
+   KHÔNG được cắt chữ (ví dụ không để kiểu "Linh · yê…") ở bất kỳ độ rộng màn hình 
+   nào — đây là lỗi brief đã nêu, bắt buộc không được lặp lại.
+7. Form clash-check và form tạo booking: có <label> cho mọi input, validate trước 
+   khi gửi, lỗi 400 từ API hiện đúng field, không mất dữ liệu đã nhập.
+8. Không sửa file trong docs/api/ hoặc mock/. Nếu thiếu endpoint, liệt kê và dừng 
+   lại hỏi tôi.
+
+Sau khi xong, cho tôi biết chính xác endpoint (method+path) bạn gọi cho: clash 
+check, đề xuất giờ, tạo booking.

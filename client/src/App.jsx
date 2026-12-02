@@ -3,9 +3,18 @@ import BookingRequired from './components/BookingRequired.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import RoleLayout from './layouts/RoleLayout.jsx'
 import RoutePlaceholder from './pages/RoutePlaceholder.jsx'
+import CustomerChatPage from './pages/customer/CustomerChatPage.jsx'
 import HomePage from './pages/public/HomePage.jsx'
 import Login from './pages/public/Login.jsx'
 import NotFoundPage from './pages/public/NotFoundPage.jsx'
+import { useAuth } from './context/AuthContext.jsx'
+
+function ChatRoute() {
+  const { user } = useAuth()
+  return user.role.toLowerCase() === 'customer'
+    ? <CustomerChatPage />
+    : <RoutePlaceholder path="/chat" roles={['customer', 'admin']} />
+}
 
 const protectedGroups = [
   {
@@ -47,7 +56,9 @@ export default function App() {
             }
           >
             {paths.map((path) => {
-              const placeholder = <RoutePlaceholder path={path} roles={roles} />
+              const page = path === '/chat'
+                ? <ChatRoute />
+                : <RoutePlaceholder path={path} roles={roles} />
 
               return (
                 <Route
@@ -55,8 +66,8 @@ export default function App() {
                   caseSensitive
                   path={path}
                   element={path === '/payment/test' ? (
-                    <BookingRequired>{placeholder}</BookingRequired>
-                  ) : placeholder}
+                    <BookingRequired>{page}</BookingRequired>
+                  ) : page}
                 />
               )
             })}

@@ -35,6 +35,7 @@ npx vite preview
 |---|---|---|---|
 | `/` | Công khai | G1 | `GET /api/catalog/services`, `GET /api/catalog/gallery`, `GET /api/catalog/reviews` |
 | `/login` | Công khai | G2 | `POST /api/auth/login` |
+| `/chat` | Customer | G3, G6 (phản hồi đề xuất lịch) | `GET /api/conversations`, `GET /api/conversations/{conversationId}`, `GET /api/catalog/services`, `POST /api/conversations`, `POST /api/conversations/{conversationId}/messages`, `POST /api/conversations/{conversationId}/proposals/{proposalId}/respond` |
 
 ## Product owner decisions
 - https://www.facebook.com/groups/wad.fit.hcmus/permalink/28572365245795609/

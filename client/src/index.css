@@ -70,7 +70,7 @@ body {
   box-sizing: border-box;
 }
 
-#root:has(> .catalog-home) {
+#root:has(> .catalog-home, > .login-page, > .chat-header) {
   width: 100%;
   border: 0;
 }
@@ -78,6 +78,26 @@ body {
 .catalog-home {
   color-scheme: light;
   overflow-wrap: anywhere;
+}
+
+.chat-header {
+  @apply border-0 border-b border-solid border-slate-200 bg-white text-left text-slate-800 [color-scheme:light];
+}
+
+.chat-header + main {
+  @apply flex-1 bg-slate-50;
+}
+
+.chat-header :where(a, button):focus-visible,
+.customer-chat :where(a, button, input, select, textarea):focus-visible,
+.login-page :where(a, button, input):focus-visible {
+  outline: 2px solid #4338ca;
+  outline-offset: 3px;
+}
+
+.customer-chat :where(button, input, select, textarea),
+.chat-header button {
+  font-family: inherit;
 }
 
 @layer base {
@@ -106,14 +126,14 @@ body {
   outline-offset: 3px;
 }
 
-h1:not(:where(.catalog-home *)),
-h2:not(:where(.catalog-home *)) {
+h1:not(:where(.catalog-home *, .customer-chat *, .login-page *)),
+h2:not(:where(.catalog-home *, .customer-chat *, .login-page *)) {
   font-family: var(--heading);
   font-weight: 500;
   color: var(--text-h);
 }
 
-h1:not(:where(.catalog-home *)) {
+h1:not(:where(.catalog-home *, .customer-chat *, .login-page *)) {
   font-size: 56px;
   letter-spacing: -1.68px;
   margin: 32px 0;
@@ -122,7 +142,7 @@ h1:not(:where(.catalog-home *)) {
     margin: 20px 0;
   }
 }
-h2:not(:where(.catalog-home *)) {
+h2:not(:where(.catalog-home *, .customer-chat *, .login-page *)) {
   font-size: 24px;
   line-height: 118%;
   letter-spacing: -0.24px;

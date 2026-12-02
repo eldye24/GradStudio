@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '../../api/apiFetch.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 
@@ -9,6 +9,9 @@ const homeByRole = new Map([
   ['staff', '/staff/jobs'],
   ['superadmin', '/admin/accounts'],
 ])
+
+const loginInput = 'box-border min-h-[48px] w-full rounded-xl border border-solid border-slate-300 bg-white px-3 py-2 text-base text-slate-950 [font-family:inherit] aria-invalid:border-rose-600'
+const errorText = 'wrap-anywhere text-sm text-rose-800'
 
 function validate(email, password) {
   const errors = {}
@@ -73,46 +76,60 @@ export default function Login() {
   }
 
   return (
-    <main className="mx-auto box-border w-full max-w-md px-4 py-[clamp(1rem,5vw,3rem)]">
-      <h1>/login — public</h1>
-      <form className="grid gap-4 text-left" onSubmit={handleSubmit} noValidate>
-        {error && <p className="wrap-anywhere text-[color:light-dark(#a22333,#ffa1ac)]" role="alert">{error}</p>}
-        <div className="grid gap-1.5">
-          <label className="font-semibold text-(color:--text-h)" htmlFor="login-email">Email</label>
-          <input
-            className="box-border min-h-[44px] w-full rounded-md border border-solid border-(--text) px-3 py-2 [font:inherit]"
-            id="login-email"
-            name="email"
-            type="email"
-            autoComplete="username"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            aria-invalid={fieldErrors.email ? true : undefined}
-            aria-describedby={fieldErrors.email ? 'login-email-error' : undefined}
-          />
-          {fieldErrors.email && <p id="login-email-error" className="wrap-anywhere text-[color:light-dark(#a22333,#ffa1ac)]" role="alert">{fieldErrors.email}</p>}
+    <div className="login-page flex min-h-svh flex-col bg-slate-50 text-left text-slate-900 [color-scheme:light]">
+      <header className="border-0 border-b border-solid border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 px-4 py-2.5 sm:px-6 lg:px-8">
+          <Link to="/" className="inline-flex min-h-[44px] items-center gap-2 text-base font-bold text-slate-950 no-underline">
+            <span aria-hidden="true" className="grid size-8 place-items-center rounded-lg bg-indigo-700 text-xs text-white">GS</span>
+            GradStudio
+          </Link>
+          <Link to="/" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-semibold text-indigo-800 no-underline hover:bg-indigo-50">Về trang chủ</Link>
         </div>
-        <div className="grid gap-1.5">
-          <label className="font-semibold text-(color:--text-h)" htmlFor="login-password">Mật khẩu</label>
-          <input
-            className="box-border min-h-[44px] w-full rounded-md border border-solid border-(--text) px-3 py-2 [font:inherit]"
-            id="login-password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            aria-invalid={fieldErrors.password ? true : undefined}
-            aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
-          />
-          {fieldErrors.password && <p id="login-password-error" className="wrap-anywhere text-[color:light-dark(#a22333,#ffa1ac)]" role="alert">{fieldErrors.password}</p>}
-        </div>
-        <button className="box-border min-h-[44px] w-full cursor-pointer rounded-md border border-solid border-(--accent) bg-(--accent-bg) px-3 py-2 font-semibold text-(color:--text-h) [font-family:inherit] [font-size:inherit] [line-height:inherit] disabled:cursor-wait disabled:opacity-65" type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Đang đăng nhập…' : 'Đăng nhập'}
-        </button>
-      </form>
-    </main>
+      </header>
+      <main className="grid flex-1 items-start justify-items-center bg-linear-to-b from-indigo-50 to-slate-50 px-4 py-10 sm:py-16">
+        <section className="box-border w-full max-w-md rounded-2xl border border-solid border-slate-200 bg-white p-5 shadow-sm sm:p-8" aria-labelledby="login-heading">
+          <h1 id="login-heading" className="mt-0 mb-2 text-3xl leading-tight font-bold tracking-tight text-slate-950">Đăng nhập</h1>
+          <p className="text-sm text-slate-600">Sử dụng tài khoản GradStudio của bạn.</p>
+          <form className="mt-6 grid gap-4" onSubmit={handleSubmit} noValidate>
+            {error && <p className={`${errorText} rounded-lg border border-solid border-rose-200 bg-rose-50 p-3`} role="alert">{error}</p>}
+            <div className="grid gap-1.5">
+              <label className="text-sm font-semibold" htmlFor="login-email">Email</label>
+              <input
+                className={loginInput}
+                id="login-email"
+                name="email"
+                type="email"
+                autoComplete="username"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                aria-invalid={fieldErrors.email ? true : undefined}
+                aria-describedby={fieldErrors.email ? 'login-email-error' : undefined}
+              />
+              {fieldErrors.email && <p id="login-email-error" className={errorText} role="alert">{fieldErrors.email}</p>}
+            </div>
+            <div className="grid gap-1.5">
+              <label className="text-sm font-semibold" htmlFor="login-password">Mật khẩu</label>
+              <input
+                className={loginInput}
+                id="login-password"
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                aria-invalid={fieldErrors.password ? true : undefined}
+                aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
+              />
+              {fieldErrors.password && <p id="login-password-error" className={errorText} role="alert">{fieldErrors.password}</p>}
+            </div>
+            <button className="min-h-[48px] w-full cursor-pointer rounded-xl border-0 bg-indigo-700 px-3 py-2 text-base font-semibold text-white [font-family:inherit] enabled:hover:bg-indigo-800 disabled:cursor-wait disabled:opacity-65" type="submit" disabled={isSubmitting}>
+              {isSubmitting ? 'Đang đăng nhập…' : 'Đăng nhập'}
+            </button>
+          </form>
+        </section>
+      </main>
+    </div>
   )
 }
