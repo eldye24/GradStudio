@@ -273,3 +273,11 @@ Asked for: Fix a post-login redirect bug in `client/` (`Login.jsx` and route gua
 Kept: All generated updates to `Login.jsx`, route guards, and role-routing helpers enforcing role-compatible `from` redirect checks and setting `/admin/bookings` as the consistent default Admin home route in `client/src/`.
 Changed: N/A
 Rejected: N/A
+
+## 2026-12-02 — Distinguish empty and not-found responses from 403 permission errors on Staff job detail (`client/src/`)
+
+Tool: Claude
+Asked for: Fix a low-severity UI messaging bug in `client/` on the Staff job detail page where opening a Staff job detail route under `MOCK_MODE=empty` (HTTP `200` returning an empty list `[]`) displays `"Bạn không có quyền xem hoặc cập nhật công việc này."` instead of an empty state, without modifying `docs/api/` or `mock/` or installing new packages: (1) inspect the Staff job detail component and related staff job hooks/API handlers to see how API responses and requested job IDs are resolved; (2) separate actual HTTP `403` permission errors (keep `"Bạn không có quyền xem hoặc cập nhật công việc này."`) from HTTP `200` empty-list responses (render a clear Empty State message such as `"Hiện chưa có công việc nào được giao."` with a `<Link>` back to the Staff jobs list) and missing job IDs / HTTP `404` responses (render a clear Not-Found message such as `"Không tìm thấy công việc yêu cầu."` with a `<Link>` back to the Staff jobs list); (3) preserve existing `loading` and `error` (with Retry button) states under `MOCK_MODE=slow` and `MOCK_MODE=error`, maintaining valid semantic HTML (single `<h1>`, `<Link>`, `<button>`), responsive layouts across 360px, 768px, and 1280px, and a minimal diff.
+Kept: All generated updates in the Staff job detail component/hooks distinguishing HTTP `403` forbidden errors, HTTP `200` empty-list states, and missing-ID / `404` not-found states with navigation links back to the Staff jobs list while preserving loading and retry error states in `client/src/`.
+Changed: N/A
+Rejected: N/A

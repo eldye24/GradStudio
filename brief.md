@@ -1064,3 +1064,21 @@ Constraints (strict):
 - Do NOT install any new packages.
 - Keep semantic HTML, existing API calls, and responsive rules (360px, 768px, 1280px) intact.
 - Keep the diff minimal and focused only on fixing this role-aware post-login redirect logic.
+
+# Prompt 30
+Fix a low-severity UI messaging bug in `client/` on the Staff job detail page:
+When opening a Staff job detail route directly while the mock server is running in `MOCK_MODE=empty`, the API returns HTTP `200` with an empty list (`[]`), and the page currently displays "Bạn không có quyền xem hoặc cập nhật công việc này." This misleads the user into thinking they lost permissions when the list is simply empty.
+
+Requirements:
+1. Inspect the Staff job detail component (and any related hook/API call for staff jobs) to see how it handles the API response and resolves the requested job ID.
+2. Distinguish between actual permission errors, empty responses, and missing items:
+   - **HTTP 403 from the API**: Keep displaying the permission error message ("Bạn không có quyền xem hoặc cập nhật công việc này.").
+   - **HTTP 200 with an empty list (`MOCK_MODE=empty`, e.g., 0 jobs returned)**: Render a clear Empty State message (e.g., "Hiện chưa có công việc nào được giao." / "Danh sách công việc hiện đang trống.") instead of a permission error, along with a `<Link>` back to the Staff jobs list.
+   - **HTTP 200 with a non-empty list where the requested job ID is not found (or HTTP 404 from the API)**: Render a clear Not-Found message (e.g., "Không tìm thấy công việc yêu cầu.") with a `<Link>` back to the Staff jobs list, rather than a permission error.
+3. Preserve all existing `loading` and `error` (with Retry button) states when `MOCK_MODE=slow` or `MOCK_MODE=error` is active.
+
+Constraints (strict):
+- Do NOT modify anything in `docs/api/` or `mock/`.
+- Do NOT install any new packages.
+- Maintain valid semantic HTML (single `<h1>`, `<Link>`/`<a href>` for navigation, `<button>` for actions) and responsive layouts at 360px, 768px, and 1280px.
+- Keep the diff minimal and focused only on this fix.

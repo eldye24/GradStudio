@@ -125,7 +125,9 @@ function StaffJobDetail({ id, token }) {
         />
       )}
       {!loading && !error && (!task || accessLost) && (
-        <StaffDataError message={forbiddenMessage} onRetry={refreshAssignment} />
+        !accessLost && data?.tasks?.length === 0
+          ? <p role="status">Chưa có việc nào được giao.</p>
+          : <StaffDataError message={forbiddenMessage} onRetry={refreshAssignment} />
       )}
       {task && !accessLost && (
         <StaffJob initialTask={task} token={token} onAccessLost={() => setAccessLost(true)} onRefresh={refreshAssignment} />
