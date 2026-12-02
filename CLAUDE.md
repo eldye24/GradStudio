@@ -1,108 +1,143 @@
-# GradStudio — PA#2 project rules
-
-## Team
-- GradStudio PA#2 — CSC13008
+# GradStudio — PA#3 project rules
 
 ## Stack
-- Tailwind CSS, built once with the Tailwind CLI and committed as a static file.
-  Command: `npx @tailwindcss/cli -i input.css -o tailwind.css`
-- NEVER use the Tailwind CDN `<script>` tag (`cdn.tailwindcss.com`). It builds CSS
-  in the browser via JavaScript, so with JS off the page has no styles at all.
-  Every page must link the built `tailwind.css` with `<link rel="stylesheet">`.
-- No other CSS framework. No JavaScript framework (React/Vue/etc.) — this is PA#2,
-  static HTML only.
-- No build step required to open the pages: `tailwind.css` must already be committed
-  to the repo, not generated at request time.
-- Do not add any new npm package, library, font, icon set, or CDN resource beyond
-  Tailwind without discussing with the team first.
+- React app built with Vite, in `client/`.
+- React Router (`react-router-dom`), with BrowserRouter. No other JS framework
+  (no Next.js, no Remix framework mode).
+- Tailwind CSS (carried over from PA#2), bundled into the build via Vite's normal
+  pipeline — NOT the CDN script tag.
+- Mock API server: `mock/server.mjs`, Node built-in modules ONLY — no npm
+  dependency may be added to it. It must run with `node mock/server.mjs`, no
+  `npm install` required.
+- Do not add any new npm package, library, font, icon set, or CDN resource
+  without discussing with the team first.
 
-## Pages
-- Three pages only: `index.html`, `studio.html`, `booking.html`.
-- `index.html` is the entry point / first screen.
-- Every link or button that moves along the main flow is a real `<a href="...">`
-  pointing to a relative file name (`studio.html`, not `/studio.html`, not a folder).
-  A form that moves to another page uses `action="next.html"` on its submit button.
-  NEVER use `onclick` for navigation — it does nothing with JavaScript off.
-- Content is static and hard-coded into the HTML. No lorem ipsum — use realistic
-  Vietnamese placeholder data matching the GradStudio brief's example (Linh, GS-1024,
-  24/10/2026, Gói Tốt nghiệp Premium, 1.800.000đ / cọc 540.000đ / còn lại 1.260.000đ).
-  Keep this example consistent across all three pages.
-- Include at least one long item (long Vietnamese name or long package title) on
-  some page, to prove the layout survives it without breaking.
+## The contract comes first — ALWAYS
+- `docs/api/` is the single source of truth for what the API does. Before
+  writing or changing ANY code that calls an endpoint, the endpoint and its
+  example(s) must already exist in `docs/api/`.
+- NEVER call an endpoint that is not documented in `docs/api/`. If a screen
+  needs data or an action that has no matching endpoint yet, STOP and say so —
+  do not invent one in the mock and do not guess at a shape. Ask first.
+- NEVER edit `docs/api/` or `mock/server.mjs` / `mock/data/` to make a failing
+  screen "work" unless explicitly asked to. If the front end and the mock
+  disagree, report the mismatch instead of silently changing either side.
+- Any time `docs/api/*.md` is genuinely changed (field added/removed, status
+  changed, etc.), add a line to that file's `## Changes` section: date, what
+  changed, why.
+- The front end calls ONLY relative paths (`/api/bookings`), never
+  `http://localhost:3001/...` directly.
 
-## Responsive — mobile first
+## React app rules
+- Nothing on a main-flow screen is hard-coded into a component. All data
+  (packages, conversations, bookings, staff, photos...) comes from the API.
+- Every screen that loads data must render three states: loading, error (with
+  a retry action), and empty (no items) — distinct from each other.
+- Auth state (current user + token) lives in ONE shared context, read through
+  a hook (e.g. `useAuth()`). Every authenticated request carries
+  `Authorization: Bearer <token>`.
+- A protected route, when visited while signed out, redirects to sign-in and
+  returns to the original path after sign-in succeeds.
+- A route opened directly (typed URL, or page reload) must work exactly like
+  navigating to it by click — including showing the correct state from the API.
+- Moving between screens uses router links (`<a href>` via `<Link>`) or a
+  form's submit handler — never `onClick` doing a manual URL change with no
+  real link underneath, and never a plain `<div onClick>` standing in for a
+  button or link.
+- After an action (sending a message, creating a booking, paying...), update
+  the screen from the API's response — no full page reload.
+- Forms: validate against the contract's required fields/limits before
+  sending; show one error message per field, tied to that field, after the
+  first failed attempt; a 400 from the API maps its field errors onto the
+  matching fields; what the user typed must survive an error; submit buttons
+  must not be double-clickable while a request is in flight.
+
+## Pages / Routes
+- Keep a Routes table up to date in `FRONTEND.md`: path, role, which step(s)
+  G1–G11 it serves, which endpoints it calls.
+- Content follows the GradStudio brief's example consistently across the whole
+  app: Linh, GS-1024, 24/10/2026, Gói Tốt nghiệp Premium, 1.800.000đ / cọc
+  540.000đ / còn lại 1.260.000đ, Admin Thảo, make-up Mai, photographer Tuấn,
+  Phòng B.
+- Each role sees only its own screens; a role trying another role's route is
+  turned away.
+
+## Responsive — mobile first (carried over from PA#2, still applies)
 - Must work with no horizontal scroll at 360px, 768px and 1280px wide.
 - Breakpoints: Tailwind's default scale only — `sm` (640px), `md` (768px),
   `lg` (1024px). No custom breakpoints.
 - No fixed pixel widths on containers. No images without `max-width: 100%`.
 - Tap targets (buttons, standalone links) must be at least 44px tall at 360px.
-  Do not trust Tailwind's default `py-2` sizing — check actual rendered height.
-- Tables or wide content get their own `overflow-x: auto` wrapper; the page body
-  itself must never scroll sideways.
-- Layout should reflow at each breakpoint (e.g. one column at 360px, more columns
-  at 1280px) — not a phone-width column stretched across a laptop screen.
+- Tables or wide content (schedule/calendar grids especially) get their own
+  `overflow-x: auto` wrapper; the page body itself must never scroll sideways.
+- Layout should reflow at each breakpoint, not a phone-width column stretched
+  across a laptop screen.
 
-## Semantic & accessible HTML
+## Semantic & accessible HTML (carried over from PA#2, still applies)
 - Use `<header>`, `<nav>`, `<main>`, `<footer>` landmarks appropriately.
 - Exactly one `<h1>` per page. No skipped heading levels.
-- Every `<input>` has a real, associated `<label>` (clicking the label text must
-  focus the input) — not just a `placeholder`.
+- Every `<input>` has a real, associated `<label>`.
 - Every `<img>` has meaningful `alt` text (or `alt=""` if purely decorative).
-- Every action that navigates is an `<a href>`; every action that does something
-  on the page (that isn't wired up yet) is a disabled `<button>` with a short
-  visible note explaining it's not available yet — never a link to `#`.
-- Must pass the W3C validator (validator.w3.org/nu) with 0 errors (warnings OK).
+- Every action that navigates is a real link (`<Link>`/`<a href>`); every other
+  action is a `<button>`.
+- Must pass the W3C validator (validator.w3.org/nu) with 0 errors on the
+  rendered HTML (copy from DevTools, since React renders client-side).
 
-## Design system
-- One consistent spacing scale (Tailwind's default spacing scale) — avoid arbitrary
-  values like `p-[13px]` except in rare, justified cases.
-- Body text 16px or larger.
-- Body text and buttons must pass 4.5:1 contrast ratio.
-- No `!important` in any custom CSS we write (Tailwind's own output doesn't count).
-- Each page should have one clear visual focal point / primary action.
-
-## Fix these (from the GradStudio brief — must NOT appear in our pages)
+## Fix these (from the GradStudio brief — must NOT appear anywhere in the app)
 - No real identifiable people in photos — use illustrations or initials.
-- No demo controls (no "Màn 1/2/3", no "Đặt lại demo", no simulate buttons).
-- Actions with no next page (e.g. "Thanh toán cọc 30%", sending a chat message)
-  must be disabled buttons with a visible note — not links to `#` or dead ends.
-- Each page shows exactly ONE state (since pages are static) — follow the brief's
-  "fix these" section for which state each screen should show.
+- No demo controls of any kind. Switching role = signing out and signing in as
+  someone else, never a shortcut button.
+- Every main-flow action must actually work end to end through the mock. A
+  disabled button is only acceptable where the flow itself disables it (e.g.
+  "Tạo booking" before the customer has agreed), with the reason shown on screen.
 - Status label names must match the brief exactly:
   - Conversations: Chưa trả lời, Đang tư vấn, Đã chốt lịch, Hoàn thành
   - Bookings: Chờ cọc 30%, Đã đặt lịch, Hoàn thành
 - Chat box and any floating form must not cover content at 360px.
 - Any calendar / schedule labels must be fully readable at every width — no
-  truncated text like "Linh · yê…".
-- Links/buttons that lead nowhere in PA#2 scope (Lịch studio, Tài nguyên, Nhân sự,
-  etc.) must be removed or clearly marked as "not available yet" — never a dead `#`.
-- Role transitions (customer → staff/admin, admin → customer) must say explicitly
-  who continues, e.g. "Studio staff: mở hội thoại này" — not a generic nav item.
+  truncated text like "Linh · yê…", and a schedule clash must never be shown
+  by colour alone — always say the reason in words too.
+- Links/buttons with no destination (Lịch studio, Tài nguyên, Nhân sự, footer
+  links, etc.) must be removed or clearly marked "not available yet" — never a
+  dead `#`.
+- Role transitions must say explicitly who continues next.
 - Keep the same story (names, times, package, prices, booking code) consistent
-  across all three pages — no alternate paths that contradict the example.
+  across the whole app.
 
 ## Never
+- Never call an endpoint not documented in `docs/api/`.
+- Never edit `docs/api/` or `mock/` to match broken front-end code without
+  being told to, and never do it silently (always log it in `## Changes`).
+- Never hard-code data that should come from the API into a component.
+- Never fetch an absolute URL (`http://localhost:3001/...`) from the front end.
 - Never use the Tailwind CDN `<script>` tag.
-- Never use `onclick` for page navigation.
-- Never link to `#` for an unfinished action — disable the control with a note instead.
-- Never use lorem ipsum.
-- Never use fixed pixel widths on containers.
-- Never skip a heading level or use more than one `<h1>`.
-- Never add a new dependency without team agreement.
+- Never use `onClick`/JS-only navigation in place of a real `<Link>`/`<a href>`.
+- Never link to `#` for an unfinished action — disable the control with a
+  visible note instead.
+- Never use lorem ipsum, or a status label that doesn't match the brief.
+- Never add a new npm dependency without team agreement.
 - Never leave a real, identifiable person's photo in any page.
-- Never let a link/button on the main flow lead somewhere inconsistent with the
-  example story (Linh / GS-1024).
+- Never let a route break on direct load or on page reload.
+- Never skip a heading level or use more than one `<h1>`.
 
 ## Checking before marking yourself done
 Before claiming a criterion is done, actually check it:
-1. DevTools → Ctrl+Shift+P → Disable JavaScript → reload → confirm all content
-   is still visible.
-2. DevTools device toolbar at 360 / 768 / 1280px → run in Console:
+1. `node mock/server.mjs`, restart it, run `node tools/contract-check.mjs` → must
+   show every example PASS (ignore `note` lines about timestamps/tokens).
+2. Restart the mock in each `MOCK_MODE` (`slow`, `error`, `empty`) and reload
+   each data screen → confirm loading / error+retry / empty states all show
+   correctly, and Retry actually recovers once the mock is back to `normal`.
+3. `npm run build && npx vite preview` → open every route in `FRONTEND.md`'s
+   Routes table directly by URL (not by clicking from home) at 360 / 768 /
+   1280px.
+4. DevTools device toolbar at each width → run in Console:
    `document.documentElement.scrollWidth > document.documentElement.clientWidth`
    → must print `false` at every width.
-3. Run the overflow check in Console:
-   `[...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > document.documentElement.clientWidth)`
-   → must print `[]`.
-4. Run every page through validator.w3.org/nu (File upload) → save result in `checks/`.
-5. DevTools → Elements → Accessibility pane → check landmarks, heading outline,
-   labels, alt text.
+5. Sign in as each demo account, confirm it lands on its own home and cannot
+   open another role's route.
+6. Run the rendered HTML of each main screen through validator.w3.org/nu → 0
+   errors.
+7. Check the mock's printed request log while clicking through G1–G11 — one
+   request per thing loaded, no silent repeats, and nothing calling an
+   undocumented endpoint.
+   
