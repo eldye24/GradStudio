@@ -1,3 +1,4 @@
+import { startTransition } from 'react'
 import { Link, NavLink, Outlet, useMatch, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { linksByRole } from './roleLinks.js'
@@ -20,8 +21,11 @@ export default function RoleLayout() {
 
   function handleLogout(event) {
     event.preventDefault()
-    logout()
-    navigate('/login', { replace: true })
+    // Commit sign-out and navigation together so the route guard cannot redirect first.
+    startTransition(() => {
+      logout()
+      navigate('/', { replace: true })
+    })
   }
 
   return (

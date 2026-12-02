@@ -257,3 +257,11 @@ Asked for: Fix a CSS color-contrast bug in `client/` on the Admin Bookings Manag
 Kept: All generated fixes standardizing `color-scheme: light`, removing/overriding `prefers-color-scheme: dark` light text rules in global/component stylesheets, and enforcing high-contrast dark text colors on `/admin/bookings` list and detail views in `client/src/`.
 Changed: N/A
 Rejected: N/A
+
+## 2026-12-02 — Fix logout session cleanup, immediate redirect to `/`, and role-compatible post-login navigation (`client/src/`)
+
+Tool: Claude
+Asked for: Investigate and fix the authentication and logout flow bug in `client/` (`AuthContext`, route guards, and `Login` page) where clicking `"Đăng xuất"` leaves the user on a protected route, triggers `ProtectedRoute` to redirect to `/login` with `location.state.from` set to the old route, and forces subsequent logins onto an unwanted screen or a 403 error, without modifying `docs/api/` or `mock/` or installing new packages: (1) update `logout()` in `AuthContext` to clear `user` and `token` in React state and remove all persisted auth keys from `localStorage`/`sessionStorage` (safely calling any contract-defined logout endpoint without blocking local cleanup) so no stale token is ever re-hydrated or sent; (2) navigate directly to `/` (`navigate('/', { replace: true })`) on logout from any page without `ProtectedRoute` capturing the previous route into `location.state.from`, landing on `/` in a clean unauthenticated state showing `"Đăng nhập"`; (3) update `Login.jsx` and route guards so normal logins route to the signed-in role's home, while direct protected deep-links still return after sign-in only if `location.state?.from` is compatible with the newly signed-in user's role (falling back to the user's own role home otherwise instead of a 403 screen), maintaining semantic HTML, responsive layouts (360px, 768px, 1280px), and a minimal diff.
+Kept: All generated fixes in `AuthContext`, route guards, header logout handlers, and `Login.jsx` ensuring complete session/storage cleanup on logout, immediate navigation to `/`, and role-checked post-login redirects in `client/src/`.
+Changed: N/A
+Rejected: N/A

@@ -1026,3 +1026,24 @@ Constraints (strict):
 - Do NOT install any new packages.
 - Keep all existing routes, API calls, state logic, semantic HTML, and responsive layouts (360px, 768px, 1280px) unchanged.
 - Keep the diff minimal and focused only on fixing this CSS contrast/dark-mode issue.
+
+# Prompt 28
+Fix an authentication and logout flow bug in `client/` (`AuthContext`, route guards, and `Login` page):
+Currently, clicking "Đăng xuất" does not redirect the user to the home page (`/`) and fails to cleanly terminate the session. Because the user remains on a protected route during logout, the route guard intercepts the unauthenticated state, redirects to `/login` with the old protected path stored in `location.state.from`, and then forces the next login back onto that previous route—causing either an unwanted jump back to the old screen (same account) or a 403/access-denied error when signing in as a different role.
+
+Investigate and fix all parts of this flow:
+1. Complete Session Cleanup on Logout (`AuthContext`):
+   - Ensure `logout()` completely clears `user` and `token` in React state AND removes all persisted auth keys from `localStorage` / `sessionStorage` (so reloading or navigating never re-hydrates the old session). If `docs/api/` defines a logout endpoint, call it safely before/while clearing client state, without blocking local cleanup if it fails.
+2. Redirect to `/` Immediately on Logout (Avoid Route-Guard Interception):
+   - When the user clicks "Đăng xuất" from any page (including protected role routes), navigate directly to `/` (`navigate('/', { replace: true })`) cleanly without letting `ProtectedRoute` capture the previous route into `location.state.from`.
+   - After logout, the user must land on `/` in a clean unauthenticated state (showing the "Đăng nhập" button in the header).
+3. Safe Post-Login Redirect (`Login.jsx` & Route Guards):
+   - When signing in normally from `/login` (with no pending deep-link), always redirect the user to the home route of their newly signed-in role.
+   - Preserve the rubric requirement where an unauthenticated visitor opening a protected URL directly is sent to `/login` and returned after sign-in—EXCEPT add a role compatibility check: if `location.state?.from` belongs to a role that the newly signed-in user does NOT have permission to access, ignore `from` and redirect to the new user's own role home instead of sending them into a 403 access-denied screen.
+
+Constraints (strict):
+- Do NOT modify anything in `docs/api/` or `mock/`.
+- Do NOT install any new packages.
+- Ensure every request after sign-in attaches `Authorization: Bearer <token>`, and no request after logout sends a stale token.
+- Keep semantic HTML and responsive rules intact across 360px, 768px, and 1280px.
+- Keep the diff minimal and focused only on fixing this logout/session/redirect bug.

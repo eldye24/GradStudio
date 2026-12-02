@@ -29,7 +29,8 @@ export class ApiError extends Error {
 
 export async function apiFetch(path, options = {}) {
   const url = path.startsWith('/api/') ? path : `/api${path}`;
-  const { auth = url.split('?')[0] !== '/api/auth/login', body, token, ...init } = options;
+  const pathname = url.split('?')[0];
+  const { auth = pathname !== '/api/auth/login', body, token, ...init } = options;
   const headers = new Headers(init.headers);
   const requestToken = auth ? token ?? readStoredAuth()?.token : undefined;
   if (requestToken) headers.set('Authorization', `Bearer ${requestToken}`);
@@ -55,7 +56,10 @@ export async function apiFetch(path, options = {}) {
 
   if (!res.ok) {
     const error = new ApiError(res.status, data);
-    if (res.status === 401) apiFetch.onUnauthorized?.(error, requestToken);
+    // Sign-out already cleared its session. A late response must not clear a new login.
+    if (res.status === 401 && pathname !== '/api/auth/logout') {
+      apiFetch.onUnauthorized?.(error, requestToken);
+    }
     throw error;
   }
   return data;

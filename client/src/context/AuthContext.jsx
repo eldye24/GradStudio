@@ -7,7 +7,7 @@ export function AuthProvider({ children }) {
   const [session, setSession] = useState(undefined);
   const authAttempt = useRef(0);
 
-  const logout = useCallback(() => {
+  const clearSession = useCallback(() => {
     authAttempt.current += 1;
     try {
       localStorage.removeItem(AUTH_STORAGE_KEY);
@@ -16,9 +16,20 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  function logout() {
+    const token = readStoredAuth()?.token;
+    clearSession();
+
+    if (token) {
+      void apiFetch('/api/auth/logout', { method: 'POST', token }).catch(() => {
+        // Local sign-out is already complete if the mock is unavailable.
+      });
+    }
+  }
+
   useEffect(() => {
     function onUnauthorized(_error, requestToken) {
-      if (requestToken && requestToken === readStoredAuth()?.token) logout();
+      if (requestToken && requestToken === readStoredAuth()?.token) clearSession();
     }
 
     apiFetch.onUnauthorized = onUnauthorized;
@@ -28,7 +39,7 @@ export function AuthProvider({ children }) {
     return () => {
       if (apiFetch.onUnauthorized === onUnauthorized) delete apiFetch.onUnauthorized;
     };
-  }, [logout]);
+  }, [clearSession]);
 
   async function login(email, password) {
     const attempt = ++authAttempt.current;
