@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../../api/apiFetch.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { BookingDataError, BookingField } from './CustomerBookingUi.jsx'
-import { bookingPath, formatAmount, pendingPayment, useBookingResource } from './customerBookingData.js'
+import { bookingPath, formatAmount, galleryPath, pendingPayment, useBookingResource } from './customerBookingData.js'
 
 function PaymentActions({ session }) {
   const { token } = useAuth()
@@ -23,7 +23,8 @@ function PaymentActions({ session }) {
 
     try {
       const result = await apiFetch('/api/payments/callback', { method: 'POST', token, body })
-      navigate(bookingPath(result.session.bookingId), {
+      const returnPath = session.phase === 'final' ? galleryPath : bookingPath
+      navigate(returnPath(result.session.bookingId), {
         replace: true,
         state: {
           paymentResult: {
@@ -76,21 +77,25 @@ function TestPaymentSession({ sessionId }) {
   }
 
   const session = data?.session
-  if (!session || session.phase !== 'deposit') {
-    return <p role="alert">Phiên thanh toán cọc không hợp lệ. Hãy mở lại từ chi tiết lịch chụp.</p>
+  if (!session || !['deposit', 'final'].includes(session.phase)) {
+    return <p role="alert">Phiên thanh toán không hợp lệ. Hãy mở lại từ nút thanh toán.</p>
   }
+  const isFinal = session.phase === 'final'
 
   return (
     <>
       <dl className="m-0 grid gap-2 rounded-xl bg-slate-50 p-4">
         <BookingField label="Mã lịch chụp">{session.bookingId}</BookingField>
-        <BookingField label="Tiền cọc">{formatAmount(session.amount, session.currency)}</BookingField>
+        <BookingField label={isFinal ? 'Số tiền còn lại' : 'Tiền cọc'}>
+          {formatAmount(session.amount, session.currency)}
+        </BookingField>
         <BookingField label="Trạng thái">{session.status}</BookingField>
       </dl>
       {session.failureReason && <p role="alert" className="text-rose-900">{session.failureReason}</p>}
       {session.status === pendingPayment && <PaymentActions session={session} />}
-      <Link className="w-fit font-semibold text-indigo-800 underline underline-offset-4" to={bookingPath(session.bookingId)}>
-        Quay về chi tiết lịch chụp
+      <Link className="w-fit font-semibold text-indigo-800 underline underline-offset-4"
+        to={isFinal ? galleryPath(session.bookingId) : bookingPath(session.bookingId)}>
+        {isFinal ? 'Quay về thư viện ảnh' : 'Quay về chi tiết lịch chụp'}
       </Link>
     </>
   )
@@ -110,7 +115,7 @@ export default function TestPaymentPage() {
         {sessionId ? (
           <TestPaymentSession key={sessionId} sessionId={sessionId} />
         ) : (
-          <p role="alert">Thiếu mã phiên thanh toán. Hãy mở trang này từ nút thanh toán cọc trong chi tiết lịch chụp.</p>
+          <p role="alert">Thiếu mã phiên thanh toán. Hãy mở trang này từ nút thanh toán.</p>
         )}
       </div>
       <Link className="w-fit text-sm font-semibold text-indigo-800 underline underline-offset-4" to="/my-bookings">

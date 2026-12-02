@@ -5,6 +5,7 @@ export const g7BookingStatuses = new Set([awaitingDeposit, 'Đã đặt lịch',
 export const pendingPayment = 'Chờ thanh toán'
 
 export const bookingPath = (id) => '/my-bookings/' + encodeURIComponent(id)
+export const galleryPath = (id) => '/gallery/' + encodeURIComponent(id)
 
 const shootDateFormat = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'full', timeZone: 'UTC' })
 const reminderTimeFormat = new Intl.DateTimeFormat('vi-VN', {

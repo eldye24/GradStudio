@@ -1,10 +1,9 @@
-import { useRef, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { apiFetch } from '../../api/apiFetch.js'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
+import BookingCheckout from './BookingCheckout.jsx'
 import { BookingDataError, BookingField, BookingStatus } from './CustomerBookingUi.jsx'
 import {
-  awaitingDeposit, formatAmount, formatReminderTime, formatShootDate, useBookingResource,
+  awaitingDeposit, formatAmount, formatReminderTime, formatShootDate, galleryPath, useBookingResource,
 } from './customerBookingData.js'
 
 const reminderChannels = { account: 'Trong tài khoản', email: 'Email' }
@@ -42,49 +41,6 @@ function BookingReminders({ bookingId }) {
         </ul>
       )}
     </section>
-  )
-}
-
-function DepositCheckout({ booking }) {
-  const { token } = useAuth()
-  const navigate = useNavigate()
-  const sending = useRef(false)
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState('')
-  const { depositPercent } = booking.paymentSummary
-
-  async function startCheckout() {
-    if (sending.current) return
-    sending.current = true
-    setPending(true)
-    setError('')
-    try {
-      const { session } = await apiFetch('/api/payments/checkout', {
-        method: 'POST',
-        token,
-        body: { bookingId: booking.id, phase: 'deposit' },
-      })
-      const checkout = new URL(session.checkoutUrl, window.location.origin)
-      navigate({ pathname: '/payment/test', search: checkout.search })
-    } catch (error) {
-      const message = error.code === 'PENDING_PAYMENT_BLOCK'
-        ? 'Booking đang có một phiên thanh toán. Hãy quay lại phiên đó hoặc thử lại sau khi phiên hết hạn.'
-        : 'Không thể mở phiên thanh toán cọc.'
-      setError(message)
-    } finally {
-      sending.current = false
-      setPending(false)
-    }
-  }
-
-  return (
-    <div className="grid gap-3">
-      <button type="button" className="booking-button w-full" aria-busy={pending} onClick={startCheckout}>
-        Thanh toán cọc {depositPercent}%
-      </button>
-      {pending && <p role="status">Đang mở phiên thanh toán…</p>}
-      {error && <BookingDataError message={error} onRetry={startCheckout} />}
-    </div>
   )
 }
 
@@ -131,7 +87,16 @@ function BookingDetails({ booking }) {
             Studio đã nhận tiền cọc. Khung giờ đã được đặt, studio sẽ sắp xếp lịch mới.
           </p>
         )}
-        {booking.status === awaitingDeposit && !payment.depositPaid && <DepositCheckout booking={booking} />}
+        {booking.status === awaitingDeposit && !payment.depositPaid && (
+          <BookingCheckout bookingId={booking.id} phase="deposit">
+            Thanh toán cọc {payment.depositPercent}%
+          </BookingCheckout>
+        )}
+        {['Đã đặt lịch', 'Hoàn thành'].includes(booking.status) && (
+          <Link className="booking-button booking-button-secondary" to={galleryPath(booking.id)}>
+            Xem thư viện ảnh
+          </Link>
+        )}
       </section>
     </div>
   )

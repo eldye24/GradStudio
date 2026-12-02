@@ -861,3 +861,44 @@ Yêu cầu:
 
 Sau khi xong, cho tôi biết chính xác endpoint (method+path) bạn gọi cho: lấy danh 
 sách việc, cập nhật trạng thái việc, thêm ảnh preview.
+
+# Prompt 22
+Đọc docs/api/05-bookings.md (phần gallery/photo selection) và docs/api/06-payments.md 
+trước khi làm bất cứ việc gì.
+
+Nhiệm vụ: route /gallery/:bookingId cho role Customer, phục vụ G9. Tái sử dụng 
+route /payment/test đã làm ở bước G7, không viết lại từ đầu.
+
+Yêu cầu:
+1. Hiện danh sách ảnh preview (do Staff đã thêm ở bước G8) trong booking này, lấy 
+   từ API — không hardcode bất kỳ ảnh nào.
+
+2. Cho khách chọn ảnh để edit (tick chọn/bỏ chọn), GIỚI HẠN đúng số lượng mà gói 
+   cho phép — số này (ví dụ 30 với Gói Tốt nghiệp Premium) phải đọc từ API, không 
+   viết cứng số 30 trong code. Khi đã chọn đủ số tối đa, các ảnh chưa chọn bị 
+   disable kèm ghi chú "đã chọn đủ X/X ảnh".
+
+3. Nút "Xác nhận chọn ảnh" gọi đúng endpoint lưu lựa chọn, cập nhật trạng thái 
+   ngay sau khi API trả lời, không reload trang.
+
+4. Sau khi đã chọn ảnh, hiện nút "Thanh toán 70% còn lại" — bấm vào dẫn tới cùng 
+   cơ chế /payment/test đã làm ở G7 (gọi API tạo payment cho khoản 70%, điều 
+   hướng sang /payment/test, xử lý thành công/thất bại y như đã làm, không viết 
+   lại logic mới).
+
+5. Khi API báo đã có link file cuối (do Admin thêm ở bước G10 sau này — ở bước 
+   này bạn chỉ cần đọc trường đó từ response, không cần tạo link), hiện nút 
+   "Nhận ảnh". Trước khi có link file cuối, nút này disabled kèm ghi chú lý do.
+
+6. Bấm "Nhận ảnh" → gọi đúng endpoint, booking chuyển trạng thái "Hoàn thành" 
+   (đọc từ response API).
+
+7. Đủ 3 trạng thái cho mọi khối dữ liệu: đang tải, lỗi + nút Thử lại, rỗng (chưa 
+   có ảnh preview nào — hiện thông báo "Studio chưa thêm ảnh preview", không phải 
+   màn trắng).
+
+8. Không sửa file trong docs/api/ hoặc mock/. Nếu thiếu endpoint, liệt kê và dừng 
+   lại hỏi tôi.
+
+Sau khi xong, cho tôi biết chính xác endpoint (method+path) bạn gọi cho: lấy ảnh 
+preview, lưu ảnh đã chọn, lấy link file cuối, xác nhận nhận ảnh.

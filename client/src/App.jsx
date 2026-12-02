@@ -6,6 +6,7 @@ import AdminConversationsPage from './pages/admin/AdminConversationsPage.jsx'
 import CustomerChatPage from './pages/customer/CustomerChatPage.jsx'
 import CustomerBookingsPage from './pages/customer/CustomerBookingsPage.jsx'
 import CustomerBookingDetailPage from './pages/customer/CustomerBookingDetailPage.jsx'
+import CustomerGalleryPage from './pages/customer/CustomerGalleryPage.jsx'
 import TestPaymentPage from './pages/customer/TestPaymentPage.jsx'
 import HomePage from './pages/public/HomePage.jsx'
 import Login from './pages/public/Login.jsx'
@@ -50,6 +51,7 @@ const pagesByPath = {
   '/my-bookings': CustomerBookingsPage,
   '/my-bookings/:id': CustomerBookingDetailPage,
   '/payment/test': TestPaymentPage,
+  '/gallery/:bookingId': CustomerGalleryPage,
   '/staff/jobs': StaffJobsPage,
   '/staff/jobs/:id': StaffJobDetailPage,
 }

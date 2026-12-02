@@ -1,3 +1,203 @@
+import { useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { apiFetch } from '../../api/apiFetch.js'
+import { useAuth } from '../../context/AuthContext.jsx'
+import BookingCheckout from './BookingCheckout.jsx'
+import { BookingDataError, BookingStatus } from './CustomerBookingUi.jsx'
+import { bookingPath, formatAmount, useBookingResource } from './customerBookingData.js'
+
+function Delivery({ booking, endpoint, token, onConfirmed }) {
+  const sending = useRef(false)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+  const completed = booking.status === 'Hoàn thành'
+  const canReceive = booking.status === 'Đã đặt lịch' && booking.paymentSummary.remainingPaid && booking.finalFileUrl
+
+  async function confirmDelivery() {
+    if (!canReceive || sending.current) return
+    sending.current = true
+    setPending(true)
+    setError('')
+    try {
+      const result = await apiFetch(endpoint + '/confirm-delivery', { method: 'POST', token })
+      onConfirmed(result.booking)
+    } catch (error) {
+      setError(error.code === 'INVALID_STATE_TRANSITION' ? error.message : 'Không thể xác nhận nhận ảnh.')
+    } finally {
+      sending.current = false
+      setPending(false)
+    }
+  }
+
+  return (
+    <section className="booking-card grid gap-3" aria-labelledby="gallery-delivery">
+      <h2 id="gallery-delivery">Ảnh đã chỉnh sửa</h2>
+      {completed && <p role="status">Đã xác nhận nhận ảnh.</p>}
+      {completed && booking.finalFileUrl ? (
+        <a className="booking-button justify-self-start" href={booking.finalFileUrl}>Mở file ảnh</a>
+      ) : (
+        <>
+          <button type="button" className="booking-button justify-self-start" onClick={confirmDelivery}
+            disabled={!canReceive || pending} aria-describedby={!canReceive ? 'delivery-unavailable' : undefined}>
+            Nhận ảnh
+          </button>
+          {!canReceive && (
+            <p id="delivery-unavailable" className="text-sm text-slate-600">
+              {!booking.finalFileUrl ? 'Studio chưa thêm link file ảnh cuối.'
+                : booking.status !== 'Đã đặt lịch' ? 'Lịch chụp chưa sẵn sàng để xác nhận nhận ảnh.'
+                  : 'Hãy thanh toán phần còn lại để nhận ảnh.'}
+            </p>
+          )}
+        </>
+      )}
+      {pending && <p role="status">Đang xác nhận nhận ảnh…</p>}
+      {error && <BookingDataError message={error} onRetry={confirmDelivery} />}
+    </section>
+  )
+}
+
+function GalleryContent({ initialBooking, endpoint, token }) {
+  const [booking, setBooking] = useState(initialBooking)
+  const [draft, setDraft] = useState(initialBooking.selectedPhotoIds)
+  const saving = useRef(false)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+  const { editedPhotoLimit, previewPhotos, selectedPhotoIds, paymentSummary: payment } = booking
+  const atLimit = draft.length >= editedPhotoLimit
+  const editable = booking.status === 'Đã đặt lịch' && !payment.remainingPaid
+  const changed = draft.length !== selectedPhotoIds.length || draft.some((id) => !selectedPhotoIds.includes(id))
+  const canSave = editable && changed && draft.length > 0 && draft.length <= editedPhotoLimit
+
+  function togglePhoto(id) {
+    if (!editable || saving.current) return
+    setError('')
+    setDraft((current) => {
+      if (current.includes(id)) return current.filter((selectedId) => selectedId !== id)
+      return current.length < editedPhotoLimit ? [...current, id] : current
+    })
+  }
+
+  async function saveSelection() {
+    if (!canSave || saving.current) return
+    saving.current = true
+    setPending(true)
+    setError('')
+    try {
+      const saved = await apiFetch(endpoint + '/selected-photos', {
+        method: 'PUT', token, body: { selectedPhotoIds: draft },
+      })
+      setBooking((current) => ({
+        ...current,
+        selectedPhotoIds: saved.selectedPhotoIds,
+        editedPhotoLimit: saved.editedPhotoLimit,
+        updatedAt: saved.updatedAt,
+        paymentSummary: {
+          ...current.paymentSummary,
+          remainingPaymentLocked: saved.remainingPaymentLocked,
+          remainingPaymentLockReason: saved.remainingPaymentLockReason,
+        },
+      }))
+      setDraft(saved.selectedPhotoIds)
+    } catch (error) {
+      setError(error.code ? error.message : 'Không thể lưu ảnh đã chọn.')
+    } finally {
+      saving.current = false
+      setPending(false)
+    }
+  }
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="font-semibold">{booking.bookingCode} · {booking.packageName}</p>
+        <BookingStatus status={booking.status} />
+      </div>
+      <section className="booking-card grid gap-4" aria-labelledby="gallery-previews">
+        <h2 id="gallery-previews">Chọn ảnh để chỉnh sửa</h2>
+        {previewPhotos.length === 0 ? <p>Studio chưa thêm ảnh preview</p> : (
+          <>
+            <p id="gallery-limit" role="status" className="font-semibold text-indigo-900">
+              {atLimit ? 'đã chọn đủ' : 'Đã chọn'} {draft.length}/{editedPhotoLimit} ảnh
+            </p>
+            <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+              {previewPhotos.map((photo) => {
+                const checked = draft.includes(photo.id)
+                return (
+                  <li key={photo.id} className="min-w-0">
+                    <label className="grid h-full overflow-hidden rounded-xl border border-solid border-slate-200 bg-slate-50 has-checked:border-indigo-600 has-checked:bg-indigo-50">
+                      <img className="aspect-[4/3] w-full object-contain bg-slate-100"
+                        src={photo.url} alt={'Ảnh preview ' + photo.filename} loading="lazy" />
+                      <span className="flex min-h-11 items-center gap-2 px-3 py-2 text-sm">
+                        <input type="checkbox" className="size-5 shrink-0 accent-indigo-700"
+                          checked={checked} onChange={() => togglePhoto(photo.id)}
+                          disabled={!editable || pending || (!checked && atLimit)}
+                          aria-describedby={!checked && atLimit ? 'gallery-limit' : undefined} />
+                        {photo.filename}
+                      </span>
+                    </label>
+                  </li>
+                )
+              })}
+            </ul>
+            {editable && (
+              <button type="button" className="booking-button justify-self-start" disabled={!canSave || pending}
+                onClick={saveSelection}>Xác nhận chọn ảnh</button>
+            )}
+            {pending && <p role="status">Đang lưu ảnh đã chọn…</p>}
+            {error && <BookingDataError message={error} onRetry={saveSelection} />}
+            {!changed && selectedPhotoIds.length > 0 && (
+              <p role="status">Đã lưu {selectedPhotoIds.length} ảnh để chỉnh sửa.</p>
+            )}
+            {payment.remainingPaid && <p>Lựa chọn ảnh đã khóa sau khi thanh toán phần còn lại.</p>}
+          </>
+        )}
+      </section>
+      <section className="booking-card grid gap-3" aria-labelledby="gallery-payment">
+        <h2 id="gallery-payment">Thanh toán phần còn lại</h2>
+        {payment.lastPaymentError && !payment.remainingPaid && (
+          <p role="alert" className="text-rose-900">Thanh toán thất bại. {payment.lastPaymentError}</p>
+        )}
+        {payment.remainingPaid ? <p role="status">Đã thanh toán phần còn lại.</p>
+          : selectedPhotoIds.length === 0 ? <p>Hãy xác nhận ảnh đã chọn để tiếp tục thanh toán.</p>
+            : (
+              <>
+                <p className="font-semibold">{formatAmount(payment.remainingAmount)}</p>
+                <BookingCheckout bookingId={booking.id} phase="final"
+                  disabled={!editable || !payment.depositPaid || payment.remainingPaymentLocked || changed || pending}>
+                  Thanh toán 70% còn lại
+                </BookingCheckout>
+                {payment.remainingPaymentLockReason && <p>{payment.remainingPaymentLockReason}</p>}
+                {changed && <p>Hãy xác nhận lựa chọn mới hoặc khôi phục lựa chọn đã lưu để tiếp tục thanh toán.</p>}
+              </>
+            )}
+      </section>
+      <Delivery booking={booking} endpoint={endpoint} token={token}
+        onConfirmed={(confirmed) => setBooking((current) => ({ ...current, ...confirmed }))} />
+    </>
+  )
+}
+
 export default function CustomerGalleryPage() {
-  return <h1>Thư viện ảnh</h1>
+  const { bookingId } = useParams()
+  const { token } = useAuth()
+  const endpoint = '/api/bookings/' + encodeURIComponent(bookingId)
+  const { data, error, loading, retry } = useBookingResource(endpoint)
+  const booking = data?.booking
+
+  return (
+    <section className="customer-bookings" aria-labelledby="gallery-title">
+      <Link className="w-fit text-sm font-semibold text-indigo-800 underline underline-offset-4" to={bookingPath(bookingId)}>
+        ← Chi tiết lịch chụp
+      </Link>
+      <h1 id="gallery-title">Thư viện ảnh</h1>
+      {loading && <p role="status">Đang tải thư viện ảnh và thông tin giao ảnh…</p>}
+      {error && (
+        <BookingDataError message={error.status === 404 ? 'Không tìm thấy lịch chụp.'
+          : error.status === 403 ? 'Bạn không có quyền xem thư viện ảnh này.' : 'Không thể tải thư viện ảnh.'}
+          onRetry={retry} />
+      )}
+      {!loading && !error && !booking && <p>Chưa có thông tin lịch chụp.</p>}
+      {booking && <GalleryContent key={bookingId} initialBooking={booking} endpoint={endpoint} token={token} />}
+    </section>
+  )
 }

@@ -209,3 +209,11 @@ Asked for: Read `docs/api/08-staff.md` and the gallery/preview sections of `docs
 Kept: All generated Staff job list, job detail with status update controls, gallery preview upload form with client-side validation, and ownership access checks in `client/src/`.
 Changed: N/A
 Rejected: N/A
+
+## 2026-12-02 — Implement Customer photo gallery selection, remaining 70% payment trigger, and final photo receipt (`/gallery/:bookingId`)
+
+Tool: Claude
+Asked for: Read `docs/api/05-bookings.md` (gallery/photo selection sections) and `docs/api/06-payments.md` without modifying `docs/api/` or `mock/`, and build the Customer `/gallery/:bookingId` route for G9 while reusing the existing `/payment/test` flow from G7: (1) fetch and display preview photos added by Staff dynamically from the API; (2) allow customers to select/deselect photos for editing up to the package's API-provided limit (no hardcoded counts), disabling unselected items with an `"đã chọn đủ X/X ảnh"` note once reached; (3) submit selections via `"Xác nhận chọn ảnh"` and update state immediately without page reload; (4) after photo selection, display `"Thanh toán 70% còn lại"` wired into the existing `/payment/test` payment creation and confirmation flow from G7; (5) render `"Nhận ảnh"` disabled with an explanatory note until the API indicates the final file link is available, and once clicked, call the receipt endpoint to update the booking status to `"Hoàn thành"` from the API response; (6) provide loading, error (with client-side retry), and empty states (`"Studio chưa thêm ảnh preview"`); (7) report exact HTTP methods and paths used.
+Kept: All generated Customer gallery selection UI, dynamic package quota enforcement, reused `/payment/test` 70% balance payment integration, final photo receipt flow, and loading/error/empty states in `client/src/`.
+Changed: N/A
+Rejected: N/A
