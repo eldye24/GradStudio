@@ -4,10 +4,10 @@ import { ApiError } from '../../api/apiFetch.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 
 const homeByRole = new Map([
-  ['customer', '/customer'],
-  ['admin', '/admin'],
-  ['staff', '/staff'],
-  ['superadmin', '/superadmin'],
+  ['customer', '/my-bookings'],
+  ['admin', '/admin/bookings'],
+  ['staff', '/staff/jobs'],
+  ['superadmin', '/admin/accounts'],
 ])
 
 function validate(email, password) {
@@ -74,7 +74,7 @@ export default function Login() {
 
   return (
     <main className="mx-auto box-border w-full max-w-md px-4 py-[clamp(1rem,5vw,3rem)]">
-      <h1>Đăng nhập</h1>
+      <h1>/login — public</h1>
       <form className="grid gap-4 text-left" onSubmit={handleSubmit} noValidate>
         {error && <p className="wrap-anywhere text-[color:light-dark(#a22333,#ffa1ac)]" role="alert">{error}</p>}
         <div className="grid gap-1.5">

@@ -1,79 +1,67 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import BookingRequired from './components/BookingRequired.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
-import AdminLayout from './layouts/AdminLayout.jsx'
-import CustomerLayout from './layouts/CustomerLayout.jsx'
-import StaffLayout from './layouts/StaffLayout.jsx'
-import SuperadminLayout from './layouts/SuperadminLayout.jsx'
-import AdminBookingsPage from './pages/admin/AdminBookingsPage.jsx'
-import AdminConversationPage from './pages/admin/AdminConversationPage.jsx'
-import AdminConversationsPage from './pages/admin/AdminConversationsPage.jsx'
-import AdminHomePage from './pages/admin/AdminHomePage.jsx'
-import CustomerBookingsPage from './pages/customer/CustomerBookingsPage.jsx'
-import CustomerChatPage from './pages/customer/CustomerChatPage.jsx'
-import CustomerGalleryPage from './pages/customer/CustomerGalleryPage.jsx'
-import CustomerHomePage from './pages/customer/CustomerHomePage.jsx'
+import RoleLayout from './layouts/RoleLayout.jsx'
+import RoutePlaceholder from './pages/RoutePlaceholder.jsx'
 import HomePage from './pages/public/HomePage.jsx'
 import Login from './pages/public/Login.jsx'
 import NotFoundPage from './pages/public/NotFoundPage.jsx'
-import StaffHomePage from './pages/staff/StaffHomePage.jsx'
-import SuperadminHomePage from './pages/superadmin/SuperadminHomePage.jsx'
+
+const protectedGroups = [
+  {
+    roles: ['customer', 'admin'],
+    paths: ['/chat'],
+  },
+  {
+    roles: ['customer'],
+    paths: ['/my-bookings', '/my-bookings/:id', '/payment/test', '/gallery/:bookingId'],
+  },
+  {
+    roles: ['admin'],
+    paths: ['/chat/:conversationId', '/admin/bookings', '/admin/bookings/:id'],
+  },
+  {
+    roles: ['staff'],
+    paths: ['/staff/jobs', '/staff/jobs/:id'],
+  },
+  {
+    roles: ['superadmin'],
+    paths: ['/admin/accounts', '/admin/settings'],
+  },
+]
 
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<HomePage />} />
-        <Route path="/login" element={<Login />} />
+        <Route caseSensitive path="/login" element={<Login />} />
 
-        <Route
-          path="/customer"
-          element={
-            <ProtectedRoute allowedRoles={['customer', 'Customer']}>
-              <CustomerLayout />
-            </ProtectedRoute>
-          }
-        >
-          <Route index element={<CustomerHomePage />} />
-          <Route path="chat" element={<CustomerChatPage />} />
-          <Route path="bookings" element={<CustomerBookingsPage />} />
-          <Route path="bookings/:bookingId/gallery" element={<CustomerGalleryPage />} />
-        </Route>
+        {protectedGroups.map(({ roles, paths }) => (
+          <Route
+            key={roles.join(',')}
+            element={
+              <ProtectedRoute allowedRoles={roles}>
+                <RoleLayout />
+              </ProtectedRoute>
+            }
+          >
+            {paths.map((path) => {
+              const placeholder = <RoutePlaceholder path={path} roles={roles} />
 
-        <Route
-          path="/admin"
-          element={
-            <ProtectedRoute allowedRoles={['admin', 'Admin']}>
-              <AdminLayout />
-            </ProtectedRoute>
-          }
-        >
-          <Route index element={<AdminHomePage />} />
-          <Route path="conversations" element={<AdminConversationsPage />} />
-          <Route path="conversations/:conversationId" element={<AdminConversationPage />} />
-          <Route path="bookings" element={<AdminBookingsPage />} />
-        </Route>
-
-        <Route
-          path="/staff"
-          element={
-            <ProtectedRoute allowedRoles={['staff', 'Staff']}>
-              <StaffLayout />
-            </ProtectedRoute>
-          }
-        >
-          <Route index element={<StaffHomePage />} />
-        </Route>
-
-        <Route
-          path="/superadmin"
-          element={
-            <ProtectedRoute allowedRoles={['superadmin', 'Superadmin']}>
-              <SuperadminLayout />
-            </ProtectedRoute>
-          }
-        >
-          <Route index element={<SuperadminHomePage />} />
-        </Route>
+              return (
+                <Route
+                  key={path}
+                  caseSensitive
+                  path={path}
+                  element={path === '/payment/test' ? (
+                    <BookingRequired>{placeholder}</BookingRequired>
+                  ) : placeholder}
+                />
+              )
+            })}
+          </Route>
+        ))}
 
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

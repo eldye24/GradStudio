@@ -584,3 +584,49 @@ Nhiệm vụ: viết trang Login thật tại client/src/pages/public/Login.jsx 
 
 Sau khi xong, mô tả ngắn gọn: bạn gọi đúng field nào (tên biến gửi lên API) theo docs/api/auth.md, và
 cách bạn map role -> route mặc định.
+
+# Prompt 16
+Đọc docs/api/README.md và toàn bộ 9 file trong docs/api/ (01-auth.md đến 09-admin.md) 
+trước khi làm bất cứ việc gì.
+
+Bối cảnh: app React (client/) đã có màn hình đăng nhập và context lưu user/token. 
+Bây giờ cần dựng khung điều hướng cho toàn bộ luồng chính, chưa code nội dung chi 
+tiết từng màn hình.
+
+Yêu cầu:
+1. Dùng React Router (giữ nguyên context auth/token đã có, không viết lại từ đầu).
+2. Tạo đúng các route sau, không tự đổi tên hay thêm bớt:
+
+/                      - public
+/login                 - public
+/chat                  - customer, admin (danh sách hội thoại)
+/chat/:conversationId  - admin (chi tiết 1 hội thoại)
+/my-bookings           - customer
+/my-bookings/:id       - customer
+/payment/test          - customer (chỉ nên truy cập được sau khi đã có booking)
+/staff/jobs            - staff
+/staff/jobs/:id        - staff
+/gallery/:bookingId    - customer
+/admin/bookings        - admin
+/admin/bookings/:id    - admin
+/admin/accounts        - superadmin
+/admin/settings        - superadmin
+
+3. Mỗi route cần route guard:
+   - route có role cụ thể: chưa đăng nhập → chuyển tới /login, sau khi đăng nhập xong 
+     quay lại đúng route vừa định vào
+   - đăng nhập nhưng sai role → hiện trang rõ ràng "không có quyền truy cập trang này", 
+     không im lặng chuyển hướng về trang chủ
+   - / và /login: không cần đăng nhập
+4. Route không khớp cái nào ở trên → hiện trang not-found.
+5. Mỗi route tạm thời chỉ render placeholder dạng:
+   <h1>[path] — [role được phép]</h1>
+   để tôi test điều hướng + phân quyền trước khi làm nội dung thật.
+6. Điều hướng dùng <Link>/<a href> của React Router, không dùng onClick gọi navigate() 
+   cho link thường — chỉ navigate() sau khi submit form thành công.
+7. Không sửa bất kỳ file nào trong docs/api/ hoặc mock/. Nếu thấy cần endpoint nào 
+   không có trong 9 file trên, liệt kê ra và dừng lại hỏi tôi, đừng tự thêm.
+
+Sau khi xong, cho tôi biết:
+- Cấu trúc thư mục client/src/ bạn dùng (pages/, components/, hooks/, lib/...)
+- File nào định nghĩa route guard, để tôi review trước khi sang bước tiếp theo

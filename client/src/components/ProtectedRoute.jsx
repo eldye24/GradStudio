@@ -1,8 +1,6 @@
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 
-const rolesWithHome = ['customer', 'admin', 'staff', 'superadmin']
-
 export default function ProtectedRoute({ children, allowedRoles }) {
   const { user, loading } = useAuth()
   const location = useLocation()
@@ -12,16 +10,15 @@ export default function ProtectedRoute({ children, allowedRoles }) {
   }
 
   if (!user) {
-    return <Navigate to="/login" replace state={{ from: location }} />
+    const { pathname, search, hash } = location
+    return <Navigate to="/login" replace state={{ from: { pathname, search, hash } }} />
   }
 
-  if (allowedRoles && !allowedRoles.includes(user.role)) {
-    const homePath = rolesWithHome.includes(user.role) ? `/${user.role}` : '/'
-
+  if (!allowedRoles.includes(user.role.toLowerCase())) {
     return (
       <main>
         <h1>Bạn không có quyền truy cập trang này</h1>
-        <Link to={homePath}>Về trang chủ</Link>
+        <Link to="/">Về trang chủ</Link>
       </main>
     )
   }

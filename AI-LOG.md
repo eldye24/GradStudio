@@ -161,3 +161,11 @@ Asked for: Read `client/src/context/AuthContext.jsx`, `client/src/components/Pro
 Kept: Form structure, input validation, API error handling, and role/redirect navigation logic in `client/src/pages/public/Login.jsx`.
 Changed: Replaced the AI-generated plain CSS styling in `Login.jsx` (and removed unused CSS rules/files) with Tailwind CSS utility classes to match the project's styling setup.
 Rejected: N/A
+
+## 2026-12-02 — Scaffold main navigation routes, role-based route guards, and route placeholders (`client/src/App.jsx`, `client/src/components/*`, `client/src/pages/*`)
+
+Tool: Claude
+Asked for: Read `docs/api/README.md` and all 9 API contract files (`01-auth.md` through `09-admin.md`) without modifying `docs/api/` or `mock/`, and build the React Router navigation skeleton in `client/` on top of the existing auth/token context: (1) configure the exact 14 specified routes (`/`, `/login`, `/chat`, `/chat/:conversationId`, `/my-bookings`, `/my-bookings/:id`, `/payment/test`, `/staff/jobs`, `/staff/jobs/:id`, `/gallery/:bookingId`, `/admin/bookings`, `/admin/bookings/:id`, `/admin/accounts`, `/admin/settings`) plus a catch-all not-found route; (2) implement role-based route guards that redirect unauthenticated users to `/login` (preserving the intended path to return after login), render an explicit unauthorized screen when logged in with an unpermitted role, enforce booking-prerequisite access on `/payment/test`, and keep `/` and `/login` public; (3) render `<h1>[path] — [role được phép]</h1>` placeholders for each route and use React Router `<Link>` for standard navigation (reserving `navigate()` for post-form-submit redirects); (4) report the `client/src/` folder structure and route guard file location for review.
+Kept: All generated route configurations, role-based route guard components, and route placeholder pages in `client/src/`.
+Changed: N/A
+Rejected: N/A
