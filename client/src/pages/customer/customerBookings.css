@@ -1,0 +1,80 @@
+.customer-bookings {
+  box-sizing: border-box;
+  display: grid;
+  gap: 1rem;
+  max-width: 67rem;
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 2rem);
+  text-align: left;
+  color: #1e293b;
+  color-scheme: light;
+  overflow-wrap: anywhere;
+}
+
+#root .customer-bookings h1,
+#root .customer-bookings h2 {
+  margin: 0;
+  color: #0f172a;
+  letter-spacing: normal;
+  line-height: 1.25;
+  font-weight: 750;
+}
+
+#root .customer-bookings h1 {
+  font-size: clamp(1.6rem, 4vw, 2rem);
+}
+
+#root .customer-bookings h2 {
+  font-size: 1.125rem;
+}
+
+.booking-card {
+  box-sizing: border-box;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  background: white;
+  box-shadow: 0 1px 2px #0f172a0d;
+}
+
+.booking-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 0.625rem;
+  padding: 0.35rem 0.9rem;
+  background: #4338ca;
+  color: white;
+  font: inherit;
+  font-weight: 650;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.booking-button:hover {
+  background: #3730a3;
+}
+
+.booking-button-secondary {
+  border-color: #c7d2fe;
+  background: white;
+  color: #3730a3;
+}
+
+.booking-button-secondary:hover {
+  background: #eef2ff;
+}
+
+.booking-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.customer-bookings :where(a, button):focus-visible {
+  outline: 2px solid #4338ca;
+  outline-offset: 3px;
+}

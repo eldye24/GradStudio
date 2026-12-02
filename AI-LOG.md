@@ -193,3 +193,11 @@ Asked for: Read `docs/api/03-chat.md`, `04-schedule.md`, and `05-bookings.md` an
 Kept: All generated Admin chat list and detail views, reused G3 message-sending logic, clash-check form, in-chat proposal creation, conditional booking creation form, and responsive untruncated resource calendar in `client/src/`.
 Changed: N/A
 Rejected: N/A
+
+## 2026-12-02 — Implement Customer bookings list, booking detail with reminders, and test payment gateway (`/my-bookings`, `/my-bookings/:id`, `/payment/test`)
+
+Tool: Claude
+Asked for: Read `docs/api/05-bookings.md`, `06-payments.md`, and `07-reminders.md` and reference PA#2 `booking.html` strictly for layout and Vietnamese labels without modifying `docs/api/` or `mock/` or keeping hardcoded data, and build the Customer `/my-bookings`, `/my-bookings/:id`, and `/payment/test` routes for G7: (1) `/my-bookings` listing the logged-in customer's bookings with exact API statuses (`Chờ cọc 30%`, `Đã đặt lịch`, `Hoàn thành`); (2) `/my-bookings/:id` displaying dynamic package details, agreed schedule slots, total price, 30% deposit, and 70% remaining balance from the API; (3) an active "Thanh toán cọc 30%" button shown only when status is `Chờ cọc 30%`, calling the `06-payments.md` payment-creation endpoint and navigating to `/payment/test` per the response format; (4) `/payment/test` (excluded from main navigation and showing a clear fallback message if accessed directly without a valid `paymentId`) displaying `"Đây là trang thanh toán thử nghiệm (test gateway)"` with "Thanh toán thành công" and "Thanh toán thất bại" actions that call the `06-payments.md` payment-confirmation endpoint and redirect back to `/my-bookings/:id` reflecting the API-returned booking status (`Đã đặt lịch` on success, or remaining `Chờ cọc 30%` with a clear error message on failure); (5) a booking reminders section on `/my-bookings/:id` from `07-reminders.md` displaying send time, channel, and email status; (6) loading, error (with client-side retry), and empty states for all data blocks; (7) report exact HTTP methods and paths used.
+Kept: All generated Customer bookings list, booking detail with reminders, and test payment gateway pages and API integrations in `client/src/`.
+Changed: N/A
+Rejected: N/A

@@ -770,3 +770,55 @@ Yêu cầu:
 
 Sau khi xong, cho tôi biết chính xác endpoint (method+path) bạn gọi cho: clash 
 check, đề xuất giờ, tạo booking.
+
+# Prompt 20
+Đọc docs/api/05-bookings.md, docs/api/06-payments.md và docs/api/07-reminders.md 
+trước khi làm bất cứ việc gì.
+
+Tôi đính kèm booking.html (file PA#2 cũ) làm tham khảo bố cục màn "Lịch chụp của 
+tôi" — chỉ tham khảo bố cục/nhãn, không copy dữ liệu cứng.
+
+Nhiệm vụ: route /my-bookings (danh sách) và /my-bookings/:id (chi tiết), cho role 
+Customer, phục vụ G7. Route /payment/test cũng làm trong bước này.
+
+Yêu cầu:
+1. /my-bookings: danh sách booking của khách đang đăng nhập, mỗi cái hiện đúng 
+   1 trong các trạng thái: Chờ cọc 30% (có thể hiện kèm "Đã thống nhất lịch · 
+   Chờ cọc 30%"), Đã đặt lịch, Hoàn thành — lấy nguyên văn từ API.
+
+2. /my-bookings/:id: chi tiết 1 booking — gói, các mốc giờ đã thống nhất (ví dụ 
+   makeup 13:00–14:00, chụp 14:00–16:00), giá, tiền cọc 30%, tiền còn lại 70%. 
+   Tất cả lấy từ API, không hardcode số nào.
+
+3. Nút "Thanh toán cọc 30%" chỉ hiện (không disable) khi trạng thái đang là Chờ 
+   cọc 30%. Bấm vào: gọi đúng endpoint tạo payment trong 06-payments.md, rồi điều 
+   hướng sang /payment/test theo đúng format response (ví dụ nếu response trả về 
+   paymentId thì truyền qua query hoặc param, đọc kỹ contract để biết).
+
+4. Route /payment/test:
+   - hiện rõ ràng dòng chữ "Đây là trang thanh toán thử nghiệm (test gateway)"
+   - có 2 nút: "Thanh toán thành công" / "Thanh toán thất bại"
+   - bấm 1 trong 2 → gọi đúng endpoint xác nhận kết quả thanh toán trong 
+     06-payments.md, rồi điều hướng về lại đúng /my-bookings/:id
+   - nếu thành công: booking chuyển trạng thái "Đã đặt lịch" (đọc từ response, 
+     không tự gán ở front-end)
+   - nếu thất bại: booking vẫn "Chờ cọc 30%", hiện thông báo lỗi rõ ràng trên 
+     trang chi tiết booking
+
+5. Trong /my-bookings/:id, hiện thêm danh sách nhắc lịch (reminders) của booking 
+   này từ 07-reminders.md: thời điểm gửi, kênh gửi, trạng thái email (ví dụ 
+   "Đã gửi") — lấy đúng từ API.
+
+6. Đủ 3 trạng thái cho mọi khối dữ liệu: đang tải, lỗi + nút Thử lại (không reload 
+   trang), rỗng (chưa có booking nào / chưa có nhắc lịch nào).
+
+7. Route /payment/test không cần có trong menu điều hướng chính — chỉ vào được 
+   bằng cách bấm nút thanh toán từ booking, vì nó là route "chỉ tồn tại sau G7" 
+   (nếu gõ URL trực tiếp mà không có paymentId hợp lệ, hiện thông báo rõ ràng, 
+   không phải màn trắng).
+
+8. Không sửa file trong docs/api/ hoặc mock/. Nếu thiếu endpoint, liệt kê và dừng 
+   lại hỏi tôi.
+
+Sau khi xong, cho tôi biết chính xác endpoint (method+path) bạn gọi cho: tạo 
+payment, xác nhận kết quả payment, lấy danh sách reminders.

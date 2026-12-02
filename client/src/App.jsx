@@ -1,10 +1,12 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import BookingRequired from './components/BookingRequired.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import RoleLayout from './layouts/RoleLayout.jsx'
 import RoutePlaceholder from './pages/RoutePlaceholder.jsx'
 import AdminConversationsPage from './pages/admin/AdminConversationsPage.jsx'
 import CustomerChatPage from './pages/customer/CustomerChatPage.jsx'
+import CustomerBookingsPage from './pages/customer/CustomerBookingsPage.jsx'
+import CustomerBookingDetailPage from './pages/customer/CustomerBookingDetailPage.jsx'
+import TestPaymentPage from './pages/customer/TestPaymentPage.jsx'
 import HomePage from './pages/public/HomePage.jsx'
 import Login from './pages/public/Login.jsx'
 import NotFoundPage from './pages/public/NotFoundPage.jsx'
@@ -40,6 +42,14 @@ const protectedGroups = [
   },
 ]
 
+const pagesByPath = {
+  '/chat': ChatRoute,
+  '/chat/:conversationId': AdminConversationsPage,
+  '/my-bookings': CustomerBookingsPage,
+  '/my-bookings/:id': CustomerBookingDetailPage,
+  '/payment/test': TestPaymentPage,
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -57,20 +67,14 @@ export default function App() {
             }
           >
             {paths.map((path) => {
-              const page = path === '/chat'
-                ? <ChatRoute />
-                : path === '/chat/:conversationId'
-                  ? <AdminConversationsPage />
-                  : <RoutePlaceholder path={path} roles={roles} />
+              const Page = pagesByPath[path]
 
               return (
                 <Route
                   key={path}
                   caseSensitive
                   path={path}
-                  element={path === '/payment/test' ? (
-                    <BookingRequired>{page}</BookingRequired>
-                  ) : page}
+                  element={Page ? <Page /> : <RoutePlaceholder path={path} roles={roles} />}
                 />
               )
             })}
