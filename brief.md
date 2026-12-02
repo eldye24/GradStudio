@@ -555,3 +555,32 @@ Nhiệm vụ: dựng khung routing cho toàn bộ ứng dụng với 4 vai trò:
 CHƯA làm trang Login thật (sẽ làm ở task sau) — route "/login" trong task này chỉ cần placeholder.
 
 Sau khi xong, liệt kê toàn bộ route đã tạo dưới dạng bảng: path | role yêu cầu | file component.
+
+# Prompt 15
+Bạn đang làm việc trong client/ của dự án GradStudio. AuthContext đã có hàm login(email, password)
+(xem client/src/context/AuthContext.jsx). ProtectedRoute đã lưu đường dẫn gốc vào state.from khi redirect
+tới "/login" (xem client/src/components/ProtectedRoute.jsx để biết chính xác cấu trúc state).
+Đọc docs/api/auth.md để biết chính xác field nào cần gửi khi đăng nhập (email hay username, tên field
+password) và cấu trúc lỗi trả về khi sai thông tin đăng nhập.
+
+KHÔNG sửa docs/api/, mock/, AuthContext.jsx, hoặc ProtectedRoute.jsx trong task này.
+
+Nhiệm vụ: viết trang Login thật tại client/src/pages/public/Login.jsx (thay thế placeholder).
+
+1. Form có 1 input email/username và 1 input password, MỖI input phải có <label> thật gắn với input
+   qua htmlFor/id (không dùng placeholder thay cho label).
+2. Khi submit:
+   - Validate cơ bản trước khi gửi (không rỗng).
+   - Disable nút submit trong lúc đang gọi API, tránh bấm 2 lần.
+   - Gọi useAuth().login(email, password).
+   - Nếu lỗi, hiển thị message lỗi rõ ràng ngay trên form (lấy từ Error mà apiFetch ném ra), KHÔNG xóa
+     giá trị người dùng đã nhập.
+   - Nếu thành công, lấy user.role vừa đăng nhập được và điều hướng:
+     - Nếu có location.state?.from (đường dẫn được ProtectedRoute lưu lại trước khi redirect),
+       điều hướng (navigate) về đúng đường đó.
+     - Nếu không có, điều hướng về home mặc định theo role: customer -> "/customer",
+       admin -> "/admin", staff -> "/staff", superadmin -> "/superadmin".
+3. Dùng useNavigate và useLocation của react-router-dom để lấy state.from.
+
+Sau khi xong, mô tả ngắn gọn: bạn gọi đúng field nào (tên biến gửi lên API) theo docs/api/auth.md, và
+cách bạn map role -> route mặc định.

@@ -153,3 +153,11 @@ Asked for: Scaffold application routing in `client/` for 4 roles (`customer`, `a
 Kept: All generated files (`client/src/components/ProtectedRoute.jsx`, `client/src/layouts/{CustomerLayout,AdminLayout,StaffLayout,SuperadminLayout}.jsx`, placeholder pages under `client/src/pages/{public,customer,admin,staff,superadmin}/`) and route definitions in `client/src/App.jsx`.
 Changed: N/A
 Rejected: N/A
+
+## 2026-12-02 — Implement Login page with validation, error handling, and role/redirect navigation (`client/src/pages/public/Login.jsx`)
+
+Tool: Claude
+Asked for: Read `client/src/context/AuthContext.jsx`, `client/src/components/ProtectedRoute.jsx`, and `docs/api/auth.md` without modifying `docs/api/`, `mock/`, `AuthContext.jsx`, or `ProtectedRoute.jsx`, and replace the placeholder at `client/src/pages/public/Login.jsx` with a functional Login screen: (1) build a form with credential and password inputs paired with explicit `<label htmlFor>` elements; (2) validate non-empty inputs on submit, disable the submit button while submitting, call `useAuth().login()`, display API error messages directly on the form while preserving user input on failure, and on success navigate to `location.state?.from` (saved by `ProtectedRoute`) or fall back to role-based home routes (`customer` -> `/customer`, `admin` -> `/admin`, `staff` -> `/staff`, `superadmin` -> `/superadmin`) using `useNavigate` and `useLocation`.
+Kept: Form structure, input validation, API error handling, and role/redirect navigation logic in `client/src/pages/public/Login.jsx`.
+Changed: Replaced the AI-generated plain CSS styling in `Login.jsx` (and removed unused CSS rules/files) with Tailwind CSS utility classes to match the project's styling setup.
+Rejected: N/A

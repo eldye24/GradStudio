@@ -13,7 +13,7 @@ import CustomerChatPage from './pages/customer/CustomerChatPage.jsx'
 import CustomerGalleryPage from './pages/customer/CustomerGalleryPage.jsx'
 import CustomerHomePage from './pages/customer/CustomerHomePage.jsx'
 import HomePage from './pages/public/HomePage.jsx'
-import LoginPage from './pages/public/LoginPage.jsx'
+import Login from './pages/public/Login.jsx'
 import NotFoundPage from './pages/public/NotFoundPage.jsx'
 import StaffHomePage from './pages/staff/StaffHomePage.jsx'
 import SuperadminHomePage from './pages/superadmin/SuperadminHomePage.jsx'
@@ -23,12 +23,12 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<HomePage />} />
-        <Route path="/login" element={<LoginPage />} />
+        <Route path="/login" element={<Login />} />
 
         <Route
           path="/customer"
           element={
-            <ProtectedRoute allowedRoles={['customer']}>
+            <ProtectedRoute allowedRoles={['customer', 'Customer']}>
               <CustomerLayout />
             </ProtectedRoute>
           }
@@ -42,7 +42,7 @@ export default function App() {
         <Route
           path="/admin"
           element={
-            <ProtectedRoute allowedRoles={['admin']}>
+            <ProtectedRoute allowedRoles={['admin', 'Admin']}>
               <AdminLayout />
             </ProtectedRoute>
           }
@@ -56,7 +56,7 @@ export default function App() {
         <Route
           path="/staff"
           element={
-            <ProtectedRoute allowedRoles={['staff']}>
+            <ProtectedRoute allowedRoles={['staff', 'Staff']}>
               <StaffLayout />
             </ProtectedRoute>
           }
@@ -67,7 +67,7 @@ export default function App() {
         <Route
           path="/superadmin"
           element={
-            <ProtectedRoute allowedRoles={['superadmin']}>
+            <ProtectedRoute allowedRoles={['superadmin', 'Superadmin']}>
               <SuperadminLayout />
             </ProtectedRoute>
           }

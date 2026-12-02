@@ -30,7 +30,10 @@ npx vite preview
 | superadmin | superadmin | superadmin@gradstudio.test | password123 |
 
 ## Routes
-TODO: điền sau khi dựng xong router React — mỗi route: path, role, bước G phục vụ, endpoint gọi.
+
+| Path | Role | Bước | API |
+|---|---|---|---|
+| `/login` | Công khai | G2 | `POST /api/auth/login` |
 
 ## Product owner decisions
 - https://www.facebook.com/groups/wad.fit.hcmus/permalink/28572365245795609/
