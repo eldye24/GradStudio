@@ -129,3 +129,11 @@ Asked for: Resolve discrepancy #1 flagged by `tools/contract-check.mjs` on `POST
 Kept: Existing HTTP example blocks in `docs/api/04-schedule.md`, endpoint paths/methods, sample fixture data (`24/10/2026`, Mai, Tuấn, Room B), and open-list (`…`) suggestion handling; updated `POST /api/schedule/check` in `mock/server.mjs` and baseline schedule data in `mock/data/` to return HTTP `200` with the exact `13:00–14:00` / `14:00–16:00` first suggestion slot, and verified the `POST /api/schedule/check` contract check passes.
 Changed: N/A
 Rejected: N/A
+
+## 2026-12-02 — Sync missing booking & paymentSummary fields in booking API contract (`docs/api/05-bookings.md`)
+
+Tool: Claude
+Asked for: Resolve discrepancies #2 and #3 flagged by `tools/contract-check.mjs` in `docs/api/05-bookings.md` without modifying mock code, unrelated files, markdown block formats, or git commits: (1) add `proposalId` to the `booking` object in the `GET /api/bookings/GS-1024` response example (line 453) matching the live mock response; (2) add `remainingPaymentLocked`, `remainingPaymentLockReason`, and `lastPaymentError` to `paymentSummary` in the `PATCH /api/bookings/GS-1027` response example (line 619) matching the live mock response; append a `## Changes` entry in `docs/api/05-bookings.md` and verify 45/45 `contract-check.mjs` passes.
+Kept: Existing HTTP example blocks, endpoint paths/methods, and sample fixture data (`GS-1024`, `GS-1027`); updated `docs/api/05-bookings.md` examples for `GS-1024` (`proposalId`) and `GS-1027` (`paymentSummary` lock/error fields) using exact values from live mock responses, documented the update under `## Changes` in `docs/api/05-bookings.md`, and confirmed 45/45 `contract-check.mjs` checks passing.
+Changed: N/A
+Rejected: N/A

@@ -427,3 +427,40 @@ SAU KHI SỬA XONG:
 2. Chạy lại: node tools/contract-check.mjs --base http://localhost:3001
 3. Xác nhận lỗi (docs/api/04-schedule.md, dòng 122, POST /api/schedule/check) đã PASS (các dòng "note" về timestamp khác biệt là bình thường, không phải lỗi, không cần sửa)
 4. Báo lại kết quả chạy, không tự ý commit — tôi sẽ tự kiểm tra diff trước khi commit
+
+# Prompt 12
+Sửa 2 lỗi dưới đây được phát hiện bởi tools/contract-check.mjs, chạy trên mock/server.mjs so với docs/api/*.md. Đọc kỹ scope bên dưới, chỉ sửa đúng những gì được yêu cầu, không tự ý đổi gì khác.
+
+RÀNG BUỘC CHUNG (áp dụng cho mọi thay đổi):
+- KHÔNG sửa bất kỳ file nào ngoài: docs/api/05-bookings.md (chỉ đọc mock/server.mjs hoặc gọi endpoint thực tế từ mock đang chạy để lấy đúng dữ liệu response, không sửa code mock hay file nào khác)
+- KHÔNG đổi format của file .md (vẫn giữ nguyên các khối ```http request/answer đúng chuẩn mà contract-check.mjs đọc được)
+- KHÔNG đổi đường dẫn endpoint, method, hay cấu trúc bảng trong docs/api/README.md
+- Sau khi sửa xong, nếu có thay đổi NỘI DUNG trong bất kỳ file docs/api/*.md nào, PHẢI thêm một dòng mới vào mục "## Changes" ở cuối đúng file đó, ghi rõ: ngày 2026-12-02, mô tả thay đổi, và lý do (vd: "phát hiện khi chạy contract-check.mjs")
+- Nếu một fail là do MOCK sai logic nghiệp vụ so với đặc tả đã viết đúng trong contract, hãy sửa MOCK, không sửa contract
+- Nếu một fail là do CONTRACT thiếu field mà mock trả về đúng và field đó hợp lý về nghiệp vụ, hãy sửa CONTRACT (thêm field vào ví dụ answer) và ghi Changes
+- Giữ nguyên toàn bộ dữ liệu ví dụ khác (tên, thời gian, mã booking GS-1024...) không đổi trừ khi lỗi yêu cầu
+
+LỖI 1 — docs/api/05-bookings.md, dòng 453, GET /api/bookings/GS-1024:
+
+Mock đang trả về field "proposalId" trong object "booking" (liên kết booking với đề xuất/proposal đã được khách đồng ý trong hội thoại), nhưng ví dụ answer trong contract hiện tại KHÔNG khai báo field này.
+
+Field này hợp lý về nghiệp vụ (brief yêu cầu booking phải "linked to the conversation" nơi khách đã đồng ý giờ). Yêu cầu sửa:
+- Thêm field "proposalId" vào object "booking" trong khối answer của ví dụ dòng 453, với giá trị khớp đúng dữ liệu thật mock trả về cho GS-1024 (kiểm tra response thật của mock để lấy đúng giá trị, đừng đoán)
+- Ghi dòng Changes vào cuối docs/api/05-bookings.md
+
+LỖI 2 — docs/api/05-bookings.md, dòng 619, PATCH /api/bookings/GS-1027:
+
+Mock đang trả về 3 field trong "booking.paymentSummary" mà contract chưa khai báo:
+- remainingPaymentLocked
+- remainingPaymentLockReason
+- lastPaymentError
+
+Các field này hợp lý về nghiệp vụ (khoá thanh toán 70% còn lại, lý do khoá, lỗi thanh toán gần nhất — phục vụ G7/G9 trong rubric PA#3). Yêu cầu sửa:
+- Thêm cả 3 field vào object "paymentSummary" trong khối answer của ví dụ dòng 619, lấy đúng giá trị thật mock trả về cho GS-1027 ở bước PATCH này (kiểm tra response thật, đừng đoán giá trị)
+- Ghi dòng Changes vào cuối docs/api/05-bookings.md (có thể gộp chung với dòng Changes của Lỗi 2 nếu cùng ngày)
+
+SAU KHI SỬA XONG:
+1. Đảm bảo mock đang chạy (node mock/server.mjs)
+2. Chạy lại: node tools/contract-check.mjs --base http://localhost:3001
+3. Xác nhận 45/45 PASS (các dòng "note" về timestamp khác biệt là bình thường, không phải lỗi, không cần sửa)
+4. Báo lại kết quả chạy, không tự ý commit — tôi sẽ tự kiểm tra diff trước khi commit

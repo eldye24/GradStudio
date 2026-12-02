@@ -464,6 +464,7 @@ Content-Type: application/json
     "id": "GS-1024",
     "bookingCode": "GS-1024",
     "conversationId": "conv_1024",
+    "proposalId": "prop_1024_1",
     "customerId": "usr_linh",
     "customerName": "Nguyễn Thúy Linh",
     "customerEmail": "linh@gradstudio.test",
@@ -655,7 +656,10 @@ Content-Type: application/json
       "depositPaid": true,
       "remainingAmount": 1260000,
       "remainingPaid": false,
-      "depositHeldReason": null
+      "remainingPaymentLocked": true,
+      "remainingPaymentLockReason": "Công việc Chụp ảnh chưa Hoàn thành và khách chưa lưu danh sách ảnh chọn.",
+      "depositHeldReason": null,
+      "lastPaymentError": null
     },
     "schedule": {
       "shootDate": "2026-10-26",
@@ -1075,3 +1079,5 @@ Content-Type: application/json
 ---
 
 ## Changes
+
+- 2026-12-02 — Bổ sung `proposalId` vào ví dụ GET GS-1024 và ba trường trạng thái thanh toán vào ví dụ PATCH GS-1027 vì `contract-check.mjs` phát hiện các trường này có trong phản hồi mock nhưng thiếu trong ví dụ.
