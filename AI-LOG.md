@@ -145,3 +145,11 @@ Asked for: Read `docs/api/README.md` and `docs/api/auth.md` without modifying `d
 Kept: All generated files and changes in `client/src/context/AuthContext.jsx`, `client/src/api/apiFetch.js`, and app root `<AuthProvider>` wrapping (`main.jsx`/`App.jsx`).
 Changed: N/A
 Rejected: Unrequested edits made by AI to `vite.config.js`
+
+## 2026-12-02 — Scaffold role-based routing, ProtectedRoute, layouts, and placeholder pages (`client/src/App.jsx`, `client/src/components/ProtectedRoute.jsx`, `client/src/layouts/*`, `client/src/pages/*`)
+
+Tool: Claude
+Asked for: Scaffold application routing in `client/` for 4 roles (`customer`, `admin`, `staff`, `superadmin`) using `BrowserRouter` without modifying `docs/api/`, `mock/`, or `client/src/context/AuthContext.jsx`, and without building real Login screen logic yet: (1) create `client/src/components/ProtectedRoute.jsx` consuming `useAuth()` to render a loading indicator (`"Đang tải..."`), redirect unauthenticated users to `/login` with `state={{ from: location }}`, render an unauthorized message with a link back to the user's role home when `user.role` is not in `allowedRoles`, and render `children` when authorized; (2) create semantic role layouts (`CustomerLayout.jsx`, `AdminLayout.jsx`, `StaffLayout.jsx`, `SuperadminLayout.jsx`) with `<header>`, `<nav>` (displaying logged-in user name and a logout button calling `logout()` and navigating to `/login`), and `<main>` wrapping `<Outlet />`; (3) create placeholder pages organized under `client/src/pages/{public,customer,admin,staff,superadmin}/` for `/`, `/login`, `/customer` (home, `chat`, `bookings`, `bookings/:bookingId/gallery`), `/admin` (home, `conversations`, `conversations/:conversationId`, `bookings`), `/staff`, `/superadmin`, and `404` (`path="*"`); (4) configure `client/src/App.jsx` with `BrowserRouter`, wrapping each role route group in `ProtectedRoute` and its layout while keeping `/` and `/login` public.
+Kept: All generated files (`client/src/components/ProtectedRoute.jsx`, `client/src/layouts/{CustomerLayout,AdminLayout,StaffLayout,SuperadminLayout}.jsx`, placeholder pages under `client/src/pages/{public,customer,admin,staff,superadmin}/`) and route definitions in `client/src/App.jsx`.
+Changed: N/A
+Rejected: N/A

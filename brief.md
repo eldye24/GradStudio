@@ -501,3 +501,57 @@ Nhiệm vụ: tạo AuthContext quản lý đăng nhập dùng chung cho toàn a
 Không cần code bất kỳ màn hình UI nào trong task này — chỉ làm phần logic auth + fetch.
 Sau khi xong, liệt kê ngắn gọn: bạn đã tạo/sửa những file nào, và endpoint nào trong docs/api/auth.md
 bạn đã dùng.
+
+# Prompt 14
+Bạn đang làm việc trong client/ của dự án GradStudio. AuthContext (client/src/context/AuthContext.jsx)
+đã có sẵn, export hook useAuth() với { user, token, loading, login, logout }. Đọc file đó trước để biết
+đúng tên field và hàm.
+
+KHÔNG được sửa docs/api/ hoặc mock/. KHÔNG được sửa AuthContext.jsx trong task này.
+
+Nhiệm vụ: dựng khung routing cho toàn bộ ứng dụng với 4 vai trò: customer, admin, staff, superadmin.
+
+1. Tạo client/src/components/ProtectedRoute.jsx:
+   - Nhận props: children, allowedRoles (mảng string, optional — nếu không truyền thì chỉ cần đăng nhập
+     là đủ, không cần đúng role).
+   - Dùng useAuth() để lấy user, loading.
+   - Nếu loading === true, hiển thị 1 đoạn text "Đang tải..." (chưa quyết định gì vội, tránh nháy về
+     login trong lúc đang khôi phục phiên).
+   - Nếu không có user, redirect (<Navigate>) tới "/login", và LƯU LẠI đường dẫn hiện tại (dùng
+     location.pathname qua useLocation, truyền vào state của Navigate, ví dụ state={{ from: location }})
+     để trang Login có thể đọc lại và quay về đúng chỗ sau khi đăng nhập thành công.
+   - Nếu có user nhưng user.role không nằm trong allowedRoles (khi allowedRoles được truyền), hiển thị
+     1 trang/thông báo "Bạn không có quyền truy cập trang này" kèm link về home của role đó — ĐỪNG chỉ
+     render màn hình trắng.
+   - Nếu hợp lệ, render children.
+
+2. Tạo layout riêng cho từng role (ví dụ client/src/layouts/CustomerLayout.jsx,
+   AdminLayout.jsx, StaffLayout.jsx, SuperadminLayout.jsx):
+   - Mỗi layout có 1 header/nav đơn giản hiển thị tên user đang đăng nhập + nút "Đăng xuất" (gọi
+     logout() từ useAuth() rồi điều hướng về "/login").
+   - Dùng <Outlet /> của react-router-dom để render route con bên trong.
+   - Chưa cần CSS đẹp, chỉ cần cấu trúc HTML semantic: <header>, <nav>, <main> bọc <Outlet />.
+
+3. Tạo các trang placeholder (mỗi trang chỉ cần render <h1>Tên trang</h1> tạm thời, CHƯA cần logic thật):
+   - Public: trang chủ "/" 
+   - "/login"
+   - Customer: "/customer" (home), "/customer/chat", "/customer/bookings",
+     "/customer/bookings/:bookingId/gallery"
+   - Admin: "/admin" (home), "/admin/conversations", "/admin/conversations/:conversationId",
+     "/admin/bookings"
+   - Staff: "/staff" (home, danh sách công việc được giao)
+   - Superadmin: "/superadmin" (home, quản lý admin + settings)
+   - Route not-found: path="*" hiển thị "404 - Không tìm thấy trang"
+   Đặt tất cả các file trang placeholder trong client/src/pages/, chia theo thư mục con theo role
+   (pages/customer/, pages/admin/, pages/staff/, pages/superadmin/, pages/public/).
+
+4. Cập nhật client/src/App.jsx (hoặc file khai báo route chính) để:
+   - Bọc mỗi nhóm route theo role trong layout tương ứng + ProtectedRoute với allowedRoles đúng
+     (ví dụ route /admin/* bọc trong <ProtectedRoute allowedRoles={['admin']}>).
+   - Route "/" và "/login" KHÔNG cần ProtectedRoute.
+   - Dùng BrowserRouter (không dùng HashRouter) — nếu bạn thấy lý do kỹ thuật nên dùng HashRouter thì
+     dừng lại và hỏi tôi trước, đừng tự quyết định đổi.
+
+CHƯA làm trang Login thật (sẽ làm ở task sau) — route "/login" trong task này chỉ cần placeholder.
+
+Sau khi xong, liệt kê toàn bộ route đã tạo dưới dạng bảng: path | role yêu cầu | file component.
