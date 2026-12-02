@@ -630,3 +630,53 @@ Yêu cầu:
 Sau khi xong, cho tôi biết:
 - Cấu trúc thư mục client/src/ bạn dùng (pages/, components/, hooks/, lib/...)
 - File nào định nghĩa route guard, để tôi review trước khi sang bước tiếp theo
+
+# Prompt 17
+Đọc docs/api/02-catalog.md trước khi làm bất cứ việc gì.
+
+Tôi đính kèm file client cũ từ PA#2 (HTML/CSS tĩnh): index.html — đây CHỈ là tham 
+khảo bố cục, class Tailwind, và nội dung tiếng Việt. Không copy nguyên, không giữ 
+lại bất kỳ dữ liệu cứng nào (text giá, tên gói, review) từ file này.
+
+Nhiệm vụ: làm route "/" (đã có khung từ bước trước, giờ thay placeholder bằng nội 
+dung thật), phục vụ bước G1.
+
+Yêu cầu:
+1. Gọi đúng endpoint trong 02-catalog.md để lấy:
+   - danh sách dịch vụ/gói (Kỷ yếu lớp, Tốt nghiệp, Chân dung/CV) kèm giá
+   - ảnh mẫu
+   - review khách hàng
+   Không viết cứng bất kỳ giá trị nào trong các component — mọi text/số hiện lên 
+   phải đến từ response của API.
+
+2. Hiện 3 trạng thái cho mỗi khối dữ liệu:
+   - đang tải: hiện skeleton/spinner, không được để trống trơn
+   - lỗi: hiện thông báo lỗi + nút "Thử lại", bấm vào gọi lại API không reload trang
+   - rỗng (API trả mảng []): hiện thông báo kiểu "Hiện chưa có gói dịch vụ nào", 
+     không phải khoảng trắng và không phải thông báo lỗi
+
+3. Giữ bố cục Tailwind gần giống index.html cũ, nhưng BẮT BUỘC sửa các lỗi sau 
+   (đây là lỗi đã biết từ brief, không được lặp lại):
+   - không dùng ảnh người thật chưa rõ nguồn gốc quyền → thay bằng khối màu có 
+     chữ cái đầu, icon, hoặc minh họa
+   - bỏ hoàn toàn mọi nút/control demo nếu còn sót (Màn 1/2/3, Đặt lại demo...)
+   - link nào hiện chưa có trang đích thật (ví dụ "Xem đường đi", "Tư vấn trực tiếp 
+     trên web" nếu chưa làm) → làm nút disabled kèm dòng chữ nhỏ giải thích, 
+     TUYỆT ĐỐI không dùng href="#"
+   - nút "Chat với studio" / "Xem gói chụp" dẫn sang đúng route đã định (/chat, 
+     hoặc cuộn xuống phần dịch vụ trong cùng trang)
+
+4. Trang này không cần đăng nhập mới xem được (route công khai, đã khai báo ở 
+   bước trước).
+
+5. Semantic: đúng 1 thẻ <h1> trong toàn trang, dùng <header>/<nav>/<main>, không 
+   nhảy cấp heading (không có h3 khi chưa có h2).
+
+6. Responsive: không có scroll ngang ở 360px, 768px, 1280px; nút/link cao tối 
+   thiểu 44px ở 360px.
+
+7. Không sửa bất kỳ file nào trong docs/api/ hoặc mock/. Nếu endpoint cần dùng 
+   không có trong 02-catalog.md, liệt kê ra và dừng lại hỏi tôi.
+
+Sau khi xong, cho tôi biết chính xác endpoint (method + path) bạn đã gọi, để tôi 
+đối chiếu với contract và log của mock server.

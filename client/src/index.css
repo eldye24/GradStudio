@@ -70,14 +70,50 @@ body {
   box-sizing: border-box;
 }
 
-h1,
-h2 {
+#root:has(> .catalog-home) {
+  width: 100%;
+  border: 0;
+}
+
+.catalog-home {
+  color-scheme: light;
+  overflow-wrap: anywhere;
+}
+
+@layer base {
+  .catalog-home :where(*) {
+    box-sizing: border-box;
+    border-style: solid;
+    border-width: 0;
+  }
+
+  .catalog-home :where(h1, h2, h3, h4, figure, blockquote, ul, p) {
+    margin: 0;
+  }
+
+  .catalog-home :where(ul) {
+    padding: 0;
+    list-style: none;
+  }
+
+  .catalog-home :where(a) {
+    text-decoration: none;
+  }
+}
+
+.catalog-home :where(a, button):focus-visible {
+  outline: 2px solid #4338ca;
+  outline-offset: 3px;
+}
+
+h1:not(:where(.catalog-home *)),
+h2:not(:where(.catalog-home *)) {
   font-family: var(--heading);
   font-weight: 500;
   color: var(--text-h);
 }
 
-h1 {
+h1:not(:where(.catalog-home *)) {
   font-size: 56px;
   letter-spacing: -1.68px;
   margin: 32px 0;
@@ -86,7 +122,7 @@ h1 {
     margin: 20px 0;
   }
 }
-h2 {
+h2:not(:where(.catalog-home *)) {
   font-size: 24px;
   line-height: 118%;
   letter-spacing: -0.24px;
@@ -95,7 +131,7 @@ h2 {
     font-size: 20px;
   }
 }
-p {
+p:not(:where(.catalog-home *)) {
   margin: 0;
 }
 

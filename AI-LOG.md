@@ -169,3 +169,11 @@ Asked for: Read `docs/api/README.md` and all 9 API contract files (`01-auth.md` 
 Kept: All generated route configurations, role-based route guard components, and route placeholder pages in `client/src/`.
 Changed: N/A
 Rejected: N/A
+
+## 2026-12-02 — Build public landing page (route `/`) with live catalog API integration (`client/src/pages/public/Home.jsx`)
+
+Tool: Claude
+Asked for: Read `docs/api/02-catalog.md` and reference the attached static PA#2 `index.html` strictly for layout, Tailwind styling, and Vietnamese copy conventions without modifying `docs/api/` or `mock/` or keeping any hardcoded fixture data, and implement the public `/` landing page for step G1: (1) fetch service packages with prices, sample photos, and customer reviews from the `02-catalog.md` endpoints so all rendered text and numbers come dynamically from API responses; (2) implement loading (skeleton/spinner), error (error message + client-side "Thử lại" retry button without page reload), and empty-array states for each data section; (3) adapt the PA#2 Tailwind layout while fixing known brief issues—replacing unverified human portraits with colored monogram/icon blocks, removing all leftover demo controls, turning unimplemented links into disabled buttons with explanatory helper notes (no `href="#"`), and wiring "Chat với studio" / "Xem gói chụp" CTAs to `/chat` or smooth-scrolling to the services section; (4) keep the route publicly accessible with valid semantic HTML (`<header>`, `<nav>`, `<main>`, a single `<h1>`, no skipped heading levels) and responsive behavior across 360px, 768px, and 1280px (no horizontal overflow, minimum 44px touch targets at 360px); (5) report the exact HTTP methods and paths called for contract and mock log verification.
+Kept: All generated landing page components, API data-fetching hooks/handlers, loading/error/empty UI states, and responsive Tailwind layout in `client/src/`.
+Changed: N/A
+Rejected: N/A

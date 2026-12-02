@@ -33,6 +33,7 @@ npx vite preview
 
 | Path | Role | Bước | API |
 |---|---|---|---|
+| `/` | Công khai | G1 | `GET /api/catalog/services`, `GET /api/catalog/gallery`, `GET /api/catalog/reviews` |
 | `/login` | Công khai | G2 | `POST /api/auth/login` |
 
 ## Product owner decisions
