@@ -822,3 +822,42 @@ Yêu cầu:
 
 Sau khi xong, cho tôi biết chính xác endpoint (method+path) bạn gọi cho: tạo 
 payment, xác nhận kết quả payment, lấy danh sách reminders.
+
+# Prompt 21
+Đọc docs/api/08-staff.md và phần liên quan trong docs/api/05-bookings.md (gallery/
+preview) trước khi làm bất cứ việc gì.
+
+Nhiệm vụ: route /staff/jobs (danh sách việc được giao) và /staff/jobs/:id (chi tiết 
+1 việc), cho role Staff, phục vụ G8.
+
+Yêu cầu:
+1. /staff/jobs: danh sách công việc được giao cho nhân viên đang đăng nhập (ví dụ 
+   Mai hoặc Tuấn) — khi nào, ở đâu, làm việc gì (trang điểm/chụp/edit), lấy từ 
+   đúng endpoint trong 08-staff.md.
+
+2. /staff/jobs/:id: chi tiết 1 việc. Có control cập nhật trạng thái công việc (ví 
+   dụ: chưa bắt đầu → đang làm → xong), gọi đúng endpoint, cập nhật UI ngay sau 
+   khi API trả lời thành công, không reload trang.
+
+3. Form thêm ảnh preview vào gallery của booking:
+   - có <label> cho input file
+   - kiểm tra loại file và kích thước TRƯỚC KHI gửi, theo đúng giới hạn ghi trong 
+     contract (ví dụ chỉ nhận .jpg/.png, tối đa X MB) — nếu sai, hiện lỗi ngay, 
+     không gửi request
+   - sau khi gửi thành công, ảnh mới hiện ngay trong danh sách preview của booking 
+     đó (từ response API, không cần gọi lại toàn bộ danh sách nếu response đã trả 
+     về đủ dữ liệu)
+   - nút gửi disable trong lúc đang chờ API, không cho gửi 2 lần
+
+4. Đủ 3 trạng thái cho mọi khối dữ liệu: đang tải, lỗi + nút Thử lại (không reload 
+   trang), rỗng (chưa có việc nào được giao).
+
+5. Chỉ nhân viên được giao đúng việc đó mới xem/sửa được — nếu cố mở /staff/jobs/:id 
+   của người khác (không phải mình), hiện thông báo không có quyền, không hiện dữ 
+   liệu của người khác.
+
+6. Không sửa file trong docs/api/ hoặc mock/. Nếu thiếu endpoint, liệt kê và dừng 
+   lại hỏi tôi.
+
+Sau khi xong, cho tôi biết chính xác endpoint (method+path) bạn gọi cho: lấy danh 
+sách việc, cập nhật trạng thái việc, thêm ảnh preview.

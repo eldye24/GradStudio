@@ -10,6 +10,8 @@ import TestPaymentPage from './pages/customer/TestPaymentPage.jsx'
 import HomePage from './pages/public/HomePage.jsx'
 import Login from './pages/public/Login.jsx'
 import NotFoundPage from './pages/public/NotFoundPage.jsx'
+import StaffJobsPage from './pages/staff/StaffJobsPage.jsx'
+import StaffJobDetailPage from './pages/staff/StaffJobDetailPage.jsx'
 import { useAuth } from './context/AuthContext.jsx'
 
 function ChatRoute() {
@@ -48,6 +50,8 @@ const pagesByPath = {
   '/my-bookings': CustomerBookingsPage,
   '/my-bookings/:id': CustomerBookingDetailPage,
   '/payment/test': TestPaymentPage,
+  '/staff/jobs': StaffJobsPage,
+  '/staff/jobs/:id': StaffJobDetailPage,
 }
 
 export default function App() {

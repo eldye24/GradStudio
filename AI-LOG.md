@@ -201,3 +201,11 @@ Asked for: Read `docs/api/05-bookings.md`, `06-payments.md`, and `07-reminders.m
 Kept: All generated Customer bookings list, booking detail with reminders, and test payment gateway pages and API integrations in `client/src/`.
 Changed: N/A
 Rejected: N/A
+
+## 2026-12-02 — Implement Staff assigned jobs list, job detail status updates, and gallery preview upload (`/staff/jobs`, `/staff/jobs/:id`)
+
+Tool: Claude
+Asked for: Read `docs/api/08-staff.md` and the gallery/preview sections of `docs/api/05-bookings.md` without modifying `docs/api/` or `mock/`, and build the Staff `/staff/jobs` and `/staff/jobs/:id` routes for G8: (1) `/staff/jobs` listing jobs assigned to the currently logged-in staff member (schedule time, location, and role task such as makeup, shoot, or edit) via `08-staff.md`; (2) `/staff/jobs/:id` displaying job details with a status-update control (e.g., not started -> in progress -> done) that updates the UI immediately on API success without page reload; (3) a preview-photo upload form for the booking's gallery with an explicit `<label>` on the file input, pre-submit client-side file type and size validation per contract limits, disabled submit button during upload, and immediate rendering of the newly added preview photo from the API response; (4) loading, error (with client-side retry), and empty states for all data sections; (5) access enforcement on `/staff/jobs/:id` showing an unauthorized message without exposing another staff member's job data; (6) report exact HTTP methods and paths used.
+Kept: All generated Staff job list, job detail with status update controls, gallery preview upload form with client-side validation, and ownership access checks in `client/src/`.
+Changed: N/A
+Rejected: N/A

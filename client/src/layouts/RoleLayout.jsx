@@ -26,8 +26,10 @@ export default function RoleLayout() {
   const role = user.role.toLowerCase()
   const bookingMatch = useMatch({ path: '/my-bookings', end: false })
   const testPaymentMatch = useMatch('/payment/test')
+  const staffJobsMatch = useMatch({ path: '/staff/jobs', end: false })
   const styledLayout = (['customer', 'admin'].includes(role) && Boolean(chatMatch))
     || (role === 'customer' && Boolean(bookingMatch || testPaymentMatch))
+    || (role === 'staff' && Boolean(staffJobsMatch))
 
   function handleLogout(event) {
     event.preventDefault()
