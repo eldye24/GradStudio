@@ -38,14 +38,23 @@ npx vite preview
 | `/chat` | Customer | G3, G6 (phản hồi đề xuất lịch) | `GET /api/conversations`, `GET /api/conversations/{conversationId}`, `GET /api/catalog/services`, `POST /api/conversations`, `POST /api/conversations/{conversationId}/messages`, `POST /api/conversations/{conversationId}/proposals/{proposalId}/respond` |
 | `/chat` | Admin | G4 | `GET /api/conversations` |
 | `/chat/:conversationId` | Admin | G4, G5, G6 (tạo booking) | `GET /api/conversations`, `GET /api/conversations/{conversationId}`, `POST /api/conversations/{conversationId}/messages`, `GET /api/catalog/services`, `GET /api/schedule/availability`, `POST /api/schedule/check`, `POST /api/conversations/{conversationId}/proposals`, `GET /api/bookings`, `POST /api/bookings` |
+| `/my-bookings` | Customer | G7 | `GET /api/bookings` |
+| `/my-bookings/:id` | Customer | G7 | `GET /api/bookings/{id}`, `GET /api/bookings/{id}/reminders`, `POST /api/payments` |
+| `/payment/test` | Customer | G7, G9 (chỉ tồn tại sau G7 — truy cập sau khi đã tạo payment) | `GET /api/payments/{paymentId}`, `POST /api/payments/{paymentId}/confirm` |
 | `/staff/jobs` | Staff | G8 | `GET /api/staff/tasks` |
 | `/staff/jobs/:id` | Staff | G8 | `GET /api/staff/tasks`, `PATCH /api/staff/tasks/{taskId}`, `GET /api/bookings/{bookingId}`, `POST /api/bookings/{bookingId}/previews` |
+| `/gallery/:bookingId` | Customer | G9 | `GET /api/bookings/{bookingId}/photos`, `POST /api/bookings/{bookingId}/photos/select`, `POST /api/payments`, `POST /api/bookings/{bookingId}/receive` |
+| `/admin/bookings` | Admin | G10 | `GET /api/bookings` |
+| `/admin/bookings/:id` | Admin | G10 | `GET /api/bookings/{id}`, `PATCH /api/bookings/{id}`, `POST /api/schedule/check`, `DELETE /api/bookings/{id}`, `PATCH /api/bookings/{id}/final-link` |
+| `/admin/accounts` | Superadmin | G11 | `GET /api/admin/accounts`, `POST /api/admin/accounts` |
+| `/admin/settings` | Superadmin | G11 | `GET /api/admin/settings`, `PUT /api/admin/settings` |
 
 ## Product owner decisions
 - https://www.facebook.com/groups/wad.fit.hcmus/permalink/28572365245795609/
 
 ## Libraries
-TODO: liệt kê router, form lib (nếu có), CSS framework, lý do chọn.
+- react-router-dom: for navigation between routes (BrowserRouter) and role-based route guards
+- tailwindcss: to maintain consistency with the Tailwind-based UI used in PA#2
 
 ## Not done
-TODO: liệt kê phần chưa làm xong, nếu có.
+- None — all of G1–G11 function exactly according to the rubric.
