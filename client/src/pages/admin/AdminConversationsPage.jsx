@@ -27,7 +27,7 @@ export default function AdminConversationsPage() {
               className="grid min-h-[44px] gap-1 rounded-xl border border-solid border-slate-200 p-3 text-sm text-slate-800 no-underline hover:bg-slate-50 aria-[current=page]:border-indigo-500 aria-[current=page]:bg-indigo-50">
               <strong>{item.customerName}</strong>
               <span className="w-fit rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-950">{item.status}</span>
-              {item.lastMessagePreview && <span className="line-clamp-2 text-slate-600">{item.lastMessagePreview}</span>}
+              {item.lastMessagePreview && <span className="wrap-anywhere text-slate-600">{item.lastMessagePreview}</span>}
             </NavLink>
           </li>
         ))}

@@ -281,3 +281,11 @@ Asked for: Fix a low-severity UI messaging bug in `client/` on the Staff job det
 Kept: All generated updates in the Staff job detail component/hooks distinguishing HTTP `403` forbidden errors, HTTP `200` empty-list states, and missing-ID / `404` not-found states with navigation links back to the Staff jobs list while preserving loading and retry error states in `client/src/`.
 Changed: N/A
 Rejected: N/A
+
+## 2026-12-02 — Remove conversation preview line clamping and add semantic `<nav>` landmark on Login (`client/src/`)
+
+Tool: Claude
+Asked for: Make two targeted UI/semantic refinements in `client/` without modifying `docs/api/` or `mock/`, installing new packages, or altering existing routes, auth logic, or API calls: (1) in the Admin chat/conversation list sidebar/panel, remove the two-line clamp (`line-clamp-2` / `-webkit-line-clamp: 2` / height truncation) on the message preview snippet so the preview text wraps and displays in full across `1280px`, `768px`, and `360px` without horizontal overflow; (2) on the `/login` page, wrap the `"Về trang chủ"` link (`<Link to="/">`) inside a `<nav aria-label="...">` landmark (within `<header>` or above `<main>`) so `/login` includes `<header>`, `<nav>`, and `<main>` landmarks while maintaining a single `<h1>` and `>= 44px` tap target height at `360px`, keeping the diff minimal.
+Kept: All generated changes removing line clamping on the Admin conversation list preview text and adding the `<nav>` landmark around `"Về trang chủ"` on `/login` in `client/src/`.
+Changed: N/A
+Rejected: N/A

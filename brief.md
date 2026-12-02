@@ -1082,3 +1082,18 @@ Constraints (strict):
 - Do NOT install any new packages.
 - Maintain valid semantic HTML (single `<h1>`, `<Link>`/`<a href>` for navigation, `<button>` for actions) and responsive layouts at 360px, 768px, and 1280px.
 - Keep the diff minimal and focused only on this fix.
+
+# Prompt 31
+Make two targeted UI/semantic refinements in `client/`:
+
+1. Responsive (`Admin` conversation list preview text):
+   - In the Admin chat/conversation list sidebar/panel, remove the two-line clamp (`line-clamp-2` / `-webkit-line-clamp: 2` / height truncation) on the message preview snippet so the preview text wraps and displays in full without truncation across desktop (`1280px`) and other breakpoints (`768px`, `360px`), with no horizontal overflow.
+
+2. Semantic landmarks (`/login` page):
+   - On the `/login` screen, wrap the "Về trang chủ" link (`<Link to="/">`) inside a `<nav aria-label="...">` landmark (within `<header>` or above `<main>`), ensuring the `/login` page includes `<header>`, `<nav>`, and `<main>` landmarks while keeping a single `<h1>` and `>= 44px` tap target height at `360px`.
+
+Constraints (strict):
+- Do NOT modify anything in `docs/api/` or `mock/`.
+- Do NOT install any new packages.
+- Keep all existing routes, auth logic, and API calls unchanged.
+- Keep the diff minimal and focused only on these two changes.

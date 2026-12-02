@@ -88,7 +88,9 @@ export default function Login() {
             <span aria-hidden="true" className="grid size-8 place-items-center rounded-lg bg-indigo-700 text-xs text-white">GS</span>
             GradStudio
           </Link>
-          <Link to="/" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-semibold text-indigo-800 no-underline hover:bg-indigo-50">Về trang chủ</Link>
+          <nav aria-label="Điều hướng chính">
+            <Link to="/" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-semibold text-indigo-800 no-underline hover:bg-indigo-50">Về trang chủ</Link>
+          </nav>
         </div>
       </header>
       <main className="grid flex-1 items-start justify-items-center bg-linear-to-b from-indigo-50 to-slate-50 px-4 py-10 sm:py-16">
