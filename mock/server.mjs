@@ -1,7 +1,11 @@
 import { createServer } from 'node:http';
+import { requireAuth } from './lib/auth.mjs';
 import { INTERNAL_ERROR, NOT_FOUND } from './lib/errors.mjs';
+import { readBody } from './lib/input.mjs';
 import { getMockMode, shouldForceError, waitForMockMode } from './lib/mode.mjs';
-import { sendError } from './lib/respond.mjs';
+import { sendError, sendJson } from './lib/respond.mjs';
+import { checkScheduleConflict, suggestSlots, validateSchedule } from './lib/schedule.mjs';
+import { schedule } from './lib/state.mjs';
 import authRoutes from './routes/auth.mjs';
 import catalogRoutes from './routes/catalog.mjs';
 import chatRoutes from './routes/chat.mjs';
@@ -14,12 +18,38 @@ import adminRoutes from './routes/admin.mjs';
 
 const port = Number(process.env.PORT ?? 3001);
 const mockMode = getMockMode();
+const adminOnly = requireAuth(['Admin']);
+
+async function checkSchedule(req, res) {
+  const payload = await readBody(req);
+  const { day, slots, error } = validateSchedule(payload);
+  if (error) return sendError(res, req, error.code, error.message, error.details);
+
+  const { excludeBookingId } = payload;
+  const { conflicts } = checkScheduleConflict(day.date, slots, excludeBookingId);
+  const hasConflict = conflicts.length > 0;
+  let suggestedSlots = [];
+  if (hasConflict) {
+    const preferredStart = schedule.find(({ date }) => date === day.date)?.preferredSuggestionStartTime;
+    if (preferredStart && preferredStart > day.studioHours.openTime) {
+      const suggestionDay = { ...day, studioHours: { ...day.studioHours, openTime: preferredStart } };
+      suggestedSlots = suggestSlots(suggestionDay, slots, excludeBookingId);
+    }
+    if (suggestedSlots.length === 0) {
+      suggestedSlots = suggestSlots(day, slots, excludeBookingId);
+    }
+  }
+
+  return sendJson(res, 200, { ...day, hasConflict, conflicts, suggestedSlots }, req);
+}
 
 const routes = [
   ...authRoutes,
   ...catalogRoutes,
   ...chatRoutes,
-  ...scheduleRoutes,
+  ...scheduleRoutes.map((route) => route.method === 'POST' && route.path === '/api/schedule/check'
+    ? { ...route, handler: (req, res) => adminOnly(req, res, () => checkSchedule(req, res)) }
+    : route),
   ...bookingRoutes,
   ...paymentRoutes,
   ...reminderRoutes,

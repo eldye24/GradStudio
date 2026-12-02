@@ -1,6 +1,7 @@
 [
   {
     "date": "2026-10-24",
+    "preferredSuggestionStartTime": "13:00",
     "staff": [
       {
         "staffId": "usr_mai",

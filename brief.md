@@ -395,3 +395,35 @@ Viết `mock/routes/admin.mjs`, implement 5 endpoint:
 - `GET /api/admin/settings` cho phép `Admin` đọc nhưng không cho `Admin` sửa — `PUT` phải chặn `Admin` bằng `FORBIDDEN` (`403`), chỉ `Superadmin` mới `PUT` được.
 - Settings bao gồm giờ mở cửa (dùng bởi `OUTSIDE_BUSINESS_HOURS` validation ở các phiên trước — kiểm tra lại logic đó có đọc đúng từ đây không, nếu trước đó hardcode giờ thì sửa lại cho đọc từ settings) và thời gian nhắc trước shoot.
 - Gắn vào `mock/server.mjs` và xuất `curl` mẫu test khớp với `09-admin.md`.
+
+# Prompt 11
+Sửa lỗi dưới đây được phát hiện bởi tools/contract-check.mjs, chạy trên mock/server.mjs so với docs/api/*.md. Đọc kỹ scope bên dưới, chỉ sửa đúng những gì được yêu cầu, không tự ý đổi gì khác.
+
+RÀNG BUỘC CHUNG (áp dụng cho mọi thay đổi):
+- KHÔNG sửa bất kỳ file nào ngoài: mock/server.mjs, mock/data/* (và docs/api/04-schedule.md chỉ khi thực sự cần, theo quy tắc bên dưới)
+- KHÔNG đổi format của file .md (vẫn giữ nguyên các khối ```http request/answer đúng chuẩn mà contract-check.mjs đọc được)
+- KHÔNG đổi đường dẫn endpoint, method, hay cấu trúc bảng trong docs/api/README.md
+- Sau khi sửa xong, nếu có thay đổi NỘI DUNG trong bất kỳ file docs/api/*.md nào, PHẢI thêm một dòng mới vào mục "## Changes" ở cuối đúng file đó, ghi rõ: ngày 2026-12-02, mô tả thay đổi, và lý do (vd: "phát hiện khi chạy contract-check.mjs")
+- Nếu một fail là do MOCK sai logic nghiệp vụ so với đặc tả đã viết đúng trong contract, hãy sửa MOCK, không sửa contract
+- Nếu một fail là do CONTRACT thiếu field mà mock trả về đúng và field đó hợp lý về nghiệp vụ, hãy sửa CONTRACT (thêm field vào ví dụ answer) và ghi Changes
+- Giữ nguyên toàn bộ dữ liệu ví dụ khác (tên, thời gian, mã booking GS-1024...) không đổi trừ khi lỗi yêu cầu
+
+LỖI — docs/api/04-schedule.md, dòng 122, POST /api/schedule/check:
+
+Hiện tại mock trả về status 409 kèm field "error" khi phát hiện trùng lịch. Nhưng theo đặc tả đúng (brief GradStudio, mục 3 và màn hình Screen 2): khi có trùng lịch, API phải trả về status 200 kèm danh sách "suggestedSlots" gợi ý giờ trống, KHÔNG phải lỗi — vì đây là một kết quả hợp lệ của việc kiểm tra lịch (có clash → trả về gợi ý), không phải một exception.
+
+Yêu cầu sửa trong mock/server.mjs (route POST /api/schedule/check):
+- Khi phát hiện trùng lịch (ví dụ: yêu cầu giờ 09:00 ngày 24/10/2026, nhân sự Mai bận 08:00–12:00), trả về HTTP 200, body gồm:
+  - trùng lịch = true (hoặc field tương đương đã định nghĩa trong contract)
+  - lý do trùng bằng chữ (vd: "Mai đã có lịch 08:00–12:00")
+  - "suggestedSlots": mảng các khung giờ gợi ý thay thế
+
+Dữ liệu gợi ý phải khớp đúng với ví dụ trong brief và trong docs/api/04-schedule.md dòng 122: make-up 13:00–14:00 với Mai, chụp 14:00–16:00 với Tuấn tại Phòng B — đây phải là suggestedSlots[0]. Kiểm tra lại dữ liệu lịch bận của Mai/Tuấn trong mock/data/ để đảm bảo logic tính giờ trống ra đúng kết quả này, không lệch giờ (hiện đang lệch 1 tiếng: mock trả 12:00–13:00/13:00–15:00 thay vì 13:00–14:00/14:00–16:00).
+
+Nếu hiện tại mock trả về 3 suggestedSlots nhưng ví dụ chỉ viết 1, và ví dụ dùng "…" (open list) để cho phép nhiều hơn 1 item — không cần sửa gì về SỐ LƯỢNG, chỉ cần đảm bảo item đầu tiên (suggestedSlots[0]) đúng dữ liệu nêu trên.
+
+SAU KHI SỬA XONG:
+1. Restart mock (node mock/server.mjs)
+2. Chạy lại: node tools/contract-check.mjs --base http://localhost:3001
+3. Xác nhận lỗi (docs/api/04-schedule.md, dòng 122, POST /api/schedule/check) đã PASS (các dòng "note" về timestamp khác biệt là bình thường, không phải lỗi, không cần sửa)
+4. Báo lại kết quả chạy, không tự ý commit — tôi sẽ tự kiểm tra diff trước khi commit

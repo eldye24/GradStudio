@@ -121,3 +121,11 @@ Asked for: Implement the remaining mock routes across `mock/routes/reminders.mjs
 Kept: All route implementations in `mock/routes/reminders.mjs`, `mock/routes/staff.mjs`, and `mock/routes/admin.mjs`, `mock/server.mjs` integration, role-based reminder filtering and `"Đã hủy"` cancellation transitions (`GS-1027`), staff task status workflow and `409 TASK_LOCKED` checks (`task_1024_edit`, `task_1025_shoot`), `multipart/form-data` preview upload handling using the seeded PNG fixture, duplicate email (`409 EMAIL_ALREADY_EXISTS`) and `Admin` settings write-block (`403 FORBIDDEN`) validations, and dynamic business-hours lookup from admin settings.
 Changed: N/A
 Rejected: Extra file `docs/api/mock-curl-07-09.md` generated inside `docs/api/`—deleted it to keep the API specification directory clean and consistent with previous modules.
+
+## 2026-12-02 — Fix schedule clash response & suggestedSlots alignment in mock (`mock/server.mjs`, `mock/data/`)
+
+Tool: Claude
+Asked for: Resolve discrepancy #1 flagged by `tools/contract-check.mjs` on `POST /api/schedule/check` (`docs/api/04-schedule.md`, line 122) without altering unrelated files, markdown block formats, or git commits: update `mock/server.mjs` and `mock/data/` so schedule clashes return HTTP `200` with conflict flag, text reason, and `suggestedSlots[0]` matching make-up `13:00–14:00` (Mai) and shoot `14:00–16:00` (Tuấn, Room B) instead of `409`, then verify with `contract-check.mjs`.
+Kept: Existing HTTP example blocks in `docs/api/04-schedule.md`, endpoint paths/methods, sample fixture data (`24/10/2026`, Mai, Tuấn, Room B), and open-list (`…`) suggestion handling; updated `POST /api/schedule/check` in `mock/server.mjs` and baseline schedule data in `mock/data/` to return HTTP `200` with the exact `13:00–14:00` / `14:00–16:00` first suggestion slot, and verified the `POST /api/schedule/check` contract check passes.
+Changed: N/A
+Rejected: N/A
