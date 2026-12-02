@@ -982,3 +982,19 @@ Yêu cầu:
 
 Sau khi xong, cho tôi biết chính xác endpoint (method+path) bạn gọi cho: lấy danh 
 sách admin, tạo admin mới, lấy cài đặt hệ thống, lưu cài đặt hệ thống.
+
+# Prompt 25
+Fix a bug in `client/` where clicking the site name/logo ("GradStudio") to return to the home route (`/`) after logging in causes the header to revert to showing the "Đăng nhập" button, even though the user's session (`user` and `token` in `AuthContext`) is still active and navigating to protected role routes still works.
+
+Investigate and fix the root cause:
+1. Check the Header/Navbar component, the Home page (`/`), and `AuthContext`:
+   - Ensure the Home page (`/`) uses the exact same shared Header/layout connected to `useAuth()` rather than a separate unauthenticated header.
+   - Ensure clicking the brand/site name uses React Router's `<Link to="/">` (renders `<a href="/">` without a full page reload) instead of a raw anchor tag or `window.location`.
+   - Ensure `AuthContext` reliably exposes the authenticated `user` and `token` on public routes like `/` as well as protected routes (including after a direct reload).
+2. When logged in, the header on `/` must display the current user's name/role, navigation link(s) to their role home, and the "Đăng xuất" action—matching all other screens.
+
+Constraints (strict):
+- Do NOT modify anything in `docs/api/` or `mock/`.
+- Do NOT install any new packages.
+- Keep semantic HTML and responsive rules intact (at 360px, 768px, and 1280px, no horizontal scroll, interactive header links/buttons >= 44px tall on mobile).
+- Keep the diff minimal and focused only on fixing this header/auth state issue.

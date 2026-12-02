@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiFetch } from '../../api/apiFetch.js'
+import { useAuth } from '../../context/AuthContext.jsx'
+import { linksByRole } from '../../layouts/roleLinks.js'
 
 const shell = 'mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8'
 const grid = 'grid gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-6'
@@ -187,6 +189,9 @@ function ReviewCards({ data }) {
 }
 
 export default function HomePage() {
+  const { user, loading, logout } = useAuth()
+  const accountLinks = linksByRole[user?.role.toLowerCase()] ?? []
+
   return (
     <div className="catalog-home flex min-h-svh flex-col bg-slate-50 text-left leading-normal text-slate-900">
       <header className="border-b border-slate-200 bg-white">
@@ -199,7 +204,16 @@ export default function HomePage() {
             <a href="#services" className={navLink}>Dịch vụ</a>
             <a href="#gallery" className={navLink}>Ảnh mẫu</a>
             <a href="#reviews" className={navLink}>Đánh giá</a>
-            <Link to="/login" className={navLink}>Đăng nhập</Link>
+            {accountLinks.map(([path, label]) => (
+              <Link key={path} to={path} className={navLink}>{label}</Link>
+            ))}
+            {user && (
+              <div className="flex flex-wrap items-center gap-x-3">
+                <span className="font-medium text-slate-600">{user.name}</span>
+                <button type="button" onClick={logout} className={`${secondary} cursor-pointer`}>Đăng xuất</button>
+              </div>
+            )}
+            {!loading && !user && <Link to="/login" className={navLink}>Đăng nhập</Link>}
           </nav>
         </div>
       </header>

@@ -1,23 +1,6 @@
 import { Link, NavLink, Outlet, useMatch, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
-
-const linksByRole = {
-  customer: [
-    ['/chat', 'Danh sách hội thoại'],
-    ['/my-bookings', 'Lịch chụp của tôi'],
-  ],
-  admin: [
-    ['/chat', 'Danh sách hội thoại'],
-    ['/admin/bookings', 'Quản lý lịch đặt'],
-  ],
-  staff: [
-    ['/staff/jobs', 'Công việc được giao'],
-  ],
-  superadmin: [
-    ['/admin/accounts', 'Quản lý tài khoản'],
-    ['/admin/settings', 'Cài đặt'],
-  ],
-}
+import { linksByRole } from './roleLinks.js'
 
 export default function RoleLayout() {
   const { user, logout } = useAuth()

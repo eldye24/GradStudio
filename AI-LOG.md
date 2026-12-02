@@ -233,3 +233,11 @@ Asked for: Read `docs/api/09-admin.md` without modifying `docs/api/` or `mock/`,
 Kept: All generated Superadmin account management and system settings views, form validation, API handlers, loading/error/empty states, and route guard verification in `client/src/`.
 Changed: N/A
 Rejected: N/A
+
+## 2026-12-02 — Fix authenticated header state on Home route (`/`) when navigating via site logo (`client/src/`)
+
+Tool: Claude
+Asked for: Investigate and fix the bug in `client/` where clicking the "GradStudio" site name/logo to return to `/` after logging in reverts the header to showing `"Đăng nhập"` despite an active `AuthContext` session: (1) ensure the Home page (`/`) uses the shared Header/layout connected to `useAuth()` rather than a separate unauthenticated header; (2) ensure the brand/site name uses React Router's `<Link to="/">` without triggering a full page reload; (3) ensure `AuthContext` reliably exposes `user` and `token` on public routes like `/` as well as protected routes (including after direct reload); (4) when logged in, display the current user's name/role, navigation link(s) to their role home, and `"Đăng xuất"` in the header on `/` matching all other screens, while keeping semantic HTML, responsive rules (no horizontal scroll at 360px/768px/1280px, interactive header controls >= 44px on mobile), and minimal diff without modifying `docs/api/` or `mock/` or installing new packages.
+Kept: Fixes connecting the Home route (`/`) to the shared authenticated Header/layout via `useAuth()`, using React Router `<Link to="/">` for the site brand, and displaying user info and role home navigation links when logged in.
+Changed: Added the missing `"Đăng xuất"` (logout) button to the header on the Home route (`/`).
+Rejected: N/A
