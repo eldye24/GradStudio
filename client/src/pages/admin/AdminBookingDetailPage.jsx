@@ -116,7 +116,7 @@ export default function AdminBookingDetailPage() {
   const booking = resource.data?.booking
 
   return (
-    <section className="mx-auto max-w-4xl space-y-4 px-4 py-6 text-left text-slate-950 [color-scheme:light] sm:px-6">
+    <section className="admin-bookings mx-auto max-w-4xl space-y-4 px-4 py-6 text-left text-slate-950 [color-scheme:light] sm:px-6">
       <Link className="inline-flex min-h-[44px] items-center text-sm font-semibold text-indigo-800" to="/admin/bookings">
         ← Danh sách booking
       </Link>

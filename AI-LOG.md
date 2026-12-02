@@ -249,3 +249,11 @@ Asked for: Fix a UI compliance issue in `client/` per the GradStudio "Fix these"
 Kept: Removal of the non-functional `"Xem đường đi"` button and dead links in the Footer/location card, updated responsive flex/grid spacing, and semantic HTML compliance in `client/src/`.
 Changed: N/A
 Rejected: N/A
+
+## 2026-12-02 — Fix dark-mode CSS color-contrast override on Admin Bookings Management (`/admin/bookings`) (`client/src/`)
+
+Tool: Claude
+Asked for: Fix a CSS color-contrast bug in `client/` on the Admin Bookings Management screen (`"Quản lý lịch đặt"`, `/admin/bookings`, covering both the bookings list and booking detail views) where `prefers-color-scheme: dark` or `color-scheme: light dark` rules turn headings, customer names, and text near-white on light backgrounds: (1) inspect global stylesheets (`client/src/index.css`, `client/src/App.css`, and shared/component CSS) and Admin Bookings components for dark-mode color overrides; (2) standardize the app on `color-scheme: light` and remove or override dark-mode text color rules so text never switches to near-white on light surfaces; (3) ensure high-contrast dark text colors across headings, customer names, statuses, and labels in `/admin/bookings` regardless of OS theme, keeping routes, API calls, state logic, semantic HTML, responsive layouts (360px, 768px, 1280px), `docs/api/`, and `mock/` untouched with a minimal diff.
+Kept: All generated fixes standardizing `color-scheme: light`, removing/overriding `prefers-color-scheme: dark` light text rules in global/component stylesheets, and enforcing high-contrast dark text colors on `/admin/bookings` list and detail views in `client/src/`.
+Changed: N/A
+Rejected: N/A

@@ -10,7 +10,7 @@ export default function AdminBookingsPage() {
   const bookings = resource.data?.bookings ?? []
 
   return (
-    <section className="mx-auto max-w-5xl space-y-4 px-4 py-6 text-left text-slate-950 [color-scheme:light] sm:px-6">
+    <section className="admin-bookings mx-auto max-w-5xl space-y-4 px-4 py-6 text-left text-slate-950 [color-scheme:light] sm:px-6">
       <h1 className="m-0 text-2xl font-bold">Quản lý lịch đặt</h1>
       <BookingResourceState resource={resource} label="danh sách booking" />
       {!resource.loading && !resource.error && (

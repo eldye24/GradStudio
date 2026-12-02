@@ -1012,3 +1012,17 @@ Constraints (strict):
 - Do NOT install any new packages.
 - Maintain valid semantic HTML (`<footer>`, no skipped heading levels, interactive items >= 44px tall at 360px).
 - Keep the diff minimal and focused only on this fix.
+
+# Prompt 27
+Fix a CSS color-contrast bug in `client/` on the Admin Bookings Management screen ("Quản lý lịch đặt", `/admin/bookings` — covering both the bookings list view and the booking detail view/panel): when the user's device/browser is set to Dark Mode (`prefers-color-scheme: dark`), global CSS rules turn headings, customer names, and text into a near-white color even though the page and card backgrounds remain light, making the text nearly invisible.
+
+Requirements:
+1. Inspect global stylesheets (`client/src/index.css`, `client/src/App.css`, and any shared/component CSS) as well as the Admin Bookings list and detail components for `prefers-color-scheme: dark` or `color-scheme: light dark` rules overriding text or heading colors.
+2. Standardize the app on a light color scheme (`color-scheme: light`) and remove or override dark-mode text color rules so headings, customer names, metadata, and table/card text never switch to light/white text on light surfaces.
+3. Explicitly ensure high-contrast dark text colors on `/admin/bookings` (both the bookings list and the booking detail view) so every heading, customer name, status, and label is clearly readable whether the OS is in light mode or dark mode.
+
+Constraints (strict):
+- Do NOT modify anything in `docs/api/` or `mock/`.
+- Do NOT install any new packages.
+- Keep all existing routes, API calls, state logic, semantic HTML, and responsive layouts (360px, 768px, 1280px) unchanged.
+- Keep the diff minimal and focused only on fixing this CSS contrast/dark-mode issue.

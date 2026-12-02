@@ -126,14 +126,14 @@ body {
   outline-offset: 3px;
 }
 
-h1:not(:where(.catalog-home *, .customer-chat *, .login-page *)),
-h2:not(:where(.catalog-home *, .customer-chat *, .login-page *)) {
+h1:not(:where(.catalog-home *, .customer-chat *, .login-page *, .admin-bookings *)),
+h2:not(:where(.catalog-home *, .customer-chat *, .login-page *, .admin-bookings *)) {
   font-family: var(--heading);
   font-weight: 500;
   color: var(--text-h);
 }
 
-h1:not(:where(.catalog-home *, .customer-chat *, .login-page *)) {
+h1:not(:where(.catalog-home *, .customer-chat *, .login-page *, .admin-bookings *)) {
   font-size: 56px;
   letter-spacing: -1.68px;
   margin: 32px 0;
@@ -142,7 +142,7 @@ h1:not(:where(.catalog-home *, .customer-chat *, .login-page *)) {
     margin: 20px 0;
   }
 }
-h2:not(:where(.catalog-home *, .customer-chat *, .login-page *)) {
+h2:not(:where(.catalog-home *, .customer-chat *, .login-page *, .admin-bookings *)) {
   font-size: 24px;
   line-height: 118%;
   letter-spacing: -0.24px;
