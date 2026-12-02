@@ -1,0 +1,42 @@
+# FRONTEND.md
+
+## Team
+- 24120097 - Nguyễn Hoàng Nam
+
+## How to run it
+```sh
+# 1. Start the mock (terminal 1)
+node mock/server.mjs
+
+# 2. Install & run the React app (terminal 2)
+cd client
+npm ci
+npm run dev
+
+# Preview the production build
+npm run build
+npx vite preview
+```
+
+## Demo accounts
+
+| Name in examples | Role | E-mail | Password |
+|---|---|---|---|
+| linh | customer | linh@gradstudio.test | password123 |
+| han | customer | han@gradstudio.test | password123 |
+| thao | admin | thao@gradstudio.test | password123 |
+| mai | staff | mai@gradstudio.test | password123 |
+| tuan | staff | tuan@gradstudio.test | password123 |
+| superadmin | superadmin | superadmin@gradstudio.test | password123 |
+
+## Routes
+TODO: điền sau khi dựng xong router React — mỗi route: path, role, bước G phục vụ, endpoint gọi.
+
+## Product owner decisions
+- https://www.facebook.com/groups/wad.fit.hcmus/permalink/28572365245795609/
+
+## Libraries
+TODO: liệt kê router, form lib (nếu có), CSS framework, lý do chọn.
+
+## Not done
+TODO: liệt kê phần chưa làm xong, nếu có.
