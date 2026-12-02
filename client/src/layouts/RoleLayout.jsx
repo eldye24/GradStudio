@@ -25,10 +25,12 @@ export default function RoleLayout() {
   const chatMatch = useMatch({ path: '/chat', caseSensitive: true, end: false })
   const role = user.role.toLowerCase()
   const bookingMatch = useMatch({ path: '/my-bookings', end: false })
+  const adminBookingMatch = useMatch({ path: '/admin/bookings', end: false })
   const testPaymentMatch = useMatch('/payment/test')
   const galleryMatch = useMatch('/gallery/:bookingId')
   const staffJobsMatch = useMatch({ path: '/staff/jobs', end: false })
   const styledLayout = (['customer', 'admin'].includes(role) && Boolean(chatMatch))
+    || (role === 'admin' && Boolean(adminBookingMatch))
     || (role === 'customer' && Boolean(bookingMatch || testPaymentMatch || galleryMatch))
     || (role === 'staff' && Boolean(staffJobsMatch))
 

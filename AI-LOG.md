@@ -217,3 +217,11 @@ Asked for: Read `docs/api/05-bookings.md` (gallery/photo selection sections) and
 Kept: All generated Customer gallery selection UI, dynamic package quota enforcement, reused `/payment/test` 70% balance payment integration, final photo receipt flow, and loading/error/empty states in `client/src/`.
 Changed: N/A
 Rejected: N/A
+
+## 2026-12-02 — Implement Admin bookings list, reschedule with shared clash-check, cancellation, and final file link delivery (`/admin/bookings`, `/admin/bookings/:id`)
+
+Tool: Claude
+Asked for: Read `docs/api/05-bookings.md` and `docs/api/04-schedule.md` without modifying `docs/api/` or `mock/`, and build the Admin `/admin/bookings` and `/admin/bookings/:id` routes for G10 while extracting and reusing the G5 schedule clash-check component/logic: (1) `/admin/bookings` listing all bookings with exact API booking statuses (`Chờ cọc 30%`, `Đã đặt lịch`, `Hoàn thành`) and payment statuses (`đã cọc`, `chưa cọc`, `đã thanh toán đủ`); (2) `/admin/bookings/:id` showing customer details, package, schedule, pricing, and payment status; (3) booking rescheduling that enforces a clash-check via the shared G5 component before saving, displays text conflict reasons and blocks submission on clash, or updates the booking immediately without page reload when valid; (4) booking cancellation with a confirmation prompt that updates status immediately upon API response; (5) final file delivery URL form with client-side URL validation, API submission, and immediate display of the saved link on the detail page; (6) loading, error (with client-side retry), and empty states for all data sections, plus explicit `<label>` elements, pre-submit validation, and field-level `400` error mapping without losing input values; (7) report exact HTTP methods and paths used.
+Kept: All generated Admin bookings list and detail views, extracted/reused clash-check component, reschedule/cancel/final-link handlers, form validation, and loading/error/empty states in `client/src/`.
+Changed: N/A
+Rejected: N/A

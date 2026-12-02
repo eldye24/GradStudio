@@ -1,33 +1,15 @@
 import { useRef, useState } from 'react'
-import { apiFetch } from '../../api/apiFetch.js'
 import { chatButton } from '../../chat/ChatHistory.jsx'
 import AdminChatField, { FormError } from './AdminChatField.jsx'
-import { formError, heading, timeRange, validDate } from './adminChatData.js'
+import { formError, heading, validDate } from './adminChatData.js'
 
-const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/
+import ScheduleCheckResult from './ScheduleCheckResult.jsx'
+import { checkSchedule, scheduleFields, slotPayload, validateMakeupEnd, validateSlotTimes } from './scheduleCheck.js'
+
 const emptySlot = { startTime: '', endTime: '', staffId: '' }
-const scheduleFields = {
-  date: 'date', shootDate: 'date', note: 'note', changeReason: 'changeReason',
-  shootSlot: 'shootSlot', makeupSlot: 'makeupSlot',
-  'shootSlot.startTime': 'shootSlot.startTime', 'shootSlot.endTime': 'shootSlot.endTime',
-  'shootSlot.staffId': 'shootSlot.staffId', 'shootSlot.roomId': 'shootSlot.roomId',
-  'makeupSlot.startTime': 'makeupSlot.startTime', 'makeupSlot.endTime': 'makeupSlot.endTime',
-  'makeupSlot.staffId': 'makeupSlot.staffId',
-}
-
-function slotPayload(slot) {
-  const { startTime, endTime, staffId, roomId } = slot
-  return { startTime, endTime, staffId, ...(roomId !== undefined && { roomId }) }
-}
 
 function validateSlot(name, slot, staff, rooms, errors) {
-  const startValid = timePattern.test(slot.startTime)
-  const endValid = timePattern.test(slot.endTime)
-  if (!startValid) errors[`${name}.startTime`] = 'Chọn giờ bắt đầu.'
-  if (!endValid) errors[`${name}.endTime`] = 'Chọn giờ kết thúc.'
-  else if (startValid && slot.endTime <= slot.startTime) {
-    errors[`${name}.endTime`] = 'Giờ kết thúc phải sau giờ bắt đầu.'
-  }
+  validateSlotTimes(name, slot, errors)
   if (!staff.some(({ id }) => id === slot.staffId)) errors[`${name}.staffId`] = 'Chọn nhân sự.'
   if (rooms && !rooms.some(({ id }) => id === slot.roomId)) errors[`${name}.roomId`] = 'Chọn phòng chụp.'
 }
@@ -114,9 +96,7 @@ export default function AdminScheduleForm({
     validateSlot('shootSlot', shootSlot, photographers, rooms, errors)
     if (withMakeup) {
       validateSlot('makeupSlot', makeupSlot, artists, null, errors)
-      if (!errors['makeupSlot.endTime'] && timePattern.test(shootSlot.startTime) && makeupSlot.endTime > shootSlot.startTime) {
-        errors['makeupSlot.endTime'] = 'Trang điểm phải kết thúc trước hoặc đúng giờ bắt đầu chụp.'
-      }
+      validateMakeupEnd(makeupSlot, shootSlot, errors)
     }
     if (isProposal && note.length > 300) errors.note = 'Nhập tối đa 300 ký tự.'
     if (isProposal && changeReason.length > 300) errors.changeReason = 'Nhập tối đa 300 ký tự.'
@@ -128,7 +108,7 @@ export default function AdminScheduleForm({
     if (!isProposal) setCheck(null)
     try {
       if (!isProposal || !result || result.hasConflict) {
-        const data = await apiFetch('/api/schedule/check', { method: 'POST', token, body: { date, ...slots } })
+        const data = await checkSchedule({ date, ...slots }, { token })
         setCheck({ key: checkKey, data })
         if (!isProposal || data.hasConflict) return
       }
@@ -163,32 +143,7 @@ export default function AdminScheduleForm({
           {withMakeup && <SlotFields name="makeupSlot" label="Trang điểm" slot={makeupSlot} staff={artists}
             errors={errors} update={updateSlot} />}
           <button type="submit" value="check" className={chatButton}>{busy === 'check' ? 'Đang kiểm tra…' : 'Kiểm tra trùng lịch'}</button>
-          {result && (
-            <div aria-live="polite" className="space-y-2 rounded-xl bg-slate-50 p-3 text-sm">
-              <p className="m-0 font-semibold">{result.hasConflict ? 'Có trùng lịch' : 'Không trùng lịch'} · {timeRange(shootSlot)}</p>
-              {result.hasConflict && <ul className="m-0 pl-5">
-                {result.conflicts.map(({ resourceId, conflictStart, conflictEnd, reason }, index) => (
-                  <li key={`${resourceId}-${conflictStart}-${conflictEnd}-${index}`}>{reason}</li>
-                ))}
-              </ul>}
-              {result.suggestedSlots.length > 0 && (
-                <>
-                  <p className="m-0 font-semibold">Giờ trống gợi ý</p>
-                  <ul className="m-0 list-none space-y-2 p-0">
-                    {result.suggestedSlots.map((suggestion) => (
-                      <li key={`${suggestion.date}-${suggestion.shootSlot.startTime}`}>
-                        <button type="button" className={`${chatButton} text-left [overflow-wrap:anywhere]`}
-                          onClick={() => selectSuggestion(suggestion)}>
-                          {suggestion.date.split('-').reverse().join('/')} · Chụp {timeRange(suggestion.shootSlot)} · {suggestion.shootSlot.staffName} · {suggestion.shootSlot.roomName}
-                          {suggestion.makeupSlot && <span className="block">Trang điểm {timeRange(suggestion.makeupSlot)} · {suggestion.makeupSlot.staffName}</span>}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </div>
-          )}
+          {result && <ScheduleCheckResult result={result} shootSlot={shootSlot} onSelectSuggestion={selectSuggestion} />}
           {canPropose && (
             <>
               <AdminChatField name="changeReason" label="Lý do đổi lịch" value={changeReason} maxLength={300}

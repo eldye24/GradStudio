@@ -1,0 +1,131 @@
+import { useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { apiFetch } from '../../api/apiFetch.js'
+import { useApiResource } from '../../api/useApiResource.js'
+import { chatButton } from '../../chat/ChatHistory.jsx'
+import { useAuth } from '../../context/AuthContext.jsx'
+import { BookingField } from '../customer/CustomerBookingUi.jsx'
+import { formatAmount, formatShootDate } from '../customer/customerBookingData.js'
+import { CancelBooking, FinalDelivery } from './AdminBookingActions.jsx'
+import { BookingResourceState, BookingStatuses } from './AdminBookingUi.jsx'
+import AdminRescheduleForm from './AdminRescheduleForm.jsx'
+import { heading, panel, timeRange } from './adminChatData.js'
+
+function BookingDetail({ initialBooking, path }) {
+  const { token } = useAuth()
+  const [booking, setBooking] = useState(initialBooking)
+  const [editing, setEditing] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState('')
+  const inFlight = useRef(false)
+  const { paymentSummary, schedule } = booking
+  const canManage = booking.status === 'Chờ cọc 30%' || booking.status === 'Đã đặt lịch'
+
+  async function mutate({ suffix = '', method, body, success }) {
+    if (inFlight.current) return null
+    inFlight.current = true
+    setBusy(true)
+    setNotice('')
+    try {
+      const { booking: updated } = await apiFetch(path + suffix, { token, method, body })
+      setBooking((previous) => ({
+        ...previous,
+        ...updated,
+        schedule: { ...previous.schedule, ...updated.schedule },
+        paymentSummary: { ...previous.paymentSummary, ...updated.paymentSummary },
+      }))
+      setNotice(success)
+      return updated
+    } finally {
+      inFlight.current = false
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <header className="space-y-2">
+        <h1 className="m-0 text-2xl font-bold">Booking {booking.bookingCode}</h1>
+        <BookingStatuses booking={booking} />
+      </header>
+      <div role="status" aria-live="polite" className={notice || busy ? 'rounded-lg bg-indigo-50 px-3 py-2 text-sm text-indigo-900' : 'sr-only'}>
+        {busy ? 'Đang lưu thay đổi…' : notice}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <section className={`${panel} p-4`}>
+          <h2 className={heading}>Khách hàng và gói chụp</h2>
+          <dl className="mb-0 space-y-2 text-sm">
+            <BookingField label="Khách hàng">{booking.customerName}</BookingField>
+            <BookingField label="Email">{booking.customerEmail}</BookingField>
+            <BookingField label="Gói chụp">{booking.packageName}</BookingField>
+            <BookingField label="Dịch vụ">{booking.serviceType}</BookingField>
+            {booking.soLuongNguoi != null && <BookingField label="Số người">{booking.soLuongNguoi}</BookingField>}
+          </dl>
+        </section>
+        <section className={`${panel} p-4`}>
+          <h2 className={heading}>Lịch chụp</h2>
+          <dl className="mb-0 space-y-2 text-sm">
+            <BookingField label="Ngày chụp">
+              <time dateTime={schedule.shootDate}>{formatShootDate(schedule.shootDate)}</time>
+            </BookingField>
+            <BookingField label="Giờ chụp">{timeRange(schedule.shootSlot)}</BookingField>
+            <BookingField label="Nhiếp ảnh gia">{schedule.shootSlot.staffName}</BookingField>
+            <BookingField label="Phòng chụp">{schedule.shootSlot.roomName}</BookingField>
+            {schedule.makeupSlot && <BookingField label="Trang điểm">
+              {timeRange(schedule.makeupSlot)} · {schedule.makeupSlot.staffName}
+            </BookingField>}
+          </dl>
+        </section>
+      </div>
+      <section className={`${panel} p-4`}>
+        <h2 className={heading}>Thanh toán</h2>
+        <dl className="mb-0 space-y-2 text-sm">
+          <BookingField label="Tổng giá">{formatAmount(paymentSummary.totalAmount)}</BookingField>
+          <BookingField label={`Tiền cọc (${paymentSummary.depositPercent}%)`}>
+            {formatAmount(paymentSummary.depositAmount)}
+          </BookingField>
+          <BookingField label="Phần thanh toán sau cọc">{formatAmount(paymentSummary.remainingAmount)}</BookingField>
+        </dl>
+        {paymentSummary.depositHeldReason && <p className="mb-0 text-sm">{paymentSummary.depositHeldReason}</p>}
+      </section>
+      {canManage && (
+        <div className="flex flex-wrap gap-2">
+          {!editing && <button type="button" className={chatButton} disabled={busy} onClick={() => setEditing(true)}>Đổi giờ</button>}
+          <CancelBooking busy={busy} onCancel={(body) => mutate({
+            suffix: '/cancel', method: 'POST', body, success: 'Đã hủy booking.',
+          })} />
+        </div>
+      )}
+      {canManage && editing && (
+        <AdminRescheduleForm booking={booking} token={token} busy={busy} onClose={() => setEditing(false)}
+          onSave={async (body) => {
+            if (await mutate({ method: 'PATCH', body, success: 'Đã cập nhật giờ chụp.' })) setEditing(false)
+          }} />
+      )}
+      <FinalDelivery booking={booking} busy={busy} onSave={(body) => mutate({
+        suffix: '/final-delivery', method: 'PATCH', body, success: 'Đã lưu link file cuối.',
+      })} />
+    </>
+  )
+}
+
+export default function AdminBookingDetailPage() {
+  const { id } = useParams()
+  const path = `/api/bookings/${encodeURIComponent(id)}`
+  const resource = useApiResource(path)
+  const booking = resource.data?.booking
+
+  return (
+    <section className="mx-auto max-w-4xl space-y-4 px-4 py-6 text-left text-slate-950 [color-scheme:light] sm:px-6">
+      <Link className="inline-flex min-h-[44px] items-center text-sm font-semibold text-indigo-800" to="/admin/bookings">
+        ← Danh sách booking
+      </Link>
+      {!booking && <h1 className="m-0 text-2xl font-bold">Chi tiết booking</h1>}
+      <BookingResourceState resource={resource} label="chi tiết booking" />
+      {!resource.loading && !resource.error && (
+        booking ? <BookingDetail key={path} initialBooking={booking} path={path} />
+          : <p className={`${panel} p-4`}>Chưa có dữ liệu booking.</p>
+      )}
+    </section>
+  )
+}

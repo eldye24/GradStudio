@@ -3,6 +3,8 @@ import ProtectedRoute from './components/ProtectedRoute.jsx'
 import RoleLayout from './layouts/RoleLayout.jsx'
 import RoutePlaceholder from './pages/RoutePlaceholder.jsx'
 import AdminConversationsPage from './pages/admin/AdminConversationsPage.jsx'
+import AdminBookingsPage from './pages/admin/AdminBookingsPage.jsx'
+import AdminBookingDetailPage from './pages/admin/AdminBookingDetailPage.jsx'
 import CustomerChatPage from './pages/customer/CustomerChatPage.jsx'
 import CustomerBookingsPage from './pages/customer/CustomerBookingsPage.jsx'
 import CustomerBookingDetailPage from './pages/customer/CustomerBookingDetailPage.jsx'
@@ -48,6 +50,8 @@ const protectedGroups = [
 const pagesByPath = {
   '/chat': ChatRoute,
   '/chat/:conversationId': AdminConversationsPage,
+  '/admin/bookings': AdminBookingsPage,
+  '/admin/bookings/:id': AdminBookingDetailPage,
   '/my-bookings': CustomerBookingsPage,
   '/my-bookings/:id': CustomerBookingDetailPage,
   '/payment/test': TestPaymentPage,

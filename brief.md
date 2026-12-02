@@ -902,3 +902,46 @@ Yêu cầu:
 
 Sau khi xong, cho tôi biết chính xác endpoint (method+path) bạn gọi cho: lấy ảnh 
 preview, lưu ảnh đã chọn, lấy link file cuối, xác nhận nhận ảnh.
+
+# Prompt 23
+Đọc docs/api/05-bookings.md và docs/api/04-schedule.md trước khi làm bất cứ việc gì.
+
+Nhiệm vụ: route /admin/bookings (danh sách) và /admin/bookings/:id (chi tiết), cho 
+role Admin, phục vụ G10. Tái sử dụng logic clash-check đã làm ở bước G5 (route 
+/chat/:conversationId của Admin) — không viết lại component/logic clash-check từ 
+đầu, trích ra thành component dùng chung nếu hợp lý.
+
+Yêu cầu:
+1. /admin/bookings: danh sách toàn bộ booking, mỗi cái hiện trạng thái (Chờ cọc 
+   30%, Đã đặt lịch, Hoàn thành) và trạng thái thanh toán (đã cọc/chưa cọc/đã 
+   thanh toán đủ) — lấy nguyên văn từ API.
+
+2. /admin/bookings/:id: chi tiết 1 booking — thông tin khách, gói, giờ, giá, trạng 
+   thái thanh toán.
+
+3. Sửa booking (đổi giờ):
+   - khi Admin chọn giờ mới, BẮT BUỘC gọi lại API clash-check (dùng lại component/
+     logic đã có từ G5) trước khi cho xác nhận lưu
+   - nếu giờ mới bị trùng, hiện rõ bằng chữ lý do trùng, chặn không cho lưu
+   - nếu giờ mới hợp lệ, cho xác nhận → gọi API cập nhật booking, hiện kết quả 
+     ngay không reload trang
+
+4. Hủy booking: nút hủy có xác nhận (ví dụ dialog "bạn chắc chắn muốn hủy?"), gọi 
+   đúng endpoint, cập nhật trạng thái ngay sau khi API trả lời.
+
+5. Thêm link file cuối:
+   - input dạng URL, validate đúng định dạng URL trước khi gửi
+   - gọi đúng endpoint lưu link file cuối vào booking
+   - sau khi lưu, hiện ngay link đó trong trang chi tiết
+
+6. Đủ 3 trạng thái cho mọi khối dữ liệu: đang tải, lỗi + nút Thử lại, rỗng (chưa 
+   có booking nào).
+
+7. Form sửa booking và form thêm link: có <label> mọi input, validate trước khi 
+   gửi, lỗi 400 từ API hiện đúng field, dữ liệu đã nhập không mất khi lỗi.
+
+8. Không sửa file trong docs/api/ hoặc mock/. Nếu thiếu endpoint, liệt kê và dừng 
+   lại hỏi tôi.
+
+Sau khi xong, cho tôi biết chính xác endpoint (method+path) bạn gọi cho: cập nhật 
+booking (đổi giờ), hủy booking, thêm link file cuối.
