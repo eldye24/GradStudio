@@ -3,6 +3,7 @@ import BookingRequired from './components/BookingRequired.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import RoleLayout from './layouts/RoleLayout.jsx'
 import RoutePlaceholder from './pages/RoutePlaceholder.jsx'
+import AdminConversationsPage from './pages/admin/AdminConversationsPage.jsx'
 import CustomerChatPage from './pages/customer/CustomerChatPage.jsx'
 import HomePage from './pages/public/HomePage.jsx'
 import Login from './pages/public/Login.jsx'
@@ -13,7 +14,7 @@ function ChatRoute() {
   const { user } = useAuth()
   return user.role.toLowerCase() === 'customer'
     ? <CustomerChatPage />
-    : <RoutePlaceholder path="/chat" roles={['customer', 'admin']} />
+    : <AdminConversationsPage />
 }
 
 const protectedGroups = [
@@ -58,7 +59,9 @@ export default function App() {
             {paths.map((path) => {
               const page = path === '/chat'
                 ? <ChatRoute />
-                : <RoutePlaceholder path={path} roles={roles} />
+                : path === '/chat/:conversationId'
+                  ? <AdminConversationsPage />
+                  : <RoutePlaceholder path={path} roles={roles} />
 
               return (
                 <Route

@@ -28,10 +28,12 @@ function Proposal({ proposal, respond, busy, responseError }) {
       {makeupSlot && <p>Trang điểm {makeupSlot.startTime}–{makeupSlot.endTime} · {makeupSlot.staffName}</p>}
       {proposal.changeReason && <p>Lý do đổi lịch · {proposal.changeReason}</p>}
       {proposal.note && <p>{proposal.note}</p>}
-      {proposal.comment && <p>Phản hồi của bạn · {proposal.comment}</p>}
-      <p role="status" className="font-semibold text-indigo-950">{proposalStatus[proposal.status]}</p>
+      {proposal.comment && <p>{respond ? 'Phản hồi của bạn' : 'Phản hồi của khách'} · {proposal.comment}</p>}
+      <p role="status" className="font-semibold text-indigo-950">
+        {proposal.status === 'pending' && !respond ? 'Chờ khách phản hồi' : proposalStatus[proposal.status]}
+      </p>
       {responseError && <p role="alert" className="text-rose-800">{responseError.message}</p>}
-      {proposal.status === 'pending' && (
+      {proposal.status === 'pending' && respond && (
         <div className="flex flex-wrap gap-2">
           <button type="button" className={chatButton} disabled={busy || responseError?.stale}
             onClick={() => respond(proposal, 'accepted')}>Đồng ý</button>
@@ -56,7 +58,7 @@ function Inquiry({ inquiry }) {
   )
 }
 
-export default function ChatHistory({ detail, loading, error, refresh, respond, busy, responseError }) {
+export default function ChatHistory({ detail, loading, error, refresh, respond, busy, responseError, ownRole = 'Customer' }) {
   const { messages = [], proposals = [] } = detail ?? {}
   const proposalsById = new Map(proposals.map((proposal) => [proposal.id, proposal]))
   const linkedProposals = new Set(messages.map((message) => message.proposalId))
@@ -85,7 +87,7 @@ export default function ChatHistory({ detail, loading, error, refresh, respond, 
         <ol aria-label="Lịch sử trò chuyện" className="m-0 list-none space-y-3 p-0">
           {messages.map((message) => {
             const proposal = proposalsById.get(message.proposalId)
-            const own = message.senderRole === 'Customer'
+            const own = message.senderRole === ownRole
             return (
               <li key={message.id} className={`w-fit max-w-[95%] space-y-2 rounded-xl p-3 [overflow-wrap:anywhere] ${own ? 'ml-auto bg-indigo-50' : 'bg-slate-100'}`}>
                 <p className="flex flex-wrap gap-x-3 text-xs text-slate-700">

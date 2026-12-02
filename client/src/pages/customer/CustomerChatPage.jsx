@@ -1,20 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../api/apiFetch.js'
 import { useAuth } from '../../context/AuthContext.jsx'
-import ChatComposer from './ChatComposer.jsx'
-import ChatHistory, { chatButton } from './ChatHistory.jsx'
-import { conversationPath, loadChatData } from './chatRequests.js'
+import ChatComposer from '../../chat/ChatComposer.jsx'
+import ChatHistory, { chatButton } from '../../chat/ChatHistory.jsx'
+import { appendMessage, conversationAfterMessage, conversationPath, conversationsPath, latestFirst, loadChatData, sendChatMessage } from '../../chat/chatRequests.js'
 
-const conversationsPath = '/api/conversations'
 const panel = 'min-w-0 overflow-hidden rounded-2xl border border-solid border-slate-200 bg-white shadow-sm'
-
-function latestFirst(conversations) {
-  return conversations.toSorted((first, second) => Date.parse(second.updatedAt) - Date.parse(first.updatedAt))
-}
-
-function appendMessage(messages, message) {
-  return [...messages.filter((item) => item.id !== message.id), message]
-}
 
 export default function CustomerChatPage() {
   const { token } = useAuth()
@@ -115,18 +106,9 @@ export default function CustomerChatPage() {
     actionInFlight.current = true
     setSending(true)
     try {
-      const startsConversation = inquiry || !selectedId
-      const data = await apiFetch(startsConversation ? conversationsPath : `${conversationPath(selectedId)}/messages`, {
-        method: 'POST',
-        token,
-        body: startsConversation ? { ...inquiry, initialMessage: content } : { content },
-      })
+      const data = await sendChatMessage({ conversationId: selectedId, content, inquiry, token })
       const { message } = data
-      const conversation = data.conversation ?? {
-        ...selected,
-        status: data.conversationStatus,
-        updatedAt: message.createdAt,
-      }
+      const conversation = conversationAfterMessage(selected, data)
       const id = conversation.id
       setDetails((previous) => ({
         ...previous,

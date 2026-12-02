@@ -23,9 +23,9 @@ const linksByRole = {
 export default function RoleLayout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
-  const chatMatch = useMatch({ path: '/chat', caseSensitive: true })
+  const chatMatch = useMatch({ path: '/chat', caseSensitive: true, end: false })
   const role = user.role.toLowerCase()
-  const customerChat = role === 'customer' && Boolean(chatMatch)
+  const chatLayout = ['customer', 'admin'].includes(role) && Boolean(chatMatch)
 
   function handleLogout(event) {
     event.preventDefault()
@@ -35,29 +35,29 @@ export default function RoleLayout() {
 
   return (
     <>
-      <header className={customerChat ? 'chat-header' : undefined}>
-        <div className={customerChat ? 'mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 px-4 py-2.5 sm:px-6 lg:px-8' : undefined}>
-          {customerChat && (
+      <header className={chatLayout ? 'chat-header' : undefined}>
+        <div className={chatLayout ? 'mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 px-4 py-2.5 sm:px-6 lg:px-8' : undefined}>
+          {chatLayout && (
             <Link to="/" className="inline-flex min-h-[44px] items-center gap-2 text-base font-bold text-slate-950 no-underline">
               <span aria-hidden="true" className="grid size-8 place-items-center rounded-lg bg-indigo-700 text-xs text-white">GS</span>
               GradStudio
             </Link>
           )}
-          {!customerChat && <p>{user.name}</p>}
-          <nav aria-label="Điều hướng chính" className={customerChat ? 'order-last w-full lg:order-0 lg:w-auto' : undefined}>
-            <ul className={customerChat ? 'm-0 flex list-none flex-wrap gap-x-1 gap-y-1 p-0' : undefined}>
+          {!chatLayout && <p>{user.name}</p>}
+          <nav aria-label="Điều hướng chính" className={chatLayout ? 'order-last w-full lg:order-0 lg:w-auto' : undefined}>
+            <ul className={chatLayout ? 'm-0 flex list-none flex-wrap gap-x-1 gap-y-1 p-0' : undefined}>
               {linksByRole[role].map(([path, label]) => (
                 <li key={path}>
-                  <NavLink to={path} className={customerChat
+                  <NavLink to={path} className={chatLayout
                     ? 'inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-semibold text-slate-700 no-underline hover:bg-slate-100 aria-[current=page]:bg-indigo-50 aria-[current=page]:text-indigo-800 sm:px-3'
                     : undefined}>{label}</NavLink>
                 </li>
               ))}
             </ul>
           </nav>
-          <form onSubmit={handleLogout} className={customerChat ? 'flex flex-wrap items-center gap-x-3' : undefined}>
-            {customerChat && <p className="hidden text-sm font-medium sm:block">{user.name}</p>}
-            <button type="submit" className={customerChat
+          <form onSubmit={handleLogout} className={chatLayout ? 'flex flex-wrap items-center gap-x-3' : undefined}>
+            {chatLayout && <p className="hidden text-sm font-medium sm:block">{user.name}</p>}
+            <button type="submit" className={chatLayout
               ? 'min-h-[44px] cursor-pointer rounded-lg border border-solid border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-800'
               : undefined}>Đăng xuất</button>
           </form>

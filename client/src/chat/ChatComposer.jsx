@@ -38,7 +38,7 @@ function FieldError({ name, message }) {
   return message && <p id={`chat-${name}-error`} role="alert" className="text-sm text-rose-800">{message}</p>
 }
 
-export default function ChatComposer({ send, busy, unavailable }) {
+export default function ChatComposer({ send, busy, unavailable, allowInquiry = true }) {
   const [booking, setBooking] = useState(false)
   const [draft, setDraft] = useState(emptyDraft)
   const [errors, setErrors] = useState({})
@@ -134,12 +134,12 @@ export default function ChatComposer({ send, busy, unavailable }) {
   return (
     <section aria-labelledby="chat-composer-heading" className="space-y-3 border-0 border-t border-solid border-slate-200 p-4 sm:p-5">
       <h2 id="chat-composer-heading" className="m-0 text-lg font-semibold text-slate-950">Soạn tin</h2>
-      <div className="flex flex-wrap gap-2">
+      {allowInquiry && <div className="flex flex-wrap gap-2">
         <button type="button" aria-pressed={!booking} disabled={busy} onClick={() => changeMode(false)}
           className={`${action} ${!booking ? 'bg-indigo-100 text-indigo-950' : 'bg-white text-indigo-800'}`}>Tin nhắn</button>
         <button type="button" aria-pressed={booking} disabled={busy} onClick={() => changeMode(true)}
           className={`${action} ${booking ? 'bg-indigo-100 text-indigo-950' : 'bg-white text-indigo-800'}`}>Yêu cầu đặt lịch</button>
-      </div>
+      </div>}
       <form noValidate onSubmit={handleSubmit}>
         <fieldset disabled={busy} className="m-0 min-w-0 space-y-4 border-0 p-0">
           <legend className="sr-only">{booking ? 'Thông tin yêu cầu đặt lịch' : 'Thông tin tin nhắn'}</legend>

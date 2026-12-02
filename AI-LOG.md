@@ -185,3 +185,11 @@ Asked for: Read `docs/api/03-chat.md`, `04-schedule.md`, and `05-bookings.md` an
 Kept: Route wiring for `/chat` and `/chat/:conversationId`, chat detail workspace, clash-check form, proposal creation, booking creation controls, and resource calendar logic.
 Changed: Added the missing login UI and fixed the horizontally overflowing/broken conversation list layout (`sửa giao diện danh sách hội thoại bị xé ngang`).
 Rejected: N/A
+
+## 2026-12-02 — Implement Admin chat workspace, clash check, proposal, and booking creation (`/chat`, `/chat/:conversationId`)
+
+Tool: Claude
+Asked for: Read `docs/api/03-chat.md`, `04-schedule.md`, and `05-bookings.md` and reference PA#2 `studio.html` strictly for layout and Vietnamese labels without modifying `docs/api/` or `mock/` or keeping hardcoded data, and build the Admin `/chat` and `/chat/:conversationId` views for G4, G5, and Admin booking creation (G6): (1) conversation list showing exact API statuses (`Chưa trả lời`, `Đang tư vấn`, `Đã chốt lịch`, `Hoàn thành`); (2) conversation detail reusing G3 message-sending logic; (3) schedule clash-check form (`04-schedule.md`) displaying explicit text results, conflict reasons, and suggested slots; (4) in-chat time proposal creation (`03-chat.md`); (5) "Tạo booking" button enabled strictly from API proposal-acceptance state (with an adjacent explanation when disabled), calling `05-bookings.md` to create a conversation-linked booking with initial status `Chờ cọc 30%` and showing the result without reloading; (6) resource calendar rendering full, untruncated staff/service names at all screen widths; (7) `<label>` elements on all form inputs, client-side validation, and field-level `400` error mapping without clearing inputs; (8) report exact HTTP methods and paths used.
+Kept: All generated Admin chat list and detail views, reused G3 message-sending logic, clash-check form, in-chat proposal creation, conditional booking creation form, and responsive untruncated resource calendar in `client/src/`.
+Changed: N/A
+Rejected: N/A
