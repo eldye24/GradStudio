@@ -289,3 +289,13 @@ Asked for: Make two targeted UI/semantic refinements in `client/` without modify
 Kept: All generated changes removing line clamping on the Admin conversation list preview text and adding the `<nav>` landmark around `"Về trang chủ"` on `/login` in `client/src/`.
 Changed: N/A
 Rejected: N/A
+
+## PA#4
+
+## 2026-12-12 — Review and update API contracts and project docs for PA#4 (`docs/api/`, `AGENT.md`, `brief.md`, `AI-LOG.md`)
+
+Tool: Claude
+Asked for: Review `AGENT.md`, `docs/api/`, the final project brief, and the PA#4 rubric, then apply minimal updates to `docs/api/` (with `## Changes` logs), `AGENT.md`, `brief.md`, and `AI-LOG.md` (`## PA#4`) without touching `mock/`, `client/`, tests, backend code, dependencies, or git commits: specify VNPay sandbox PAY 2.1.0 (30%/70% payments via browser return to `/payment/vnpay-return` forwarded to `POST /api/payments/callback`, server-side HMAC-SHA512 verification without IPN, server-decided amounts, edge-case handling, and clear separation between real sandbox evidence and local fixtures); separate `APP_NOW` (bookings/schedule/reminders) from real time (JWTs, payment sessions, GMT+7 VNPay timestamps); detail `npm run reminders` retries, reschedule invalidation, and concurrency locking; switch to signed expiring JWTs with per-request active-account checks; preserve existing booking PATCH schemas, R1–R9 rules, and Tuấn's same-day locked GS-1027 editing task on `25/10/2026`; and ensure standalone seed-runnable examples (`customer2`/`staff3` authorization checks), uniform error envelopes, and a post-edit consistency report.
+Kept: Targeted contract and documentation updates in `docs/api/`, `AGENT.md`, `brief.md`, and `AI-LOG.md` matching the finalized PA#4 decisions.
+Changed: N/A
+Rejected: N/A
