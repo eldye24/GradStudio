@@ -18,6 +18,9 @@ export function readEnvironment({ source = process.env, envFile = localEnv } = {
 
 export function loadConfig(options) {
   const env = readEnvironment(options);
+  if (typeof env.JWT_SECRET !== 'string' || !env.JWT_SECRET.trim()) {
+    throw new Error('JWT_SECRET is required and must not be blank');
+  }
   const portText = String(env.PORT ?? '3001');
   if (!/^\d+$/.test(portText) || Number(portText) < 1 || Number(portText) > 65535) {
     throw new Error('PORT must be an integer from 1 to 65535');

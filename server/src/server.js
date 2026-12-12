@@ -10,12 +10,19 @@ export async function startServer(config) {
   const stop = () => {
     if (!stopping) {
       stopping = (async () => {
-        if (server) {
-          const closed = new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
-          server.closeAllConnections();
-          await closed;
+        let deadline;
+        try {
+          if (server) {
+            const closed = new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+            // Allow in-flight requests to finish, then force-close at the shutdown deadline.
+            deadline = setTimeout(() => server.closeAllConnections(), 3000);
+            deadline.unref();
+            await closed;
+          }
+        } finally {
+          clearTimeout(deadline);
+          await pool.end();
         }
-        await pool.end();
       })();
     }
     return stopping;
@@ -38,7 +45,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const config = loadConfig({ envFile: process.argv.includes('--no-env-file') ? false : undefined });
     const runtime = await startServer(config);
     console.log(`Server ready on port ${config.port}`);
+    let shuttingDown = false;
     const shutdown = () => {
+      if (shuttingDown) return;
+      shuttingDown = true;
       const deadline = setTimeout(() => process.exit(1), 5000);
       runtime.stop().then(() => {
         clearTimeout(deadline);
