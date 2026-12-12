@@ -307,3 +307,11 @@ Asked for: Read `AGENT.md` and `docs/api/` and update only `AGENT.md`—without 
 Kept: Updated `AGENT.md` aligned with the PA#4 contracts and existing workflow guardrails.
 Changed: N/A
 Rejected: N/A
+
+## 2026-12-12 — Scaffold Express backend foundation and S2 startup checks for PA#4 (`server/`, `BACKEND.md`, `AI-LOG.md`, `brief.md`)
+
+Tool: Claude
+Asked for: Inspect repo rules (`AGENT.md`/`AGENTS.md`/`CLAUDE.md`), `docs/api/`, brief, rubric, and `server/` setup, then scaffold the PA#4 Express backend foundation (Node.js 22, ESM, `pg`) without modifying contracts, rules, `client/`, `mock/`, or business schemas/endpoints: centralize env validation (`PORT`, `DATABASE_URL`, mandatory `JWT_SECRET` without fallback), PostgreSQL pool (`SELECT 1` readiness check, bounded failure exit, `SIGINT`/`SIGTERM` cleanup), `/api` `express.json` middleware, and unified error-envelope handling (400 malformed JSON, 404, 500, no extra `/health` or CORS). Follow a test-first workflow (commit failing S2 missing-`JWT_SECRET` startup test first, then implement and pass S2 plus isolated DB/HTTP 404/malformed-JSON/500 tests), run verification checks (`npm ci --ignore-scripts`, `npm test`, `npm start`, `git diff --check`), and update `BACKEND.md`, `AI-LOG.md` (`## PA#4`), and `brief.md`.
+Kept: Express backend foundation, S2 startup validation, HTTP error-handling tests, and updated project documentation/logs.
+Changed: N/A
+Rejected: N/A
