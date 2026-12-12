@@ -2,6 +2,121 @@
 
 Covers **G8**: staff viewing their assigned tasks (when, where, what to do), updating task progress, and uploading preview photos to a booking for customer selection.
 
+## Independent execution from a fresh seed
+
+Run this file alone after `npm run seed` and server startup. Do not run another contract file first. README section 7 defines the starting fixtures and dynamic values. Run these login requests and capture the actual JWTs in their named placeholders; braces are not literal accepted tokens.
+
+```http
+POST /api/auth/login HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "tuan@gradstudio.test",
+  "password": "password123"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "token": "{{token:tuan}}",
+  "tokenType": "Bearer",
+  "user": {
+    "id": "usr_tuan",
+    "fullName": "Tuấn",
+    "email": "tuan@gradstudio.test",
+    "role": "Staff",
+    "homeRoute": "/staff"
+  }
+}
+```
+
+```http
+POST /api/auth/login HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "linh@gradstudio.test",
+  "password": "password123"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "token": "{{token:linh}}",
+  "tokenType": "Bearer",
+  "user": {
+    "id": "usr_linh",
+    "fullName": "Nguyễn Thúy Linh",
+    "email": "linh@gradstudio.test",
+    "role": "Customer",
+    "homeRoute": "/booking"
+  }
+}
+```
+
+```http
+POST /api/auth/login HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "customer2@gradstudio.test",
+  "password": "password123"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "token": "{{token:customer2}}",
+  "tokenType": "Bearer",
+  "user": {
+    "id": "usr_customer2",
+    "fullName": "Customer 2",
+    "email": "customer2@gradstudio.test",
+    "role": "Customer",
+    "homeRoute": "/booking"
+  }
+}
+```
+
+```http
+POST /api/auth/login HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "staff3@gradstudio.test",
+  "password": "password123"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "token": "{{token:staff3}}",
+  "tokenType": "Bearer",
+  "user": {
+    "id": "usr_staff3",
+    "fullName": "Staff 3",
+    "email": "staff3@gradstudio.test",
+    "role": "Staff",
+    "homeRoute": "/staff"
+  }
+}
+```
+
+Use the independently seeded GS-1027/tasks (25/10, make-up 09:00–10:00, shoot 10:00–12:00, no previews; editing task date 2026-10-25, null start/end/location) for this file. Execute its examples in order: list, complete photography, verify locks, upload, then read that uploaded image. No successful payment from file 06 is required. GS-1025 provides the separate already-paid locked task. GS-1024 retains its original 24/10 story and is not seeded as confirmed to make these examples pass.
+
+
 ## Staff Task Business Rules
 
 - **Canonical Task Status Enum:** `"Chưa bắt đầu"`, `"Đang làm"`, `"Hoàn thành"`.
@@ -11,6 +126,7 @@ Covers **G8**: staff viewing their assigned tasks (when, where, what to do), upd
     2. **Lock 2 (`"Chỉnh ảnh"`):** Hard-locked once `Admin` has attached `finalFileUrl` (`PATCH /api/bookings/{bookingId}/final-delivery`).
     3. **Cancelled booking:** All of its tasks are locked.
     4. **Editing prerequisites:** `"Chỉnh ảnh"` cannot start or complete until the customer has a non-empty saved selection and has paid the remaining 70%. Before then, it stays `"Chưa bắt đầu"` and reports `isLocked: true` with a `lockReason`. The task unlocks when both prerequisites are satisfied.
+- **Editing task date (team decision 2026-12-12):** `task_1027_edit.date` is `2026-10-25`, the same as the shoot; startTime/endTime/location are null. A date-filtered list includes this task even while locked. Rescheduling moves its date with the shoot, without inventing a retouching resource time interval.
 - **Non-Propagation to Booking Status:** Updating a task's status never automatically transitions the parent booking's `status` (e.g., to `"Hoàn thành"`).
 - **Cancelled Booking Tasks:** When `Admin` cancels a booking (`POST /api/bookings/{bookingId}/cancel`), its tasks carry `isBookingCancelled: true` and `statusNote: "Booking đã hủy"`.
 
@@ -18,7 +134,7 @@ Covers **G8**: staff viewing their assigned tasks (when, where, what to do), upd
 
 ## `GET /api/staff/tasks`
 
-List all tasks assigned to the currently authenticated `Staff` user (e.g. `Mai` for `"Trang điểm"` `13:00–14:00`, `Tuấn` for `"Chụp ảnh"` `14:00–16:00` at `Phòng B` and `"Chỉnh ảnh"`).
+List all tasks assigned to the currently authenticated `Staff` user (e.g. `Mai` for `"Trang điểm"` `09:00–10:00`, `Tuấn` for `"Chụp ảnh"` `10:00–12:00` at `Phòng B` and `"Chỉnh ảnh"`).
 
 - **Allowed Roles:** `Staff`
 - **Path Parameters:** None
@@ -40,18 +156,18 @@ None
 {
   "tasks": [
     {
-      "id": "task_1024_shoot",
-      "bookingId": "GS-1024",
-      "bookingCode": "GS-1024",
+      "id": "task_1027_shoot",
+      "bookingId": "GS-1027",
+      "bookingCode": "GS-1027",
       "customerName": "Nguyễn Thúy Linh",
       "packageName": "Gói Tốt nghiệp Premium",
       "serviceType": "Tốt nghiệp cá nhân",
       "taskType": "photography",
       "taskTitle": "Chụp ảnh",
       "taskDescription": "Chụp ảnh tốt nghiệp cá nhân (2 giờ, chọn 30 ảnh chỉnh sửa)",
-      "date": "2026-10-24",
-      "startTime": "14:00",
-      "endTime": "16:00",
+      "date": "2026-10-25",
+      "startTime": "10:00",
+      "endTime": "12:00",
       "location": "Phòng B",
       "status": "Chưa bắt đầu",
       "isLocked": false,
@@ -59,7 +175,25 @@ None
       "isBookingCancelled": false,
       "statusNote": null
     },
-    ...
+    {
+      "id": "task_1027_edit",
+      "bookingId": "GS-1027",
+      "bookingCode": "GS-1027",
+      "customerName": "Nguyễn Thúy Linh",
+      "packageName": "Gói Tốt nghiệp Premium",
+      "serviceType": "Tốt nghiệp cá nhân",
+      "taskTitle": "Chỉnh ảnh",
+      "taskDescription": "Chỉnh sửa ảnh khách đã chọn.",
+      "date": "2026-10-25",
+      "startTime": null,
+      "endTime": null,
+      "location": null,
+      "status": "Chưa bắt đầu",
+      "isLocked": true,
+      "lockReason": "Khách cần lưu ảnh đã chọn và thanh toán 70% còn lại.",
+      "isBookingCancelled": false,
+      "statusNote": null
+    }
   ]
 }
 ```
@@ -73,7 +207,7 @@ None
 ### Example
 
 ```http
-GET /api/staff/tasks?date=2026-10-24 HTTP/1.1
+GET /api/staff/tasks?date=2026-10-25 HTTP/1.1
 Authorization: Bearer {{token:tuan}}
 ```
 
@@ -84,22 +218,41 @@ Content-Type: application/json
 {
   "tasks": [
     {
-      "id": "task_1024_shoot",
-      "bookingId": "GS-1024",
-      "bookingCode": "GS-1024",
+      "id": "task_1027_shoot",
+      "bookingId": "GS-1027",
+      "bookingCode": "GS-1027",
       "customerName": "Nguyễn Thúy Linh",
       "packageName": "Gói Tốt nghiệp Premium",
       "serviceType": "Tốt nghiệp cá nhân",
       "taskType": "photography",
       "taskTitle": "Chụp ảnh",
       "taskDescription": "Chụp ảnh tốt nghiệp cá nhân (2 giờ, chọn 30 ảnh chỉnh sửa)",
-      "date": "2026-10-24",
-      "startTime": "14:00",
-      "endTime": "16:00",
+      "date": "2026-10-25",
+      "startTime": "10:00",
+      "endTime": "12:00",
       "location": "Phòng B",
       "status": "Chưa bắt đầu",
       "isLocked": false,
       "lockReason": null,
+      "isBookingCancelled": false,
+      "statusNote": null
+    },
+    {
+      "id": "task_1027_edit",
+      "bookingId": "GS-1027",
+      "bookingCode": "GS-1027",
+      "customerName": "Nguyễn Thúy Linh",
+      "packageName": "Gói Tốt nghiệp Premium",
+      "serviceType": "Tốt nghiệp cá nhân",
+      "taskTitle": "Chỉnh ảnh",
+      "taskDescription": "Chỉnh sửa ảnh khách đã chọn.",
+      "date": "2026-10-25",
+      "startTime": null,
+      "endTime": null,
+      "location": null,
+      "status": "Chưa bắt đầu",
+      "isLocked": true,
+      "lockReason": "Khách cần lưu ảnh đã chọn và thanh toán 70% còn lại.",
       "isBookingCancelled": false,
       "statusNote": null
     }
@@ -119,7 +272,7 @@ Update the execution status of an assigned staff task (`"Chưa bắt đầu"`, `
 
 | Parameter | Type | Required | Constraints |
 | :--- | :--- | :--- | :--- |
-| `taskId` | `string` | Yes | Valid task ID, e.g. `task_1024_shoot` |
+| `taskId` | `string` | Yes | Valid task ID, e.g. `task_1027_shoot` |
 
 ### Query Parameters
 
@@ -136,12 +289,12 @@ None
 ```json
 {
   "task": {
-    "id": "task_1024_shoot",
-    "bookingId": "GS-1024",
+    "id": "task_1027_shoot",
+    "bookingId": "GS-1027",
     "taskTitle": "Chụp ảnh",
     "status": "Hoàn thành",
     "isLocked": false,
-    "updatedAt": "2026-10-24T09:05:00Z"
+    "updatedAt": "2026-10-25T09:05:00Z"
   }
 }
 ```
@@ -161,7 +314,7 @@ None
       "details": [
         {
           "field": "status",
-          "message": "Không thể thay đổi trạng thái công việc Trang điểm hoặc Chụp ảnh sau khi booking GS-1024 đã hoàn tất thanh toán 70%."
+          "message": "Không thể thay đổi trạng thái công việc Trang điểm hoặc Chụp ảnh sau khi booking GS-1027 đã hoàn tất thanh toán 70%."
         }
       ]
     }
@@ -171,7 +324,7 @@ None
 ### Example 1 (Staff Completes Photography Task)
 
 ```http
-PATCH /api/staff/tasks/task_1024_shoot HTTP/1.1
+PATCH /api/staff/tasks/task_1027_shoot HTTP/1.1
 Authorization: Bearer {{token:tuan}}
 Content-Type: application/json
 
@@ -186,12 +339,12 @@ Content-Type: application/json
 
 {
   "task": {
-    "id": "task_1024_shoot",
-    "bookingId": "GS-1024",
+    "id": "task_1027_shoot",
+    "bookingId": "GS-1027",
     "taskTitle": "Chụp ảnh",
     "status": "Hoàn thành",
     "isLocked": false,
-    "updatedAt": "2026-10-24T09:05:00Z"
+    "updatedAt": "2026-10-25T09:05:00Z"
   }
 }
 ```
@@ -231,7 +384,7 @@ Content-Type: application/json
 ### Example 3 (Editing Blocked Before Photo Selection and Final Payment)
 
 ```http
-PATCH /api/staff/tasks/task_1024_edit HTTP/1.1
+PATCH /api/staff/tasks/task_1027_edit HTTP/1.1
 Authorization: Bearer {{token:tuan}}
 Content-Type: application/json
 
@@ -259,7 +412,7 @@ Content-Type: application/json
 
 ## `POST /api/bookings/{bookingId}/previews`
 
-Upload preview images to a confirmed booking. The API returns generated IDs and same-origin preview URLs that resolve offline in the mock. The mock may substitute a local illustration for the uploaded bytes. `previewPhotos` in this response contains only the added items. A subsequent booking GET returns the entire gallery.
+Upload preview images to a confirmed booking. The API returns generated IDs and protected same-origin /api preview URLs. Accepted uploaded bytes are actually stored; substituting an illustration for the submitted file is not PA#4 upload evidence. Use Multer, check image signatures rather than trusting extension or client MIME, generate safe server filenames under UPLOAD_DIR outside server/src, and clean temporary/rejected files. A rejected batch stores no photos or gallery metadata. A real JPEG named ../../index.js is stored inside UPLOAD_DIR under a generated name, never at a client-derived path. `previewPhotos` in this response contains only the added items. A subsequent booking GET returns the entire gallery.
 
 - **Allowed Roles:** `Staff` (assigned to `bookingId` only)
 
@@ -267,7 +420,7 @@ Upload preview images to a confirmed booking. The API returns generated IDs and 
 
 | Parameter | Type | Required | Constraints |
 | :--- | :--- | :--- | :--- |
-| `bookingId` | `string` | Yes | Valid booking code, e.g. `GS-1024` |
+| `bookingId` | `string` | Yes | Valid booking code, e.g. `GS-1027` |
 
 ### Query Parameters
 
@@ -283,16 +436,16 @@ None
 
 ```json
 {
-  "bookingId": "GS-1024",
+  "bookingId": "GS-1027",
   "addedCount": 1,
   "totalPreviewCount": 1,
   "previewPhotos": [
     {
-      "id": "prv_1024_01",
+      "id": "{{photo:uploaded}}",
       "filename": "preview-sample.png",
-      "url": "/assets/previews/gs-1024/01.png",
+      "url": "/api/bookings/GS-1027/previews/{{photo:uploaded}}",
       "uploadedBy": "Tuấn",
-      "uploadedAt": "2026-10-24T10:00:00Z"
+      "uploadedAt": "2026-10-25T10:00:00Z"
     }
   ]
 }
@@ -312,6 +465,7 @@ None
     }
   }
   ```
+- **`413 Payload Too Large`** — Oversized upload may alternatively be rejected as 400; use the same `VALIDATION_ERROR` envelope. If parsing stops at the limit, `details` may name only `photos`.
 - **`401 Unauthorized`** — Missing or invalid Bearer token.
 - **`403 Forbidden`** — Caller is not assigned to `bookingId` or role is not `Staff`.
 - **`404 Not Found`** — Booking `bookingId` does not exist.
@@ -319,10 +473,10 @@ None
 
 ### Example
 
-Run from the repository root, using the token returned by signing in as Tuấn. The mock fixture is a small PNG illustration at `mock/data/preview-sample.png`.
+Run from the repository root, using the token returned by signing in as Tuấn. The input fixture is a small PNG illustration at `mock/data/preview-sample.png`.
 
 ```sh
-curl -i -X POST 'http://localhost:3001/api/bookings/GS-1024/previews' \
+curl -i -X POST 'http://localhost:3001/api/bookings/GS-1027/previews' \
   -H 'Authorization: Bearer {{token:tuan}}' \
   -F 'photos=@mock/data/preview-sample.png;type=image/png'
 ```
@@ -332,16 +486,16 @@ HTTP/1.1 201 Created
 Content-Type: application/json
 
 {
-  "bookingId": "GS-1024",
+  "bookingId": "GS-1027",
   "addedCount": 1,
   "totalPreviewCount": 1,
   "previewPhotos": [
     {
-      "id": "prv_1024_01",
+      "id": "{{photo:uploaded}}",
       "filename": "preview-sample.png",
-      "url": "/assets/previews/gs-1024/01.png",
+      "url": "/api/bookings/GS-1027/previews/{{photo:uploaded}}",
       "uploadedBy": "Tuấn",
-      "uploadedAt": "2026-10-24T10:00:00Z"
+      "uploadedAt": "2026-10-25T10:00:00Z"
     }
   ]
 }
@@ -349,7 +503,201 @@ Content-Type: application/json
 
 ---
 
+## `GET /api/bookings/{bookingId}/previews/{photoId}`
+
+Open private image bytes, including on direct requests/reloads. This endpoint is indexed in README. Allowed roles: Customer owning the booking, Admin, or Staff assigned to that booking. Superadmin has no individual-booking access. Both path values are required non-empty strings; photoId must identify a stored preview belonging to bookingId. There is no query or body. Invalid path values return 400; unknown booking/photo or a photo outside the path booking returns 404 after caller authorization for the existing booking. Missing/invalid/expired JWT returns 401. An existing booking belonging to another customer or without the Staff assignment returns 403. All errors use the shared JSON envelope.
+
+Successful response: 200 with the actual stored bytes and the detected `image/jpeg`, `image/png` or `image/webp` Content-Type, never HTML. Use `Cache-Control: private, no-store` to prevent shared/cached private image exposure. Do not expose UPLOAD_DIR or the old `/assets/previews/` path through unauthenticated static middleware. Preview URLs contain identifiers, never Bearer tokens. A client loading an image must make an authenticated request (for example fetch with Bearer then a blob URL); a plain img pointing at this route does not automatically send the stored Bearer token. This specifies required API access without changing frontend code in this task.
+
+### Example — Owner opens uploaded PNG
+
+Capture `{{photo:uploaded}}` and its URL from the upload in this file. The response body below denotes binary bytes, not a JSON string.
+
+```http
+GET /api/bookings/GS-1027/previews/{{photo:uploaded}} HTTP/1.1
+Authorization: Bearer {{token:linh}}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: image/png
+Cache-Control: private, no-store
+
+<stored PNG bytes from preview-sample.png>
+```
+
+### Example — Missing token and other customer cannot open the same image
+
+```http
+GET /api/bookings/GS-1027/previews/{{photo:uploaded}} HTTP/1.1
+
+```
+
+```http
+HTTP/1.1 401 Unauthorized
+Content-Type: application/json
+
+{
+  "error": {
+    "code": "UNAUTHORIZED",
+    "message": "Missing or invalid Bearer token.",
+    "details": []
+  }
+}
+```
+
+```http
+GET /api/bookings/GS-1027/previews/{{photo:uploaded}} HTTP/1.1
+Authorization: Bearer {{token:customer2}}
+
+```
+
+```http
+HTTP/1.1 403 Forbidden
+Content-Type: application/json
+
+{
+  "error": {
+    "code": "FORBIDDEN",
+    "message": "You do not own this booking.",
+    "details": []
+  }
+}
+```
+
+```http
+PATCH /api/staff/tasks/task_1027_shoot HTTP/1.1
+Authorization: Bearer {{token:staff3}}
+Content-Type: application/json
+
+{
+  "status": "Đang làm"
+}
+```
+
+```http
+HTTP/1.1 403 Forbidden
+Content-Type: application/json
+
+{
+  "error": {
+    "code": "FORBIDDEN",
+    "message": "You are not assigned to this task.",
+    "details": []
+  }
+}
+```
+
+### S5 rejection cases (same fresh-seed file, after the successful upload)
+
+Run from the repository root. Reuse the same request with (1) a file of 5,242,881 bytes and (2) HTML bytes named photo.jpg declared image/jpeg. The preparation commands below make this file independent of unprovided negative-input fixtures. The third case, a genuine JPEG with filename ../../index.js, must succeed under a generated safe storage name, with an image Content-Type when read through the protected route. The limits and real-file-signature check apply to every file in a batch; rejection adds no files/metadata and leaves the previous valid upload intact.
+
+Prepare the two negative input files locally before the following curl requests (shell input preparation only; neither file is committed or used as seed data):
+
+```sh
+head -c 5242881 /dev/zero > /tmp/gradstudio-oversize.png
+printf '%s' '<!doctype html><html><body>not an image</body></html>' > /tmp/gradstudio-photo.html
+```
+
+```sh
+curl -i -X POST 'http://localhost:3001/api/bookings/GS-1027/previews'   -H 'Authorization: Bearer {{token:tuan}}'   -F 'photos=@/tmp/gradstudio-oversize.png;type=image/png'
+```
+
+```http
+HTTP/1.1 413 Payload Too Large
+Content-Type: application/json
+
+{"error":{"code":"VALIDATION_ERROR","message":"Preview file exceeds 5 MiB.","details":[{"field":"photos","message":"Each preview must be at most 5,242,880 bytes."}]}}
+```
+
+A 400 with the same envelope is also permitted for this size refusal. For disguised HTML:
+
+```sh
+curl -i -X POST 'http://localhost:3001/api/bookings/GS-1027/previews'   -H 'Authorization: Bearer {{token:tuan}}'   -F 'photos=@/tmp/gradstudio-photo.html;filename=photo.jpg;type=image/jpeg'
+```
+
+```http
+HTTP/1.1 400 Bad Request
+Content-Type: application/json
+
+{"error":{"code":"VALIDATION_ERROR","message":"Invalid preview upload payload.","details":[{"field":"photos[0]","message":"File bytes must be JPEG, PNG or WebP."}]}}
+```
+
+As staff3, the same valid PNG upload request returns 403 before storing anything. Both the successful upload/read and the refusals are required evidence (S4/S5); a 404 from a nonexistent endpoint is insufficient.
+
+---
+
+### Example — Genuine JPEG with a traversal filename is safely stored (S5)
+
+Run after the rejection cases. This repository's local portfolio input is a JPEG; its supplied filename is not a storage path. Capture the new generated photo ID separately from the earlier PNG.
+
+```sh
+curl -i -X POST 'http://localhost:3001/api/bookings/GS-1027/previews' \
+  -H 'Authorization: Bearer {{token:tuan}}' \
+  -F 'photos=@client/public/assets/gallery/grad-solo-01.jpg;filename=../../index.js;type=image/jpeg'
+```
+
+```http
+HTTP/1.1 201 Created
+Content-Type: application/json
+
+{
+  "bookingId": "GS-1027",
+  "addedCount": 1,
+  "totalPreviewCount": 2,
+  "previewPhotos": [{
+    "id": "{{photo:jpeg}}",
+    "filename": "../../index.js",
+    "url": "/api/bookings/GS-1027/previews/{{photo:jpeg}}",
+    "uploadedBy": "Tuấn",
+    "uploadedAt": "{{uploadedAt}}"
+  }]
+}
+```
+
+The filename field is display metadata (some multipart parsers strip path components; `index.js` is also allowed as display metadata). It is never a disk path. The response uses the generated ID/URL regardless of metadata normalization. Opening this URL as Linh returns 200 with `Content-Type: image/jpeg`, the stored JPEG bytes and `Cache-Control: private, no-store`; unassigned staff3 is refused:
+
+```http
+GET /api/bookings/GS-1027/previews/{{photo:jpeg}} HTTP/1.1
+Authorization: Bearer {{token:staff3}}
+
+```
+
+```http
+HTTP/1.1 403 Forbidden
+Content-Type: application/json
+
+{
+  "error": {
+    "code": "FORBIDDEN",
+    "message": "You are not assigned to this booking.",
+    "details": []
+  }
+}
+```
+
+### Example — Unassigned staff cannot upload to the existing booking (S4)
+
+```sh
+curl -i -X POST 'http://localhost:3001/api/bookings/GS-1027/previews' \
+  -H 'Authorization: Bearer {{token:staff3}}' \
+  -F 'photos=@mock/data/preview-sample.png;type=image/png'
+```
+
+```http
+HTTP/1.1 403 Forbidden
+Content-Type: application/json
+
+{"error":{"code":"FORBIDDEN","message":"You are not assigned to this booking.","details":[]}}
+```
+
+The two earlier accepted previews remain; the refused upload adds nothing.
+
 ## Changes
+
+- 2026-12-12 — Fix GS-1027 retouching to the shoot date 2026-10-25 with null time/location, and include the locked editing task alongside photography in both date-filtered list responses. Specify that rescheduling moves the editing date with the shoot, preserving existing payment/selection locks.
+
+- 2026-12-12 — Use independently seeded GS-1027/tasks for executable staff/upload examples and GS-1025 for the paid lock, with all login prerequisites. Add authenticated preview-byte GET with owner/Admin/assignment checks, protected URLs and no public static previews. Require real Multer storage, signature checks, safe filenames and cleanup; add read/ownership/task/size/disguised-image examples for S4/S5 without changing the existing upload bounds or task locks.
 
 - 2026-11-30 — Define multipart preview upload and isolate the locked-task example.
 - 2026-11-30 — Gate photo editing on a saved selection and final payment.

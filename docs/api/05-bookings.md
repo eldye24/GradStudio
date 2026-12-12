@@ -2,6 +2,327 @@
 
 Covers **G6** (Admin creates a booking linked to an accepted chat proposal with status `"Chờ cọc 30%"`), **G7** (Customer views "Lịch chụp của tôi"), **G9** (Customer selects `1` to `editedPhotoLimit` photos for retouching, pays the remaining 70%, and clicks "Nhận ảnh" to complete), and **G10** (Admin views booking payment statuses, reschedules with conflict re-check, cancels, and attaches the final edited photo delivery link).
 
+## Independent execution from a fresh seed
+
+Run this file alone after `npm run seed` and server startup. Do not run another contract file first. Read README section 7 for fixture and placeholder conventions. The following login requests are part of this file; capture each actual signed JWT in its named placeholder. Response tokens shown in braces represent captured values, not literal tokens accepted by the server.
+
+```http
+POST /api/auth/login HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "linh@gradstudio.test",
+  "password": "password123"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "token": "{{token:linh}}",
+  "tokenType": "Bearer",
+  "user": {
+    "id": "usr_linh",
+    "fullName": "Nguyễn Thúy Linh",
+    "email": "linh@gradstudio.test",
+    "role": "Customer",
+    "homeRoute": "/booking"
+  }
+}
+```
+
+```http
+POST /api/auth/login HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "thao@gradstudio.test",
+  "password": "password123"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "token": "{{token:thao}}",
+  "tokenType": "Bearer",
+  "user": {
+    "id": "usr_thao",
+    "fullName": "Thảo",
+    "email": "thao@gradstudio.test",
+    "role": "Admin",
+    "homeRoute": "/studio"
+  }
+}
+```
+
+```http
+POST /api/auth/login HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "customer2@gradstudio.test",
+  "password": "password123"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "token": "{{token:customer2}}",
+  "tokenType": "Bearer",
+  "user": {
+    "id": "usr_customer2",
+    "fullName": "Customer 2",
+    "email": "customer2@gradstudio.test",
+    "role": "Customer",
+    "homeRoute": "/booking"
+  }
+}
+```
+
+```http
+POST /api/auth/login HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "staff3@gradstudio.test",
+  "password": "password123"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "token": "{{token:staff3}}",
+  "tokenType": "Bearer",
+  "user": {
+    "id": "usr_staff3",
+    "fullName": "Staff 3",
+    "email": "staff3@gradstudio.test",
+    "role": "Staff",
+    "homeRoute": "/staff"
+  }
+}
+```
+
+Create the consultation and active proposal in this file before the booking Example. The setup pairs below use the same story IDs; they are requests to run, not a dependency on file 03.
+
+```http
+POST /api/conversations HTTP/1.1
+Authorization: Bearer {{token:linh}}
+Content-Type: application/json
+
+{
+  "packageId": "pkg_grad_premium",
+  "serviceType": "Tốt nghiệp cá nhân",
+  "preferredDate": "2026-10-24",
+  "preferredStartTime": "09:00",
+  "extras": ["makeup"],
+  "initialMessage": "Chào studio, mình muốn đặt Gói Tốt nghiệp Premium ngày 24/10/2026 lúc 09:00 có kèm make-up ạ."
+}
+```
+
+```http
+HTTP/1.1 201 Created
+Content-Type: application/json
+
+{
+  "routedToExisting": false,
+  "conversation": {
+    "id": "conv_1024",
+    "customerId": "usr_linh",
+    "customerName": "Nguyễn Thúy Linh",
+    "customerEmail": "linh@gradstudio.test",
+    "status": "Chưa trả lời",
+    "inquiry": {
+      "packageId": "pkg_grad_premium",
+      "packageName": "Gói Tốt nghiệp Premium",
+      "serviceType": "Tốt nghiệp cá nhân",
+      "preferredDate": "2026-10-24",
+      "preferredStartTime": "09:00",
+      "extras": [
+        "makeup"
+      ],
+      "soLuongNguoi": null
+    },
+    "bookingId": null,
+    "createdAt": "2026-10-18T02:00:00Z",
+    "updatedAt": "2026-10-18T02:00:00Z"
+  },
+  "message": {
+    "id": "msg_01",
+    "conversationId": "conv_1024",
+    "senderId": "usr_linh",
+    "senderName": "Nguyễn Thúy Linh",
+    "senderRole": "Customer",
+    "type": "booking_inquiry",
+    "content": "Chào studio, mình muốn đặt Gói Tốt nghiệp Premium ngày 24/10/2026 lúc 09:00 có kèm make-up ạ.",
+    "createdAt": "2026-10-18T02:00:00Z",
+    "inquiry": {
+      "packageId": "pkg_grad_premium",
+      "packageName": "Gói Tốt nghiệp Premium",
+      "serviceType": "Tốt nghiệp cá nhân",
+      "preferredDate": "2026-10-24",
+      "preferredStartTime": "09:00",
+      "extras": [
+        "makeup"
+      ],
+      "soLuongNguoi": null
+    }
+  }
+}
+```
+
+```http
+POST /api/conversations/conv_1024/proposals HTTP/1.1
+Authorization: Bearer {{token:thao}}
+Content-Type: application/json
+
+{
+  "shootDate": "2026-10-24",
+  "makeupSlot": {
+    "startTime": "13:00",
+    "endTime": "14:00",
+    "staffId": "usr_mai"
+  },
+  "shootSlot": {
+    "startTime": "14:00",
+    "endTime": "16:00",
+    "staffId": "usr_tuan",
+    "roomId": "room_b"
+  },
+  "note": "Make-up 13:00–14:00 với Mai, chụp 14:00–16:00 với Tuấn tại Phòng B.",
+  "changeReason": "Mai bận 08:00–12:00"
+}
+```
+
+```http
+HTTP/1.1 201 Created
+Content-Type: application/json
+
+{
+  "proposal": {
+    "id": "prop_1024_1",
+    "conversationId": "conv_1024",
+    "status": "pending",
+    "shootDate": "2026-10-24",
+    "makeupSlot": {
+      "startTime": "13:00",
+      "endTime": "14:00",
+      "staffId": "usr_mai",
+      "staffName": "Mai"
+    },
+    "shootSlot": {
+      "startTime": "14:00",
+      "endTime": "16:00",
+      "staffId": "usr_tuan",
+      "staffName": "Tuấn",
+      "roomId": "room_b",
+      "roomName": "Phòng B"
+    },
+    "changeReason": "Mai bận 08:00–12:00",
+    "note": "Make-up 13:00–14:00 với Mai, chụp 14:00–16:00 với Tuấn tại Phòng B.",
+    "proposedBy": "Thảo",
+    "createdAt": "2026-10-18T02:10:00Z",
+    "respondedAt": null
+  },
+  "supersededProposalIds": [],
+  "conversationStatus": "Đang tư vấn",
+  "message": {
+    "id": "msg_03",
+    "conversationId": "conv_1024",
+    "senderId": "usr_thao",
+    "senderName": "Thảo",
+    "senderRole": "Admin",
+    "type": "schedule_proposal",
+    "proposalId": "prop_1024_1",
+    "content": "Đề xuất lịch: Thứ Bảy 24/10/2026 — Make-up 13:00–14:00 (Mai), Chụp 14:00–16:00 (Tuấn, Phòng B).",
+    "createdAt": "2026-10-18T02:10:00Z"
+  }
+}
+```
+
+Before customer agreement, the otherwise valid booking request is refused (R2):
+
+```http
+POST /api/bookings HTTP/1.1
+Authorization: Bearer {{token:thao}}
+Content-Type: application/json
+
+{
+  "conversationId": "conv_1024",
+  "proposalId": "prop_1024_1",
+  "packageId": "pkg_grad_premium",
+  "extras": {
+    "makeup": true,
+    "costume": false
+  },
+  "staffAssignments": {
+    "makeupStaffId": "usr_mai",
+    "photographerStaffId": "usr_tuan",
+    "retoucherStaffId": "usr_tuan"
+  },
+  "notes": "Khách chốt lịch chiều Thứ Bảy 24/10/2026."
+}
+```
+
+```http
+HTTP/1.1 409 Conflict
+Content-Type: application/json
+
+{
+  "error": {
+    "code": "PROPOSAL_NOT_ACCEPTED",
+    "message": "Cannot create booking until the customer accepts the schedule proposal in chat.",
+    "details": [
+      {
+        "field": "proposalId",
+        "message": "Cannot create booking until the customer accepts the schedule proposal in chat."
+      }
+    ]
+  }
+}
+```
+
+Now accept; the main POST booking Example below can create GS-1024:
+
+```http
+POST /api/conversations/conv_1024/proposals/prop_1024_1/respond HTTP/1.1
+Authorization: Bearer {{token:linh}}
+Content-Type: application/json
+
+{
+  "decision": "accepted",
+  "comment": "Mình đồng ý khung giờ chiều 24/10 nhé!"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "proposal": {
+    "id": "prop_1024_1",
+    "conversationId": "conv_1024",
+    "status": "accepted",
+    "respondedAt": "2026-10-18T02:15:00Z"
+  },
+  "conversationStatus": "Đã chốt lịch",
+  "canCreateBooking": true
+}
+```
+
+
 ## Booking Business Rules
 
 - **Canonical Booking Statuses:** `"Chờ cọc 30%"`, `"Đã đặt lịch"`, `"Hoàn thành"`, `"Đã hủy"`.
@@ -11,11 +332,11 @@ Covers **G6** (Admin creates a booking linked to an accepted chat proposal with 
   - **Class Yearbook (`"Kỷ yếu lớp"`):** Requires integer field `soLuongNguoi` (`1–1000`). Total price equals the package's per-person `price` times `soLuongNguoi`. Admin may update the count via `PATCH /api/bookings/{bookingId}` while waiting for an unpaid deposit. The server recalculates the total, deposit and balance. Round the deposit to the nearest VND and compute the balance by subtracting the deposit from the total.
   - **Extras (`makeup`, `costume`):** Extras add `0 VND` to the total. `booking.extras.makeup` reports whether make-up is scheduled, whether included in the package or requested as an extra. `booking.extras.costume` records the preparation note.
 - **Original request:** Create/detail include `originalRequest` (object with `date`, `startTime`, and nullable `changeReason`, or null for text-only consultations). Copy the active accepted proposal's nullable `changeReason`. Keep the original request unchanged when rescheduling.
-- **Slot and task lifecycle:** Creating a booking records plans without reserving resources or creating staff tasks. A successful deposit rechecks availability before claiming the slot, creating assignments and milestones, and scheduling reminders. A later reschedule of a confirmed booking updates the resource reservation, tasks and reminders together. Rescheduling a held deposit into a free slot confirms the booking and creates those records.
+- **Slot and task lifecycle:** Creating a booking records plans without reserving resources or creating staff tasks. A VNPay-browser-signature-verified successful deposit rechecks availability before claiming the slot, creating assignments and milestones, and scheduling reminders. Confirmation uses a transaction and suitable locking/constraints so concurrent confirmations cannot reserve the same person or room; a losing booking keeps its recorded deposit but remains waiting with the documented conflict reason. Payment replay creates no duplicate assignments or reminders (R4/R8). A later reschedule of a confirmed booking updates the resource reservation, task dates/slots and reminders together. This includes moving the editing task date to the new shoot date while retaining its null time/location. Reminder rescheduling preserves history, disables every old occurrence and creates a new current occurrence, per 07. Rescheduling a held deposit into a free slot confirms the booking and creates those records.
 - **Reschedule & Cancel Guards (`PATCH /api/bookings/{bookingId}` & `POST /api/bookings/{bookingId}/cancel`):**
   - Allowed only when `status` is `"Chờ cọc 30%"` or `"Đã đặt lịch"` (for reschedule, the `"Chụp ảnh"` task must also **not** be `"Đang làm"` or `"Hoàn thành"`). Violation returns `409 Conflict` (`INVALID_STATE_TRANSITION`).
   - Blocked with `409 Conflict` (`PENDING_PAYMENT_BLOCK`) if an active unexpired payment session (`status === "Chờ thanh toán"`) exists on the booking; `error.message` includes the session's `expiresAt` timestamp.
-  - **No In-App Refunds on Cancel:** Cancelling a booking does not manage refunds or refund statuses; existing payment records are preserved for offline reconciliation. Cancelling sets `status: "Đã hủy"`, releases reserved staff and room slots, cancels unsent reminders, flags staff tasks as `"Booking đã hủy"`, and leaves the linked conversation at `"Đã chốt lịch"`.
+  - **No In-App Refunds on Cancel:** Cancelling a booking does not manage refunds or refund statuses; existing payment records are preserved for offline reconciliation. Cancelling sets `status: "Đã hủy"`, releases reserved staff and room slots, invalidates current reminder occurrences while retaining delivery history (07), flags staff tasks as `"Booking đã hủy"`, and leaves the linked conversation at `"Đã chốt lịch"`.
 - **70% Payment Gate & Delivery Lock:**
   - `GET /api/bookings/{bookingId}` exposes `paymentSummary.remainingPaymentLocked` (`boolean`) and `paymentSummary.remainingPaymentLockReason` (`string | null`). Remaining 70% payment is unlocked (`false`) **only** when `"Chụp ảnh"` task is `"Hoàn thành"` **AND** `selectedPhotoIds.length >= 1`.
   - Attaching `finalFileUrl` (`PATCH /api/bookings/{bookingId}/final-delivery`) requires `remainingPaid === true` **AND** `"Chỉnh ảnh"` task `"Hoàn thành"`, else `409 Conflict` (`DELIVERY_LOCKED`).
@@ -126,7 +447,9 @@ Create a booking linked to a conversation after the customer has accepted a sche
   }
   ```
 
-### Example
+### Example (R3: server-controlled overrides are ignored)
+
+The extra money/status/customer fields below are ignored under README section 8. The response still belongs to Linh, has server prices and starts waiting for deposit.
 
 ```http
 POST /api/bookings HTTP/1.1
@@ -146,7 +469,12 @@ Content-Type: application/json
     "photographerStaffId": "usr_tuan",
     "retoucherStaffId": "usr_tuan"
   },
-  "notes": "Khách chốt lịch chiều Thứ Bảy 24/10/2026."
+  "notes": "Khách chốt lịch chiều Thứ Bảy 24/10/2026.",
+  "totalAmount": 1,
+  "depositAmount": 1,
+  "remainingAmount": 0,
+  "status": "Hoàn thành",
+  "customerId": "usr_customer2"
 }
 ```
 
@@ -431,7 +759,7 @@ None
     },
     "originalRequest": { "date": "2026-10-24", "startTime": "09:00", "changeReason": "Mai bận 08:00–12:00" },
     "previewPhotos": [
-      { "id": "prv_01", "url": "/assets/previews/gs-1024/01.jpg", "filename": "IMG_1001.JPG" },
+      { "id": "prv_01", "url": "/api/bookings/GS-1024/previews/prv_01", "filename": "IMG_1001.JPG" },
       ...
     ],
     "selectedPhotoIds": ["prv_01", ...],
@@ -528,7 +856,7 @@ Reschedule a booking's date, time slots, assigned staff, or room (G10), or updat
 
 - **Preconditions:**
   - `booking.status` must be `"Chờ cọc 30%"` or `"Đã đặt lịch"`, **AND** the `"Chụp ảnh"` task must **not** be `"Đang làm"` or `"Hoàn thành"` (else `409 INVALID_STATE_TRANSITION`).
-  - No active unexpired payment session (`status === "Chờ thanh toán"`) may exist on `bookingId` (else `409 PENDING_PAYMENT_BLOCK` with `expiresAt` in message).
+  - No active unexpired payment session (`status === "Chờ thanh toán"`, expiry checked against real time, never APP_NOW) may exist on `bookingId` (else `409 PENDING_PAYMENT_BLOCK` with `expiresAt` in message).
   - Updating `soLuongNguoi` is allowed only when `status === "Chờ cọc 30%"` and `depositPaid === false` (else `409 INVALID_STATE_TRANSITION`).
   - If `bookingId` was held in `"Chờ cọc 30%"` with `depositHeldReason: "schedule-taken-by-other-booking"` (because deposit succeeded after another booking took the original slot), rescheduling to an available slot transitions `booking.status` to `"Đã đặt lịch"` and clears `depositHeldReason`.
 - **Allowed Roles:** `Admin`
@@ -604,16 +932,59 @@ None
   {
     "error": {
       "code": "PENDING_PAYMENT_BLOCK",
-      "message": "Không thể đổi lịch hoặc hủy booking GS-1024 vì khách đang có giao dịch thanh toán còn hiệu lực đến 2026-10-18T02:40:00Z.",
+      "message": "Không thể đổi lịch hoặc hủy booking GS-1024 vì khách đang có giao dịch thanh toán còn hiệu lực đến {{realExpiresAt}}.",
       "details": [
         {
           "field": "bookingId",
-          "message": "Giao dịch thanh toán pay_sess_1024_dep hết hạn lúc 2026-10-18T02:40:00Z."
+          "message": "Giao dịch thanh toán pay_sess_1024_dep hết hạn lúc {{realExpiresAt}}."
         }
       ]
     }
   }
   ```
+
+### Example 0 (Reschedule Clash Refused — R7)
+
+GS-1027 is still confirmed at its original seeded time. Refusing this change leaves that reservation and its tasks/reminder unchanged.
+
+```http
+PATCH /api/bookings/GS-1027 HTTP/1.1
+Authorization: Bearer {{token:thao}}
+Content-Type: application/json
+
+{
+  "shootDate": "2026-10-24",
+  "makeupSlot": {
+    "startTime": "09:00",
+    "endTime": "10:00",
+    "staffId": "usr_mai"
+  },
+  "shootSlot": {
+    "startTime": "10:00",
+    "endTime": "12:00",
+    "staffId": "usr_tuan",
+    "roomId": "room_b"
+  }
+}
+```
+
+```http
+HTTP/1.1 409 Conflict
+Content-Type: application/json
+
+{
+  "error": {
+    "code": "SCHEDULE_CONFLICT",
+    "message": "Mai bận 08:00–12:00",
+    "details": [
+      {
+        "field": "makeupSlot",
+        "message": "Mai bận 08:00–12:00"
+      }
+    ]
+  }
+}
+```
 
 ### Example 1 (Successful Reschedule)
 
@@ -687,7 +1058,7 @@ Content-Type: application/json
 
 ## `POST /api/bookings/{bookingId}/cancel`
 
-Cancel an active booking (`"Chờ cọc 30%"` or `"Đã đặt lịch"`), releasing its reserved staff and room slots, cancelling unsent reminders, flagging assigned tasks with `"Booking đã hủy"`, and setting `booking.status` to `"Đã hủy"`.
+Cancel an active booking (`"Chờ cọc 30%"` or `"Đã đặt lịch"`), releasing its reserved staff and room slots, invalidating current reminder occurrences while retaining delivery history (07), flagging assigned tasks with `"Booking đã hủy"`, and setting `booking.status` to `"Đã hủy"`.
 
 - **Notes:**
   - The system does **not** manage refunds or refund statuses; existing payment records remain intact for offline studio refund handling.
@@ -912,7 +1283,7 @@ Content-Type: application/json
 
 ## `PATCH /api/bookings/{bookingId}/final-delivery`
 
-Admin attaches the final edited photo album URL to the booking (G10).
+Admin attaches the final edited photo album URL to the booking (G10). The local ZIP path in the example is the retained target fixture; the ZIP is not currently present in the repository. Providing a usable offline sample delivery asset is outstanding (README section 9), not part of this contract-only edit.
 
 - **Preconditions:** Allowed **only** on a `"Đã đặt lịch"` booking when `paymentSummary.remainingPaid === true` **AND** the `"Chỉnh ảnh"` staff task has status `"Hoàn thành"`; otherwise returns `409 Conflict` (`DELIVERY_LOCKED`).
 - **Allowed Roles:** `Admin`
@@ -1078,6 +1449,147 @@ Content-Type: application/json
 
 ---
 
+## Additional PA#4 refusals and unresolved PATCH scope
+
+Run after the main examples. GS-1024 exists and is still unpaid; photo-selection and final-payment success for this new booking are not simulated. GS-1023/1025/1027 were independently seeded fixtures.
+
+```http
+GET /api/bookings/GS-1024 HTTP/1.1
+Authorization: Bearer {{token:customer2}}
+
+```
+
+```http
+HTTP/1.1 403 Forbidden
+Content-Type: application/json
+
+{
+  "error": {
+    "code": "FORBIDDEN",
+    "message": "You do not own this booking.",
+    "details": []
+  }
+}
+```
+
+```http
+GET /api/bookings/GS-1024 HTTP/1.1
+Authorization: Bearer {{token:staff3}}
+
+```
+
+```http
+HTTP/1.1 403 Forbidden
+Content-Type: application/json
+
+{
+  "error": {
+    "code": "FORBIDDEN",
+    "message": "You are not assigned to this booking.",
+    "details": []
+  }
+}
+```
+
+```http
+PUT /api/bookings/GS-1024/selected-photos HTTP/1.1
+Authorization: Bearer {{token:customer2}}
+Content-Type: application/json
+
+{
+  "selectedPhotoIds": [
+    "prv_01"
+  ]
+}
+```
+
+```http
+HTTP/1.1 403 Forbidden
+Content-Type: application/json
+
+{
+  "error": {
+    "code": "FORBIDDEN",
+    "message": "You do not own this booking.",
+    "details": []
+  }
+}
+```
+
+```http
+POST /api/bookings/GS-1024/confirm-delivery HTTP/1.1
+Authorization: Bearer {{token:linh}}
+
+```
+
+```http
+HTTP/1.1 409 Conflict
+Content-Type: application/json
+
+{
+  "error": {
+    "code": "INVALID_STATE_TRANSITION",
+    "message": "Booking is not ready for delivery confirmation.",
+    "details": []
+  }
+}
+```
+
+```http
+PATCH /api/bookings/GS-1024/final-delivery HTTP/1.1
+Authorization: Bearer {{token:thao}}
+Content-Type: application/json
+
+{
+  "finalFileUrl": "/assets/deliveries/gs-1025-final.zip"
+}
+```
+
+```http
+HTTP/1.1 409 Conflict
+Content-Type: application/json
+
+{
+  "error": {
+    "code": "DELIVERY_LOCKED",
+    "message": "Cannot attach final delivery link until 70% balance is paid and retouching task is completed.",
+    "details": [
+      {
+        "field": "finalFileUrl",
+        "message": "Cannot attach final delivery link until 70% balance is paid and retouching task is completed."
+      }
+    ]
+  }
+}
+```
+
+### Unassigned staff cannot upload to the newly created GS-1024 (S4)
+
+GS-1024 exists after this file's creation Example, but staff3 is not assigned. Authorization returns 403 without storing a file, rather than using the booking's pending state as an authorization substitute.
+
+```sh
+curl -i -X POST 'http://localhost:3001/api/bookings/GS-1024/previews' \
+  -H 'Authorization: Bearer {{token:staff3}}' \
+  -F 'photos=@mock/data/preview-sample.png;type=image/png'
+```
+
+```http
+HTTP/1.1 403 Forbidden
+Content-Type: application/json
+
+{"error":{"code":"FORBIDDEN","message":"You are not assigned to this booking.","details":[]}}
+```
+
+**Team decision (2026-12-12) — retain current PATCH:** `shootDate` and `shootSlot` remain required, including when changing `soLuongNguoi`. Count-only PATCH is not supported. Existing optional fields remain optional; a count-only request returns 400 with one details entry for each missing required schedule field.
+
+Booking status is not an editable field. Server-controlled status supplied alongside a valid payload is ignored; a status-only PATCH is not a transition API and returns 400 for missing required schedule fields. Customers cannot create, reschedule, cancel or attach delivery links; return 403 for those Admin-only operations without changing state. Photo selection still requires 1–editedPhotoLimit distinct previews from this booking, not exactly 30.
+
+---
+
 ## Changes
+
+- 2026-12-12 — Confirm no count-only PATCH and retain all current required/optional fields. Align payment-lock expiry and illustrative payment expiry placeholders with real time and reschedule/cancel with preserved, disabled reminder history; move editing task dates with the shoot date. These are team decisions, not reasons to relax R3/R6/R7 guards.
+
+- 2026-12-11 — Add in-file logins, inquiry/proposal setup, pre-agreement 409 and acceptance before creating GS-1024, so this file runs from a fresh seed. Add ignored money/owner/status overrides, ownership (including staff3 upload to GS-1024), reschedule-clash and delivery-order refusals, protected preview URL and atomic confirmation requirements for R2–R6/R8/S4. Keep the existing full-schedule PATCH schema; count-only PATCH remains a team decision.
 
 - 2026-12-02 — Bổ sung `proposalId` vào ví dụ GET GS-1024 và ba trường trạng thái thanh toán vào ví dụ PATCH GS-1027 vì `contract-check.mjs` phát hiện các trường này có trong phản hồi mock nhưng thiếu trong ví dụ.

@@ -4,6 +4,13 @@ Covers **G1**: unauthenticated browsing of service categories, packages, pricing
 
 ---
 
+## Independent execution from a fresh seed
+
+Run this file alone after `npm run seed` and server startup. Do not run another contract file first. Read README section 7 for fixture and placeholder conventions. The following login requests are part of this file; capture each actual signed JWT in its named placeholder. Response tokens shown in braces represent captured values, not literal tokens accepted by the server.
+
+No authentication or prerequisite mutation is needed. Read only the fresh-seed catalogue. These public portfolio URLs must not be reused for private booking previews.
+
+
 ## `GET /api/catalog/services`
 
 List all photography service categories and their associated packages. The unfiltered seed includes Kỷ yếu lớp (350000 per person), Tốt nghiệp cá nhân (1800000 per booking), and Chân dung / CV (690000 per booking). A package uses the same price unit as its category. `makeupIncluded` is a boolean and is true for Gói Tốt nghiệp Premium.
@@ -15,7 +22,7 @@ List all photography service categories and their associated packages. The unfil
 
 | Parameter | Type | Required | Constraints |
 | :--- | :--- | :--- | :--- |
-| `serviceType` | `string` | No | Filter by exact service type name, e.g. `"Tốt nghiệp cá nhân"`, `"Kỷ yếu lớp"`, `"Chân dung / CV"` |
+| `serviceType` | `string` | No | Filter by exact service type name, max 80 characters, e.g. `"Tốt nghiệp cá nhân"`, `"Kỷ yếu lớp"`, `"Chân dung / CV"` |
 
 ### Request Body
 
@@ -218,7 +225,7 @@ Content-Type: application/json
 
 ## `GET /api/catalog/gallery`
 
-Retrieve sample portfolio images displayed on the homepage and service catalog. The mock uses local illustrations or licensed assets, served by the client, and each item includes descriptive `alt` text.
+Retrieve sample portfolio images displayed on the homepage and service catalog. The public catalogue uses local illustrations or licensed assets, served by the client, and each item includes descriptive `alt` text.
 
 - **Allowed Roles:** Public (unauthenticated)
 - **Path Parameters:** None
@@ -375,4 +382,35 @@ Content-Type: application/json
 
 ---
 
+## Additional validation example
+
+```http
+GET /api/catalog/gallery?limit=1.5 HTTP/1.1
+
+```
+
+```http
+HTTP/1.1 400 Bad Request
+Content-Type: application/json
+
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "limit must be an integer between 1 and 50.",
+    "details": [
+      {
+        "field": "limit",
+        "message": "limit must be an integer between 1 and 50."
+      }
+    ]
+  }
+}
+```
+
+Malformed package IDs receive 400; a well-formed unknown package ID keeps the documented 404. Repeated scalar query keys and object/array values are rejected per README section 8.
+
+---
+
 ## Changes
+
+- 2026-12-12 — State independent public fresh-seed execution, make the 80-character service filter bound explicit and add a fractional-limit refusal. Preserve catalogue prices and public assets while distinguishing private previews, for PA#4 validation and S4.

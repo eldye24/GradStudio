@@ -2,6 +2,121 @@
 
 Covers **G3**, **G4**, **G5** (Admin sending a schedule proposal in chat), and **G6** (Customer accepting or rejecting a proposed schedule slot before a booking can be created).
 
+## Independent execution from a fresh seed
+
+Run this file alone after `npm run seed` and server startup. Do not run another contract file first. Read README section 7 for fixture and placeholder conventions. The following login requests are part of this file; capture each actual signed JWT in its named placeholder. Response tokens shown in braces represent captured values, not literal tokens accepted by the server.
+
+```http
+POST /api/auth/login HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "linh@gradstudio.test",
+  "password": "password123"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "token": "{{token:linh}}",
+  "tokenType": "Bearer",
+  "user": {
+    "id": "usr_linh",
+    "fullName": "Nguyễn Thúy Linh",
+    "email": "linh@gradstudio.test",
+    "role": "Customer",
+    "homeRoute": "/booking"
+  }
+}
+```
+
+```http
+POST /api/auth/login HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "thao@gradstudio.test",
+  "password": "password123"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "token": "{{token:thao}}",
+  "tokenType": "Bearer",
+  "user": {
+    "id": "usr_thao",
+    "fullName": "Thảo",
+    "email": "thao@gradstudio.test",
+    "role": "Admin",
+    "homeRoute": "/studio"
+  }
+}
+```
+
+```http
+POST /api/auth/login HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "han@gradstudio.test",
+  "password": "password123"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "token": "{{token:han}}",
+  "tokenType": "Bearer",
+  "user": {
+    "id": "usr_han",
+    "fullName": "Hân",
+    "email": "han@gradstudio.test",
+    "role": "Customer",
+    "homeRoute": "/booking"
+  }
+}
+```
+
+```http
+POST /api/auth/login HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "customer2@gradstudio.test",
+  "password": "password123"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "token": "{{token:customer2}}",
+  "tokenType": "Bearer",
+  "user": {
+    "id": "usr_customer2",
+    "fullName": "Customer 2",
+    "email": "customer2@gradstudio.test",
+    "role": "Customer",
+    "homeRoute": "/booking"
+  }
+}
+```
+
+The main Example requests below create their own `conv_1024` and `prop_1024_1` and accept the proposal. The text-only example first uses seeded `conv_1023`. Hân uses seeded `conv_1022`/`prop_1022_1`; no other file is required.
+
+
 ## Business Rules Summary
 
 - **100% Automatic Conversation Status Transitions (No Manual Admin Edit):**
@@ -951,4 +1066,31 @@ Content-Type: application/json
 
 ---
 
+## Ownership refusal after the main examples (S4)
+
+```http
+GET /api/conversations/conv_1024 HTTP/1.1
+Authorization: Bearer {{token:customer2}}
+
+```
+
+```http
+HTTP/1.1 403 Forbidden
+Content-Type: application/json
+
+{
+  "error": {
+    "code": "FORBIDDEN",
+    "message": "You do not own this conversation.",
+    "details": []
+  }
+}
+```
+
+`GET /api/conversations` as customer2 lists only their own seeded conversation(s), never Linh's. The successful Admin GET above is the positive control. The refusal changes no messages, proposals or booking links.
+
+---
+
 ## Changes
+
+- 2026-12-12 — Include all login prerequisites and an explicit customer2 cross-owner refusal, keeping the existing self-contained conversation/proposal sequence and Hân fixture. This makes file 03 independent from a fresh seed and documents S4 without changing valid chat/routing behavior.

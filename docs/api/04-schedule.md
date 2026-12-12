@@ -2,9 +2,43 @@
 
 Covers **G5** (checking staff and room overlaps for a candidate time window, returning human-readable conflict reasons such as `"Mai bận 08:00–12:00"`, and suggesting open time slots) and resource validation reused by **G10** when rescheduling a booking.
 
+## Independent execution from a fresh seed
+
+Run this file alone after `npm run seed` and server startup. Do not run another contract file first. Read README section 7 for fixture and placeholder conventions. The following login requests are part of this file; capture each actual signed JWT in its named placeholder. Response tokens shown in braces represent captured values, not literal tokens accepted by the server.
+
+```http
+POST /api/auth/login HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "thao@gradstudio.test",
+  "password": "password123"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "token": "{{token:thao}}",
+  "tokenType": "Bearer",
+  "user": {
+    "id": "usr_thao",
+    "fullName": "Thảo",
+    "email": "thao@gradstudio.test",
+    "role": "Admin",
+    "homeRoute": "/studio"
+  }
+}
+```
+
+No booking is created in this file. Seed Mai busy 08:00–12:00 on 24/10/2026 and keep the accepted afternoon schedule free. The existing first example means shoot at 09:00, with preceding make-up 08:00–09:00. The additional pair below directly checks Mai at 09:00.
+
+
 ## Schedule Validation Rules
 
-- **Checked Resources:** Conflict checks evaluate make-up artists, photographers and studio rooms. Only confirmed reservations and pre-existing busy periods block a resource.
+- **Checked Resources:** Conflict checks evaluate make-up artists, photographers and studio rooms. Only confirmed reservations and pre-existing busy periods block a resource. `Đã đặt lịch` bookings block their required intervals; `Chờ cọc 30%` bookings and proposals do not hold resources. Deposit confirmation and rescheduling must use the same checks (R1/R4/R7).
   - If a booking/proposal does not include makeup (`makeupSlot` is `null` or omitted), make-up artist assignment and conflict checks are skipped.
   - Costume rental is a preparation note on the inquiry or booking. It has no stock or scheduling check.
 - **Half-Open Time Intervals `[startTime, endTime)`:**
@@ -14,7 +48,7 @@ Covers **G5** (checking staff and room overlaps for a candidate time window, ret
   - Requested slots must fall within the studio's configured operating hours for the target day of week (`weekdayHours` for Mon–Fri; `weekendHours` for Sat–Sun, configured in `GET/PUT /api/admin/settings`).
   - Any slot extending before `openTime` or after `closeTime` returns `400 Bad Request` (`OUTSIDE_BUSINESS_HOURS`) with a clear message stating the valid window.
 - **Past Dates & Same-Day Rush Bookings:**
-  - In the PA#3 mock, past and same-day dates are allowed so the fixed PA#3 story can run at grading time. Normal date, time, and opening-hour validation still applies.
+  - Past and same-day dates remain allowed under the existing contract; normal calendar, time and opening-hour validation still applies. Any future policy restricting them needs team agreement and must use APP_NOW rather than the grading host date.
 
 ---
 
@@ -347,7 +381,118 @@ Content-Type: application/json
 
 ---
 
+## Additional R1 examples
+
+Suggestions below show the required free alternative; the API may include up to three valid alternatives as specified above.
+
+```http
+POST /api/schedule/check HTTP/1.1
+Authorization: Bearer {{token:thao}}
+Content-Type: application/json
+
+{
+  "date": "2026-10-24",
+  "makeupSlot": {
+    "startTime": "09:00",
+    "endTime": "10:00",
+    "staffId": "usr_mai"
+  },
+  "shootSlot": {
+    "startTime": "10:00",
+    "endTime": "12:00",
+    "staffId": "usr_tuan",
+    "roomId": "room_b"
+  }
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "date": "2026-10-24",
+  "dayType": "weekend",
+  "studioHours": {
+    "openTime": "08:00",
+    "closeTime": "20:00"
+  },
+  "hasConflict": true,
+  "conflicts": [
+    {
+      "resourceType": "staff",
+      "resourceId": "usr_mai",
+      "resourceName": "Mai",
+      "conflictStart": "08:00",
+      "conflictEnd": "12:00",
+      "reason": "Mai bận 08:00–12:00"
+    }
+  ],
+  "suggestedSlots": [
+    {
+      "date": "2026-10-24",
+      "makeupSlot": {
+        "startTime": "13:00",
+        "endTime": "14:00",
+        "staffId": "usr_mai",
+        "staffName": "Mai"
+      },
+      "shootSlot": {
+        "startTime": "14:00",
+        "endTime": "16:00",
+        "staffId": "usr_tuan",
+        "staffName": "Tuấn",
+        "roomId": "room_b",
+        "roomName": "Phòng B"
+      }
+    }
+  ]
+}
+```
+
+```http
+POST /api/schedule/check HTTP/1.1
+Authorization: Bearer {{token:thao}}
+Content-Type: application/json
+
+{
+  "date": "2026-10-24",
+  "makeupSlot": {
+    "startTime": "13:00",
+    "endTime": "14:00",
+    "staffId": "usr_mai"
+  },
+  "shootSlot": {
+    "startTime": "14:00",
+    "endTime": "16:00",
+    "staffId": "usr_tuan",
+    "roomId": "room_b"
+  }
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "date": "2026-10-24",
+  "dayType": "weekend",
+  "studioHours": {
+    "openTime": "08:00",
+    "closeTime": "20:00"
+  },
+  "hasConflict": false,
+  "conflicts": [],
+  "suggestedSlots": []
+}
+```
+
+---
+
 ## Changes
+
+- 2026-12-12 — Add Thảo login and fresh-seed prerequisites, direct Mai-at-09:00 conflict and accepted-afternoon success pairs; explicitly distinguish waiting versus confirmed resource blocking. Preserve half-open intervals and past/same-day behavior rather than invent a date policy (R1/R4/R7).
 
 - 2026-11-30 — Align requested shoot time with the brief and cover costume conflicts.
 - 2026-11-30 — Limit scheduling conflicts to staff and rooms.

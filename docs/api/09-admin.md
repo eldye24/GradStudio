@@ -2,12 +2,73 @@
 
 Covers **G11**: `Superadmin` managing `Admin` accounts and configuring studio-wide settings (separate weekday Mon–Fri and weekend Sat–Sun opening hours, plus `reminderHoursBefore`).
 
+## Independent execution from a fresh seed
+
+Run this file alone after `npm run seed` and server startup. Do not run another contract file first. README section 7 defines the starting fixtures and dynamic values. Run these login requests and capture the actual JWTs in their named placeholders; braces are not literal accepted tokens.
+
+```http
+POST /api/auth/login HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "superadmin@gradstudio.test",
+  "password": "password123"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "token": "{{token:superadmin}}",
+  "tokenType": "Bearer",
+  "user": {
+    "id": "usr_superadmin",
+    "fullName": "System Superadmin",
+    "email": "superadmin@gradstudio.test",
+    "role": "Superadmin",
+    "homeRoute": "/admin"
+  }
+}
+```
+
+```http
+POST /api/auth/login HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "thao@gradstudio.test",
+  "password": "password123"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "token": "{{token:thao}}",
+  "tokenType": "Bearer",
+  "user": {
+    "id": "usr_thao",
+    "fullName": "Thảo",
+    "email": "thao@gradstudio.test",
+    "role": "Admin",
+    "homeRoute": "/studio"
+  }
+}
+```
+
+Run the existing account-create Example before its status/lock Example; capture the created account ID (shown as usr_admin_02). The new account is not pre-seeded. Settings begin at 08:00–20:00 and reminderHoursBefore 24. No earlier file is needed.
+
+
 ## Scope & Non-Retroactive Rules
 
 - **Admin Account Management Scope:**
   - **Mandatory:** Listing (`GET /api/admin/accounts`) and creating (`POST /api/admin/accounts`) `Admin` accounts.
   - **Not Supported:** Editing `Admin` profile fields or deleting `Admin` accounts is disallowed (no edit/delete endpoints exist).
-  - **Optional (Not Graded as Mandatory):** Locking/unlocking an `Admin` account (`PATCH /api/admin/accounts/{accountId}/status`). A locked `Admin` (`active: false`) cannot log in (`401 INVALID_CREDENTIALS`).
+  - **Included in the PA#4 contract:** Locking/unlocking an `Admin` account (`PATCH /api/admin/accounts/{accountId}/status`). A locked `Admin` (`active: false`) cannot log in (`401 INVALID_CREDENTIALS`). This endpoint remains required while listed in README; the contract does not grant a grading exemption. **Team decision (2026-12-12):** every protected request checks account existence and active status. Locking prevents use of an already-issued JWT with 401 UNAUTHORIZED; no JWT denylist is added. Unlocking permits an otherwise valid unexpired JWT again (01).
 - **Non-Retroactive Settings Rule:**
   - Updating `weekdayHours`, `weekendHours`, or `reminderHoursBefore` applies **only** to proposals, bookings, and reminders created or recalculated after the update. Existing bookings and previously created reminders are never retroactively altered or invalidated.
   - Default seed hours are `08:00–20:00` for weekdays and weekends. This covers Linh's requested shoot at `09:00`, its proposed make-up start at `08:00`, and the accepted afternoon schedule.
@@ -84,7 +145,7 @@ Content-Type: application/json
 
 ## `POST /api/admin/accounts`
 
-Create a new `Admin` account. *(Mandatory)*
+Create a new `Admin` account. *(Mandatory)* Store only a password hash, never return the password/hash, and ignore a submitted `role` override: this endpoint always creates Admin, never Superadmin.
 
 - **Allowed Roles:** `Superadmin`
 - **Path Parameters:** None
@@ -152,7 +213,8 @@ Content-Type: application/json
 {
   "fullName": "Lê Minh Quân",
   "email": "quan@gradstudio.test",
-  "password": "password123"
+  "password": "password123",
+  "role": "Superadmin"
 }
 ```
 
@@ -174,7 +236,7 @@ Content-Type: application/json
 
 ---
 
-## `PATCH /api/admin/accounts/{accountId}/status` *(Optional — Not Graded as Mandatory)*
+## `PATCH /api/admin/accounts/{accountId}/status`
 
 Lock or unlock an `Admin` account (`active: false` prevents login via `POST /api/auth/login`). Editing profile details or deleting `Admin` accounts is not supported.
 
@@ -218,6 +280,37 @@ None
 - **`403 Forbidden`** — Caller role is not `Superadmin`.
 - **`404 Not Found`** — Account `accountId` does not exist.
 
+### Prerequisite — sign in as the newly created Admin before locking
+
+The preceding create example makes quan@gradstudio.test/password123 (role overrides were ignored). Capture this actual JWT as `{{token:quan}}` before applying the status Example below.
+
+```http
+POST /api/auth/login HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "quan@gradstudio.test",
+  "password": "password123"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "token": "{{token:quan}}",
+  "tokenType": "Bearer",
+  "user": {
+    "id": "usr_admin_02",
+    "fullName": "Lê Minh Quân",
+    "email": "quan@gradstudio.test",
+    "role": "Admin",
+    "homeRoute": "/studio"
+  }
+}
+```
+
 ### Example
 
 ```http
@@ -242,6 +335,31 @@ Content-Type: application/json
     "role": "Admin",
     "active": false,
     "updatedAt": "2026-10-18T05:20:00Z"
+  }
+}
+```
+
+---
+
+### Example — locked Admin's previously issued JWT is refused
+
+Run after the preceding status Example sets active false. This checks account state, not token-signature tampering.
+
+```http
+GET /api/auth/me HTTP/1.1
+Authorization: Bearer {{token:quan}}
+
+```
+
+```http
+HTTP/1.1 401 Unauthorized
+Content-Type: application/json
+
+{
+  "error": {
+    "code": "UNAUTHORIZED",
+    "message": "Account is missing or inactive.",
+    "details": []
   }
 }
 ```
@@ -404,6 +522,72 @@ Content-Type: application/json
 
 ---
 
+## Additional S4 refusal examples
+
+The successful Superadmin requests above are the positive controls. Thảo remains logged in as Admin and cannot create Admins or change system settings. These refusals create no account and change no setting.
+
+```http
+POST /api/admin/accounts HTTP/1.1
+Authorization: Bearer {{token:thao}}
+Content-Type: application/json
+
+{
+  "fullName": "Other Admin",
+  "email": "other@gradstudio.test",
+  "password": "password123"
+}
+```
+
+```http
+HTTP/1.1 403 Forbidden
+Content-Type: application/json
+
+{
+  "error": {
+    "code": "FORBIDDEN",
+    "message": "Only Superadmin can manage Admin accounts.",
+    "details": []
+  }
+}
+```
+
+```http
+PUT /api/admin/settings HTTP/1.1
+Authorization: Bearer {{token:thao}}
+Content-Type: application/json
+
+{
+  "weekdayHours": {
+    "openTime": "08:00",
+    "closeTime": "20:00"
+  },
+  "weekendHours": {
+    "openTime": "08:00",
+    "closeTime": "20:00"
+  },
+  "reminderHoursBefore": 48
+}
+```
+
+```http
+HTTP/1.1 403 Forbidden
+Content-Type: application/json
+
+{
+  "error": {
+    "code": "FORBIDDEN",
+    "message": "Only Superadmin can change system settings.",
+    "details": []
+  }
+}
+```
+
+---
+
 ## Changes
+
+- 2026-12-12 — Resolve locked-account behavior: check current account active status on every protected request, even with a valid JWT, without a denylist. Add a self-contained login for the created Admin before locking and a 401 request after locking to prove the agreed behavior; settings behavior remains unchanged.
+
+- 2026-12-11 — Add fresh-seed Superadmin/Thảo logins and account-create-before-lock prerequisites; remove the unsupported grading-exemption label for an indexed endpoint. Preserve settings/history rules, require hashed Admin passwords and ignored role escalation, and add Admin-role denial pairs for S4. Existing-token behavior after account lock remains explicitly undecided.
 
 - 2026-11-30 — Clarify how updated studio settings affect subsequent schedule checks.

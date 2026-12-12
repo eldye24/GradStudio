@@ -1,8 +1,10 @@
 # GradStudio REST API Contract
 
-This directory defines the canonical REST API contract for **GradStudio** (CSC13008 PA#3). All frontend clients and mock server implementations must strictly adhere to the endpoints, field names, status labels, error payloads, and sequential workflows documented here.
+This directory defines the canonical REST API contract for **GradStudio** (CSC13008 PA#4). The real Express server and frontend clients must strictly adhere to the endpoints, field names, status labels, error payloads, and sequential workflows documented here.
 
-> **PA#3 sample date:** The mock permits the fixed assignment date `2026-10-24` even when grading takes place later. Date and opening-hour validation still applies. Document any actual Product Owner decisions relied on in `FRONTEND.md`.
+This is the target PA#4 contract, not a statement that the unchanged mock, client, seed or backend already implements these requirements. VNPay sandbox is selected; unverified sandbox configuration is listed in section 9 and 06.
+
+> **PA#4 clock:** Keep the fixed story date `2026-10-24`. Only booking/schedule/reminder business time uses `APP_NOW` (example `2026-10-23T14:00:00+07:00`). JWT issuance/expiry and payment session creation/expiry/processing use real time. VNPay CreateDate/ExpireDate/PayDate use GMT+7 real time; API payment timestamps serialize in UTC. Never freeze or extend a checkout by changing APP_NOW. Existing permission to use past/same-day dates is retained; introducing a new restriction needs a team decision and contract change. Cite relied-on public Product Owner decisions in `BACKEND.md`.
 
 ## 1. Base Path & Media Type
 
@@ -19,18 +21,20 @@ Protected endpoints require a Bearer token in the `Authorization` header:
 Authorization: Bearer <token>
 ```
 
-In examples across this contract, token placeholders correspond directly to the demo accounts defined in `FRONTEND.md`:
+In examples across this contract, token placeholders correspond directly to the demo accounts defined below (and to be documented in `BACKEND.md`):
 
 | Placeholder | Role | Demo User | Email |
 | :--- | :--- | :--- | :--- |
 | `{{token:linh}}` | `Customer` | Nguyễn Thúy Linh | `linh@gradstudio.test` |
+| `{{token:customer2}}` | `Customer` | Customer 2 | `customer2@gradstudio.test` |
+| `{{token:staff3}}` | `Staff` | Staff 3 (not assigned to Linh's bookings) | `staff3@gradstudio.test` |
 | `{{token:han}}` | `Customer` | Hân | `han@gradstudio.test` |
 | `{{token:thao}}` | `Admin` | Thảo | `thao@gradstudio.test` |
 | `{{token:mai}}` | `Staff` | Mai (Make-up Artist) | `mai@gradstudio.test` |
 | `{{token:tuan}}` | `Staff` | Tuấn (Photographer) | `tuan@gradstudio.test` |
 | `{{token:superadmin}}` | `Superadmin` | System Superadmin | `superadmin@gradstudio.test` |
 
-Public endpoints (such as `POST /api/auth/login` and `/api/catalog/*`) do not require an `Authorization` header. PA#3 tokens are stable across mock restarts. The client sends its Bearer token whenever signed in, including on public reads.
+Public endpoints (such as `POST /api/auth/login` and `/api/catalog/*`) do not require an `Authorization` header. Tokens are real JWTs signed with `JWT_SECRET`, expire within 24 hours of real issuance, and are verified with an explicit algorithm allowlist. Missing, edited, expired, wrong-secret and `alg:none` tokens return `401 UNAUTHORIZED`. Roles are taken from verified tokens, never request bodies. Every protected request also checks that the referenced account still exists and is active; deleted/inactive accounts receive 401 UNAUTHORIZED even with a valid JWT. Logout clears client auth; no JWT denylist is implemented. An active account's copied JWT remains usable until expiry or secret change; account locking prevents protected requests immediately through the active-account check. Missing/empty `JWT_SECRET` stops startup; no hard-coded fallback is allowed. Passwords are hashed, never stored in plaintext. All listed demo accounts use `password123` in the seed; these are non-secret grading accounts. Hân is an additional fixture, not a replacement for `customer2`. The client sends its Bearer token whenever signed in, including on public reads.
 
 ## 3. Canonical Domain Statuses
 
@@ -52,8 +56,8 @@ Status strings must match exact casing and diacritics across all requests, respo
   - `"Hoàn thành"` — Staff finished the task.
 - **Payment Session `status`:**
   - `"Chờ thanh toán"` — Checkout session created and within its active timeout window (`expiresAt`).
-  - `"Đã thanh toán"` — Payment gateway callback confirmed successful payment.
-  - `"Thất bại"` — Payment gateway callback failed or session expired past `expiresAt`.
+  - `"Đã thanh toán"` — Server verified successful payment with VNPay sandbox using the signed browser return as specified in `06-payments.md`.
+  - `"Thất bại"` — Verified provider result failed/cancelled, or an unprocessed session expired past `expiresAt`; this does not itself change the booking state.
 - **Reminder `emailStatus`:**
   - `"Chưa gửi"` — Reminder scheduled, email not sent yet.
   - `"Đã gửi"` — Reminder email sent.
@@ -87,11 +91,11 @@ Every `4xx` and `5xx` response across `/api` returns the following single JSON e
 
 | `error.code` | Typical HTTP Status | Description |
 | :--- | :--- | :--- |
-| `VALIDATION_ERROR` | `400` | Missing required fields, invalid date/time/email/URL format, or out-of-range values. |
+| `VALIDATION_ERROR` | `400`, `413` for oversized uploads | Missing required fields, invalid date/time/email/URL format, or out-of-range values. |
 | `OUTSIDE_BUSINESS_HOURS` | `400` | Requested time window falls outside configured weekday (Mon–Fri) or weekend (Sat–Sun) studio opening hours. |
 | `PHOTO_SELECTION_EMPTY` | `400` | Customer submitted `0` photos (`[]`) when saving selected photos for retouching. |
 | `PHOTO_LIMIT_EXCEEDED` | `400` | Customer selected more photos than `booking.editedPhotoLimit`. |
-| `UNAUTHORIZED` | `401` | Missing, malformed, or invalid Bearer token. |
+| `UNAUTHORIZED` | `401` | Missing, malformed, invalid or expired Bearer JWT. |
 | `INVALID_CREDENTIALS` | `401` | Incorrect email/password or locked Admin account on login. |
 | `FORBIDDEN` | `403` | Authenticated user lacks required role or does not own the target resource. |
 | `NOT_FOUND` | `404` | Target resource ID does not exist. |
@@ -101,13 +105,18 @@ Every `4xx` and `5xx` response across `/api` returns the following single JSON e
 | `BOOKING_ALREADY_EXISTS` | `409` | Conversation already has a linked booking (1-to-1 limit). |
 | `INVALID_STATE_TRANSITION` | `409` | Action disallowed in current resource state (e.g., editing `soLuongNguoi` after deposit, rescheduling while `"Chụp ảnh"` is `"Đang làm"`, or cancelling a `"Hoàn thành"` booking). |
 | `PENDING_PAYMENT_BLOCK` | `409` | The caller attempted another checkout, a reschedule or a cancellation while an active `"Chờ thanh toán"` session has not yet expired. |
-| `PAYMENT_WINDOW_EXPIRED` | `409` | Payment callback arrived after the session's `expiresAt` timeout timestamp. |
+| `PAYMENT_WINDOW_EXPIRED` | `409` | Unprocessed checkout result arrived after `expiresAt`; independently verified captured funds still require reconciliation (06). |
 | `DUPLICATE_PAYMENT` | `409` | Customer attempted to pay a deposit or final 70% phase that was already paid. |
 | `PHOTO_SELECTION_LOCKED` | `409` | Customer attempted to modify selected photos after the remaining 70% payment succeeded. |
 | `DELIVERY_LOCKED` | `409` | Admin attempted to attach `finalFileUrl` before remaining 70% is paid AND `"Chỉnh ảnh"` task is `"Hoàn thành"`. |
 | `TASK_LOCKED` | `409` | The parent booking was cancelled, make-up or photography is locked after final payment, or editing is blocked by unmet prerequisites or an attached final link. |
 | `EMAIL_ALREADY_EXISTS` | `409` | Email address is already registered when creating a new Admin account. |
-| `INTERNAL_ERROR` | `500` | The mock is in error mode, or an unexpected server error occurred. |
+| `PAYMENT_SIGNATURE_INVALID` | `400` | VNPay checksum does not verify; nothing is settled. |
+| `PAYMENT_AMOUNT_MISMATCH` | `400` | Signed amount differs from immutable server session amount. |
+| `PAYMENT_MERCHANT_MISMATCH` | `400` | Signed TmnCode differs from configured/session merchant. |
+| `PAYMENT_REFERENCE_MISMATCH` | `409` | Signed reference/order/transaction binding conflicts with a persisted session or transaction. |
+| `PAYMENT_RECONCILIATION_REQUIRED` | `409` | Further checkout blocked by captured funds or provider review risk requiring offline reconciliation. |
+| `INTERNAL_ERROR` | `500` | Unexpected server error; no stack traces, queries or secrets in responses. |
 
 ## 5. HTTP Status Codes
 
@@ -118,9 +127,10 @@ Every `4xx` and `5xx` response across `/api` returns the following single JSON e
 | `400 Bad Request` | Validation or business rule error | Missing/invalid fields, outside business hours (`OUTSIDE_BUSINESS_HOURS`), empty photo selection (`PHOTO_SELECTION_EMPTY`), exceeding photo limit (`PHOTO_LIMIT_EXCEEDED`). |
 | `401 Unauthorized` | Authentication failed or missing | Missing `Authorization` header, invalid Bearer token, wrong login credentials, or locked Admin account. |
 | `403 Forbidden` | Insufficient role or ownership | Authenticated user lacks required role or accesses another user's private resource. |
-| `404 Not Found` | Resource does not exist | Unknown `packageId`, `conversationId`, `proposalId`, `bookingId`, `sessionId`, `taskId`, or `accountId`. |
+| `404 Not Found` | Resource does not exist | Unknown `packageId`, `conversationId`, `proposalId`, `bookingId`, `sessionId`, `taskId`, `photoId`, or `accountId`. |
 | `409 Conflict` | State, timing, or resource conflict | Staff/room schedule overlap (`SCHEDULE_CONFLICT`), expired proposal (`PROPOSAL_EXPIRED`), unaccepted proposal (`PROPOSAL_NOT_ACCEPTED`), active payment lock (`PENDING_PAYMENT_BLOCK`), expired payment window (`PAYMENT_WINDOW_EXPIRED`), duplicate payment (`DUPLICATE_PAYMENT`), locked photo selection/delivery/task (`PHOTO_SELECTION_LOCKED`, `DELIVERY_LOCKED`, `TASK_LOCKED`), or duplicate email. |
-| `500 Internal Server Error` | Server error | All API endpoints except sign-in return the shared error envelope with `INTERNAL_ERROR` in mock error mode. |
+| `413 Payload Too Large` | Upload exceeds a limit | `VALIDATION_ERROR` envelope; `details` may identify only `photos` if parsing stopped at the limit. |
+| `500 Internal Server Error` | Server error | Unexpected errors on any API endpoint use `INTERNAL_ERROR`; malformed input must not become 500. |
 
 ## 6. Endpoint Index
 
@@ -150,7 +160,7 @@ Every `4xx` and `5xx` response across `/api` returns the following single JSON e
 | 22 | `PATCH` | `/api/bookings/{bookingId}/final-delivery` | `Admin` | G10 | `05-bookings.md` |
 | 23 | `POST` | `/api/bookings/{bookingId}/confirm-delivery` | `Customer` | G9 | `05-bookings.md` |
 | 24 | `POST` | `/api/payments/checkout` | `Customer` | G7, G9 | `06-payments.md` |
-| 25 | `POST` | `/api/payments/callback` | `Customer` (own session, test gateway) | G7, G9 | `06-payments.md` |
+| 25 | `POST` | `/api/payments/callback` | `Customer` (owner resolved by signed VNPay reference; active account) | G7, G9 | `06-payments.md` |
 | 26 | `GET` | `/api/payments/{sessionId}` | `Customer`, `Admin` | G7, G9, G10 | `06-payments.md` |
 | 27 | `GET` | `/api/reminders` | `Customer`, `Admin` | G7 | `07-reminders.md` |
 | 28 | `GET` | `/api/staff/tasks` | `Staff` | G8 | `08-staff.md` |
@@ -158,27 +168,64 @@ Every `4xx` and `5xx` response across `/api` returns the following single JSON e
 | 30 | `POST` | `/api/bookings/{bookingId}/previews` | `Staff` | G8 | `08-staff.md` |
 | 31 | `GET` | `/api/admin/accounts` | `Superadmin` | G11 | `09-admin.md` |
 | 32 | `POST` | `/api/admin/accounts` | `Superadmin` | G11 | `09-admin.md` |
-| 33 | `PATCH` | `/api/admin/accounts/{accountId}/status` | `Superadmin` *(Optional)* | G11 | `09-admin.md` |
+| 33 | `PATCH` | `/api/admin/accounts/{accountId}/status` | `Superadmin` | G11 | `09-admin.md` |
 | 34 | `GET` | `/api/admin/settings` | `Superadmin`, `Admin` | G11 | `09-admin.md` |
 | 35 | `PUT` | `/api/admin/settings` | `Superadmin` | G11 | `09-admin.md` |
-## 7. Sequential Example Fixtures
+| 36 | `GET` | `/api/bookings/{bookingId}/previews/{photoId}` | `Customer` (owner), `Admin`, `Staff` (assigned) | G8, G9 | `08-staff.md` |
+## 7. Independent Example Fixtures
 
-Run the request examples from top to bottom in files `01` through `09` against one freshly started mock. The numbered endpoint index is a reference. The physical order of request examples, including checkout retries in the callback section, is the execution order. The normal mock mutates in-memory state. It does not reset between requests.
+Before **each** contract file and each BACKEND check, stop the server, seed again, then start it. Execute the file's prerequisite requests and labelled Example requests in order. Generic Success/Error Response sections describe schemas or alternatives; they are not extra requests to execute. A file must never depend on mutations made by another file.
 
-| Record | Initial state and use |
+- Capture each login's real `token` as `{{token:<name>}}`. Never manufacture a demo JWT.
+- Deterministic story IDs (`conv_1024`, `prop_1024_1`, `GS-1024`) are the seed/allocation contract for the first corresponding creation on a fresh seed. Capture other generated IDs, session IDs, upload IDs and URLs from responses; no payment attempt reuses a session ID.
+- Timestamps in older examples illustrate serialization, not fixed server time. Generated booking/reminder timestamps use the business clock; JWT and all payment-session timestamps use real time. `{{createdAt}}` and `{{expiresAt}}` denote actual returned values. A JSON block containing `...` is a response schematic, not literal JSON or an executable example.
+- Seeded paid bookings below are declared historical fixtures, not evidence of a real sandbox transaction and not an API for marking arbitrary bookings paid. New payment success must be verified with the provider.
+
+| Record | Required fresh-seed state and independent use |
 | :--- | :--- |
-| `conv_1024` / `prop_1024_1` / `GS-1024` | Created by the examples in that order. Linh has no open unbooked thread at startup. The new booking starts with no tasks, reminders or previews. After the failed deposit and successful retry in `06`, the mock creates the Mai and Tuấn assignments and a reminder. In `08`, Tuấn completes `task_1024_shoot`, gets a lock response when trying to start `task_1024_edit` before photo selection and final payment, and uploads one preview. |
-| `conv_1022` / `prop_1022_1` | Hân's separate unbooked thread in `Đang tư vấn` with a pending proposal for the rejection example. |
-| `GS-1023` / `conv_1023` | Linh's confirmed booking on a date with no conflict with GS-1024. Its linked `Đã chốt lịch` conversation starts with `inquiry: null` and Linh's latest seeded message, so the first text example in `03` routes there. Photography is complete, the deposit is paid, the balance is unpaid and the selection is empty. The examples select `prv_01` and `prv_02` in `05` and pay the balance in `06`. The booking supports direct-entry routes at startup. |
-| `GS-1025` | Linh's separate booking, fully paid with completed photography and editing, a linked conversation, an existing selection and no final link. The examples attach the final link and mark it complete in `05`. Tuấn's photography task `task_1025_shoot` still exists and is locked in `08`. |
-| `GS-1027` | Separate confirmed booking with no active payment and photography not started. The examples first move it from 25/10 to a free slot on 26/10, then cancel it. |
+| `conv_1024` / `prop_1024_1` / `GS-1024` | Absent initially. Linh has no open unbooked thread. Files 03, 05 and 06 include their own creation prerequisites as needed. New GS-1024 has no reservation, tasks, reminders or previews until a verified deposit confirms free resources. |
+| `conv_1022` / `prop_1022_1` | Hân's separate unbooked thread, `Đang tư vấn`, pending proposal; used for the rejection example in 03. |
+| `customer2` | Own separate conversation (at least one), unrelated to Linh. No ownership of GS-1023/1024/1025/1027 or their messages, photos or payments. Lists may include only this customer's data. |
+| `staff3` | No assignment to GS-1023/1024/1025/1027 or their tasks. |
+| `GS-1023` / `conv_1023` | Linh, 22/10/2026; Mai 08:00–09:00, Tuấn/Phòng B 09:00–11:00. Confirmed, photography complete, deposit paid, balance unpaid, selection empty, previews `prv_01` and `prv_02`. Linked conversation has `inquiry: null` and Linh's latest seeded message, for 03 text routing. File 06 saves its own selection before final checkout. |
+| `GS-1025` | Linh, 21/10/2026; Mai 13:00–14:00, Tuấn/Phòng B 14:00–16:00. Confirmed, fully paid, photography/editing complete, preview `prv_1025_01` selected, no final link. File 05 attaches link and completes it; file 08 uses locked `task_1025_shoot` independently. |
+| `GS-1027` / `conv_1027` | Linh, 25/10/2026; Mai 09:00–10:00, Tuấn/Phòng B 10:00–12:00. Confirmed, deposit paid, balance unpaid, no active session, empty selection/gallery. Assigned `task_1027_makeup`, `task_1027_shoot`, `task_1027_edit`; first two not started; `task_1027_edit` also dated `2026-10-25`, null start/end/location, `Chưa bắt đầu`, locked until selection and final payment. Tuấn's date-filtered list includes both shoot and editing tasks. File 05 reschedules then cancels; file 08 independently completes photography/uploads. |
+| `rem_1027_1` | GS-1027 reminder, anchor 25/10/2026 09:00, lead 24 h, `scheduledSendAt: 2026-10-24T02:00:00Z`, `Chưa gửi`, `sentAt: null`, `isCurrent: true`. File 07 reads it before it is due at the example clock. |
 
-The mock uses the documented IDs for objects created by these examples and allocates a distinct ID for every new payment attempt. Use the mock's current clock to create and expire sessions. The timestamp values in the HTTP examples are illustrative, so a session created during grading stays usable for 15 minutes from creation. Serve the named preview and final delivery assets locally in the client build. Include the PNG named in the upload example as a mock fixture.
+Seed Mai busy on 24/10/2026 08:00–12:00 and leave Mai 13:00–14:00 and Tuấn/Phòng B 14:00–16:00 free. Each newly confirmed booking blocks only its required half-open intervals. Data persists across restarts without seed. `npm run seed` restores the same initial state on empty or seeded databases; it is not run automatically on startup.
 
-Use the same demo accounts in mock data and `FRONTEND.md`, including Hân for the rejected proposal. The seed holds Mai busy on `2026-10-24` from `08:00` to `12:00` and leaves the accepted afternoon schedule available. Seed bookings used for later-stage examples occupy other dates or non-overlapping resources. The newly confirmed GS-1024 reminder starts as `"Chưa gửi"`.
+Private previews are stored outside `server/src`, under `UPLOAD_DIR`, and opened only through the authenticated `/api/bookings/{bookingId}/previews/{photoId}` route defined in 08. Seeded previews must also have real image bytes under UPLOAD_DIR and protected URLs (GS-1023/prv_01, GS-1023/prv_02 and GS-1025/prv_1025_01); metadata alone is insufficient. They are not public client build assets. Public portfolio images remain public. The PNG at `mock/data/preview-sample.png` may be used as an upload input fixture; accepted bytes must actually be stored. Final-link examples use the existing local delivery path contract. The repository currently has no `client/public/assets/deliveries/gs-1025-final.zip`; the offline delivery fixture still needs to be provided in a later authorized task. This documentation update does not create it or claim that the link already opens.
 
-In empty mode, every response array is empty, including nested arrays. Single resources still return an object. Normal responses arrive after about 150 ms and slow responses after about 2 s.
+## 8. Validation and security shared by every endpoint
+
+- Validate body, path and query before use: required fields, types, limits, enums, real calendar dates and valid local times. A syntactically valid but nonexistent resource ID returns 404; a malformed value returns 400. IDs must be non-empty strings; do not invent a stricter ID pattern for existing identifiers. Foreign photo IDs in a selection remain the documented 400 field error.
+- Reject or ignore unknown fields at every nesting level, never mass-assign them. To keep examples deterministic, payloads that try to supply server-controlled money, booking status, owner or role are ignored as overrides; a booking-status-only PATCH still gets 400 for missing required schedule fields. Optional fields may be omitted. No request body supplies trusted identity or authorization.
+- Use one error handler and the envelope in section 4, including JSON parse failures and Multer errors. A 400 has one message per invalid field (nested dot paths and array indices); malformed JSON uses field `body`. Non-field errors retain `details: []`. No stack traces or secrets.
+- Validate query scalars as scalars, not arrays/objects (including repeated scalar keys). Numeric query limits accept a decimal integer within the specified bounds; reject fractions and nonnumeric strings. Filter/sort identifiers use allowlists; all request-derived database values are parameterized. Injection-like input must not bypass authentication, widen results or cause 500 (S1).
+- Enforce role plus ownership/assignment for lists, reads, mutations and image bytes. Existing per-endpoint 403 responses are retained; an unknown resource returns 404. Authenticate before returning private data. Refusals leave booking state, paid flags, jobs, reservations and files unchanged (S4). A cryptographically verified capture discrepancy may append a reconciliation/audit record as explicitly defined in 06; it never authorizes booking settlement.
+- Prefer same-origin `/api` proxying. Never return `Access-Control-Allow-Origin: *` or reflect `http://attacker.example`; if CORS is used, only the configured `CORS_ORIGIN` is allowed (S3).
+- No secrets in contract examples, source or Git history. `.env` and `marking.env` never enter Git; missing `JWT_SECRET` prevents startup (S2).
+
+## 9. Confirmed PA#4 decisions and outstanding verification
+
+These decisions were supplied by the team on 2026-12-12; they clarify implementation, not rubric requirements. Historical Changes entries below record earlier open questions and do not override this section.
+
+| Subject | Agreed contract |
+| :--- | :--- |
+| Gateway | VNPay sandbox PAY 2.1.0 for deposit and final payment; server verifies HMAC-SHA512 browser return. No IPN/webhook dependency. See 06 for official sources, fields, encoding and settlement checks. |
+| Browser return | `http://localhost:4173/payment/vnpay-return`; client submits the unmodified query via relative `POST /api/payments/callback`. Server resolves booking/session from signed vnp_TxnRef. The booking result path remains a separate local destination returned by the API. |
+| Clocks | APP_NOW only for booking/schedule/reminder business time; real time for JWT and payment creation, processing and expiry. |
+| Reminders | `npm run reminders`; each run retries due current reminders not successfully sent. Never resend successes or send for cancelled bookings. Reschedule preserves history, disables the old occurrence and creates a new one (07). |
+| Sessions/accounts | Logout clears client token, no JWT denylist. Every protected endpoint verifies JWT and account existence/active status (01/09). |
+| Booking PATCH | Keep current required date/shoot-slot schema; no count-only PATCH (05). |
+| GS-1027 editing fixture | Editing is dated the same day as the shoot, 25/10/2026; date-filtered Tuấn list includes the locked editing task (08). |
+
+Still outstanding: working merchant sandbox credentials and merchant configuration, an actual checkout and signed success/failure/cancel return for both phases, exact callback optional-field variations for this sandbox account, real expiry behavior, replay and tampering checks, and SMTP delivery evidence. See 06's verification checklist; this document is not an integration-success claim. No real credentials or fabricated provider signatures appear here. The local final-delivery ZIP remains missing, as noted in section 7. Existing past/same-day permissions remain unchanged; a new restriction would require another decision.
 
 ---
 
 ## Changes
+
+- 2026-12-12 — Record the team decisions: VNPay signed browser return and fixed client route, real JWT/payment clocks, active-account checks/no denylist, reminder command/retry/history, unchanged full PATCH and same-day GS-1027 editing. Register payment verification errors and distinguish outstanding real-sandbox evidence from resolved product choices so README matches 01/05–09.
+
+- 2026-12-12 — Promote the shared contract to PA#4: real JWT/security/validation, required customer2 and staff3 accounts, independently seeded files, protected preview index and explicit open decisions/missing delivery fixture. Replace cross-file mock state and public private-assets assumptions because the PA#4 marker reseeds per file and enforces R1–R9/S1–S5.
