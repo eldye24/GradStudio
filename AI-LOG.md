@@ -299,3 +299,11 @@ Asked for: Review `AGENT.md`, `docs/api/`, the final project brief, and the PA#4
 Kept: Targeted contract and documentation updates in `docs/api/`, `AGENT.md`, `brief.md`, and `AI-LOG.md` matching the finalized PA#4 decisions.
 Changed: N/A
 Rejected: N/A
+
+## 2026-12-12 — Sync `AGENT.md` with finalized PA#4 API contracts (`AGENT.md`)
+
+Tool: Claude
+Asked for: Read `AGENT.md` and `docs/api/` and update only `AGENT.md`—without modifying contracts, code, tests, other docs, dependencies, or git—to align with finalized PA#4 decisions (VNPay sandbox PAY 2.1.0 browser-return flow and env vars, `APP_NOW` vs. real-time separation, JWT active-account checks, `npm run reminders`, existing booking PATCH/GS-1027 fixture rules, and requiring real verification for VNPay/SMTP) while preserving existing workflow guardrails.
+Kept: Updated `AGENT.md` aligned with the PA#4 contracts and existing workflow guardrails.
+Changed: N/A
+Rejected: N/A
