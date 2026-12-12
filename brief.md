@@ -53,3 +53,22 @@ Sau khi sửa:
 - Kiểm tra tính nhất quán endpoint, request/response, mã lỗi, quyền, fixture và thứ tự chạy ví dụ giữa các file.
 - Báo cáo ngắn những gì thay đổi, những gì đã kiểm tra và những mục vẫn cần kiểm chứng.
 - Không tuyên bố API hoặc sandbox chạy thành công khi chưa thực sự chạy.
+
+## Prompt 2:
+Đọc AGENT.md và contract hiện tại trong docs/api/, đặc biệt README.md, 01-auth.md, 05-bookings.md, 06-payments.md, 07-reminders.md, 08-staff.md và 09-admin.md.
+
+Cập nhật AGENT.md để khớp các quyết định đã chốt:
+
+- Dùng VNPay sandbox PAY 2.1.0 cho cọc 30% và thanh toán 70%. Server xác minh chữ ký HMAC-SHA512 từ browser return; không phụ thuộc IPN/webhook.
+- Return URL: http://localhost:4173/payment/vnpay-return. Client chuyển nguyên raw query tới POST /api/payments/callback bằng Bearer JWT; server kiểm tra chữ ký, quyền sở hữu, merchant, reference, số tiền và transaction theo contract.
+- Bổ sung các biến VNP_TMN_CODE, VNP_HASH_SECRET, VNP_URL, VNP_RETURN_URL. Không đưa secret vào Git, client, URL hoặc log.
+- APP_NOW chỉ dùng cho booking, lịch và nhắc lịch. JWT và thời gian tạo/xử lý/hết hạn thanh toán dùng thời gian thật.
+- Mỗi request được bảo vệ kiểm tra tài khoản còn tồn tại và hoạt động. Admin bị khóa không dùng được JWT đã cấp. Logout xóa token phía client; không thêm JWT denylist hoặc refresh-token endpoint.
+- Chốt npm run reminders: thử lại lượt hiện hành đã đến hạn nhưng chưa gửi thành công, chống gửi trùng, bỏ qua booking đã hủy, giữ lịch sử và tạo lượt mới khi đổi lịch.
+- Giữ schema PATCH booking hiện tại, chưa hỗ trợ count-only PATCH.
+- Fixture GS-1027 có việc chỉnh ảnh cùng ngày chụp 25/10/2026; danh sách theo ngày của Tuấn phải có cả việc chỉnh ảnh đang bị khóa.
+- Phân biệt lựa chọn VNPay với bằng chứng tích hợp thành công. Chỉ tuyên bố sandbox/SMTP hoạt động sau khi kiểm chứng thực tế.
+
+Giữ các quy tắc hiện có còn phù hợp, nhất là contract trước code, test thất bại rồi commit trước khi triển khai, bảo mật và nhật ký AI. Xóa hoặc sửa những câu cũ mâu thuẫn; không tự thêm quyết định ngoài contract.
+
+Chỉ sửa AGENT.md. Không sửa contract, mã nguồn, test hoặc các tài liệu khác; không cài thư viện và không tự commit.
