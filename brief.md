@@ -72,3 +72,216 @@ Cập nhật AGENT.md để khớp các quyết định đã chốt:
 Giữ các quy tắc hiện có còn phù hợp, nhất là contract trước code, test thất bại rồi commit trước khi triển khai, bảo mật và nhật ký AI. Xóa hoặc sửa những câu cũ mâu thuẫn; không tự thêm quyết định ngoài contract.
 
 Chỉ sửa AGENT.md. Không sửa contract, mã nguồn, test hoặc các tài liệu khác; không cài thư viện và không tự commit.
+
+## Prompt 3:
+Bạn đang làm việc trong repository GradStudio. Nhiệm vụ lần này là dựng khung back end Express cho PA#4 trên môi trường đã được chuẩn bị.
+
+Hãy thực hiện công việc và kiểm tra kết quả, không chỉ đưa kế hoạch.
+
+1. Đọc và kiểm tra trước khi sửa
+
+- Đọc file quy tắc hiện có của repository: AGENTS.md, AGENT.md hoặc CLAUDE.md. Báo rõ bạn tìm thấy và đang dùng file nào.
+- Đọc docs/api/README.md và các phần contract liên quan đến authentication, error format và cấu hình API.
+- Đọc GradStudio final project brief và rubric PA#4
+- Kiểm tra git status, cấu trúc server/, package.json, package-lock.json, .gitignore và .env.example.
+- Không in nội dung .env, JWT_SECRET, mật khẩu hoặc connection string chứa mật khẩu vào terminal hay báo cáo.
+- Xác định phần nào đã được setup. Giữ lại cấu hình đúng, không tạo lại hoặc ghi đè máy móc.
+
+Contract PA#4 đã được nhóm cập nhật. Không sửa contract trong nhiệm vụ này. Nếu phát hiện mâu thuẫn ảnh hưởng đến triển khai, chỉ rõ file và nội dung mâu thuẫn; tiếp tục phần không bị ảnh hưởng.
+
+2. Phạm vi cần hoàn thành
+
+Dựng nền tảng để sau này triển khai các endpoint:
+- Express app.
+- Listener khởi động server.
+- Cấu hình môi trường tập trung.
+- Kết nối PostgreSQL.
+- Middleware xử lý JSON.
+- Cấu trúc lỗi thống nhất.
+- Cơ chế chạy test HTTP.
+- Test và thực thi yêu cầu S2: thiếu JWT_SECRET thì server không được khởi động.
+- Tài liệu và nhật ký tương ứng với công việc thực tế.
+
+Chưa triển khai:
+- Schema nghiệp vụ hoặc seed.
+- Đăng nhập, cấp JWT và phân quyền hoàn chỉnh.
+- Catalog, chat, booking, kiểm tra trùng lịch.
+- Thanh toán, upload và nhắc lịch.
+- Thay đổi giao diện hoặc mock.
+
+3. Công nghệ và ràng buộc
+
+- Node.js 22.
+- Express, JavaScript ES modules.
+- PostgreSQL 17, truy cập qua pg.
+- Dùng công cụ test theo file quy tắc dự án; mặc định Node test runner và Supertest.
+- Tái sử dụng thư viện đã cài. Không cài thêm thư viện ngoài danh sách đã thống nhất nếu chưa giải thích lý do.
+- Phải cài được bằng npm ci --ignore-scripts.
+- Không phụ thuộc package cần install script hoặc tải engine trong lúc cài đặt.
+- Không dùng database đám mây hoặc dữ liệu trong bộ nhớ để thay thế database.
+- Không đổi phiên bản Node toàn hệ thống, tạo lại Docker container, xóa database hoặc tác động dịch vụ khác chỉ để hoàn thành nhiệm vụ.
+
+4. Cấu trúc mã nguồn
+
+Tổ chức thành các module rõ ràng. Có thể dùng:
+
+server/
+  src/
+    app.js
+    server.js
+    config/
+      env.js
+    db/
+      pool.js
+    middleware/
+      error-handler.js
+      not-found.js
+    routes/
+  test/
+  package.json
+  package-lock.json
+  .env.example
+
+Điều chỉnh theo cấu trúc đã có nếu hợp lý.
+
+Yêu cầu:
+- app.js tạo và trả về Express app, không tự mở cổng khi import.
+- server.js chịu trách nhiệm khởi động, kiểm tra kết nối và quản lý vòng đời.
+- Chỉ một module đọc process.env cho cấu hình ứng dụng; các module khác nhận hoặc import cấu hình đã kiểm tra.
+- Cho phép test truyền cấu hình riêng để không phụ thuộc secret hoặc database phát triển.
+- Không tạo abstraction phức tạp khi chưa cần.
+
+5. Cấu hình môi trường
+
+- Đọc PORT, DATABASE_URL và JWT_SECRET.
+- PORT phải là số nguyên trong khoảng hợp lệ.
+- DATABASE_URL phải được cấu hình và được dùng làm nguồn duy nhất xác định kết nối database.
+- JWT_SECRET thiếu, rỗng hoặc chỉ có khoảng trắng phải khiến startup thất bại, thông báo rõ tên biến và exit code khác 0.
+- Không có secret mặc định hoặc fallback kiểu process.env.JWT_SECRET || "secret".
+- Có thể đọc server/.env cho phát triển cục bộ.
+- Biến môi trường được bên ngoài cung cấp phải được ưu tiên; không để .env ghi đè cấu hình máy chấm.
+- Không đọc các biến chưa dùng chỉ để làm .env.example trông đầy đủ.
+- Mỗi biến mà code thực sự đọc phải có trong .env.example và được giải thích trong tài liệu.
+- Giữ các giá trị mẫu không bí mật phù hợp môi trường chấm; giá trị bí mật chỉ dùng placeholder.
+
+6. PostgreSQL và startup
+
+- Tạo pool kết nối qua DATABASE_URL.
+- Kiểm tra kết nối bằng truy vấn đơn giản như SELECT 1 trước khi thông báo server sẵn sàng.
+- Nếu database không kết nối được, thoát rõ ràng trong thời gian hữu hạn; không treo lâu hoặc log credential.
+- Không tạo bảng, seed, reset hoặc xóa dữ liệu khi khởi động.
+- Listen trên PORT ở mọi interface, không chỉ 127.0.0.1.
+- Server phải sẵn sàng trong giới hạn 30 giây của rubric khi cấu hình và database hợp lệ.
+- Xử lý SIGINT/SIGTERM: ngừng HTTP server và đóng pool, không để process treo.
+
+7. HTTP và xử lý lỗi
+
+- Chuẩn bị API dưới /api theo contract.
+- Dùng express.json với giới hạn body được giải thích rõ.
+- Malformed JSON phải trả 400 theo error envelope, không phải 500.
+- Route API không tồn tại trả 404 theo contract.
+- Lỗi không dự kiến trả 500 với thông báo an toàn.
+- Một error handler dùng chung; không trả stack trace hoặc thông tin nội bộ.
+- Giữ đúng cấu trúc hiện có:
+
+  {
+    "error": {
+      "code": "...",
+      "message": "...",
+      "details": []
+    }
+  }
+
+- Không tự thêm endpoint /health hoặc endpoint tiện ích chưa có trong contract.
+- Không bật cors() mặc định. Với kiến trúc proxy cùng origin hiện tại, chưa cần CORS.
+- Nếu cần route nội bộ để kiểm tra middleware, chỉ tạo trong app dành cho test; không đưa route test vào API chạy thật.
+
+8. Test trước và bằng chứng S2
+
+Tuân thủ quy trình test-first của PA#4:
+
+- Chuẩn bị test harness và khung tối thiểu có thể chạy.
+- Viết test S2 chứng minh server từ chối khởi động khi thiếu hoặc rỗng JWT_SECRET.
+- Chạy test và xác nhận thất bại đúng lý do, không phải do thiếu file, lỗi import hoặc test harness hỏng.
+- Commit test đang thất bại trước khi viết logic làm test đó chạy qua.
+- Sau đó triển khai kiểm tra JWT_SECRET và chạy lại test.
+
+Test startup phải có trường hợp đối chứng:
+- Với cấu hình hợp lệ và database test sẵn sàng, server khởi động và trả lời HTTP.
+- Khi thiếu JWT_SECRET, server từ chối khởi động vì đúng nguyên nhân ấy.
+- Cách ly test khỏi .env cục bộ để việc xóa JWT_SECRET trong môi trường test không bị dotenv âm thầm nạp lại.
+- Không làm test vượt qua chỉ vì database cũng đang lỗi.
+
+Bổ sung HTTP test có ý nghĩa cho:
+- Error envelope của API route không tồn tại.
+- Malformed JSON trên route test có sử dụng JSON parser.
+- Lỗi không dự kiến được che thông tin nội bộ.
+
+Không gọi helper trực tiếp thay cho HTTP test khi cần chứng minh phản hồi HTTP.
+
+Quy định chung:
+- Tên test S2 bắt đầu bằng S2.
+- Test dùng database kiểm tra riêng, không xóa dữ liệu phát triển.
+- Không cần seed trước; không cần schema nghiệp vụ.
+- Không gọi mạng bên ngoài.
+- Đóng server, pool, subprocess và timer sau test.
+- Không để .skip, .only hoặc todo.
+- Không sửa, xóa hoặc làm yếu test để code chạy qua.
+- Sau triển khai, kiểm tra git diff -- server/test và cả test mới chưa được Git theo dõi.
+
+9. Scripts và bảo mật Git
+
+- Cung cấp npm start và npm test hoạt động thật.
+- Có thể thêm npm run dev nếu phù hợp Node.js 22.
+- Không tạo npm run seed giả khi chưa có seed.
+- Giữ package-lock.json đồng bộ.
+- .gitignore phải bỏ qua .env, thông tin bí mật, node_modules và thư mục upload khi có.
+- Giữ .env.example, package-lock.json và client/dist trong phạm vi được commit theo yêu cầu bài.
+- Kiểm tra staged diff trước mọi commit.
+
+Bạn được phép tạo các commit cục bộ cần thiết cho nhiệm vụ này:
+- Chỉ stage file thuộc phạm vi nhiệm vụ bằng đường dẫn cụ thể.
+- Không dùng git add . khi có thay đổi ngoài phạm vi.
+- Không đưa thay đổi có sẵn của người dùng vào commit của bạn.
+- Không thay đổi git user.name hoặc user.email.
+- Không amend, reset hoặc viết lại lịch sử.
+- Không push.
+- Nếu chưa có Git identity hoặc bị chặn quyền, báo rõ; không tự giả danh tác giả.
+
+10. Tài liệu và log
+
+- Tạo hoặc cập nhật BACKEND.md với những gì đã thực sự hoạt động:
+  công nghệ, cách cấu hình, cách chạy, cách test, biến môi trường và giới hạn hiện tại.
+- Ghi rõ schema/seed và các endpoint nghiệp vụ chưa được triển khai.
+- Thêm mục nhật ký dưới ## PA#4 trong AI-LOG.md, giữ nguyên phần cũ.
+- Ghi đúng công cụ đang dùng, yêu cầu, thay đổi, kiểm tra và vấn đề thực tế; không bịa lỗi hoặc kết quả.
+- Bổ sung yêu cầu thực tế này vào brief.md theo thứ tự prompt PA#4, không viết lại thành câu chuyện sau khi hoàn thành.
+- Không sửa file quy tắc, contract, client/ hoặc mock/ trong nhiệm vụ này.
+
+11. Kiểm tra cuối cùng
+
+Thực sự chạy những kiểm tra có thể thực hiện:
+- Xác nhận Node.js 22.
+- npm ci --ignore-scripts trong server/.
+- npm test.
+- npm start với database hợp lệ.
+- Kiểm tra HTTP và dừng server sạch.
+- Kiểm tra thiếu JWT_SECRET.
+- git diff --check.
+- Kiểm tra diff của test và staged files không chứa secret.
+
+Không đánh dấu thành công cho kiểm tra chưa chạy.
+Nếu một kiểm tra bị chặn bởi môi trường, báo chính xác nguyên nhân và phần đã kiểm tra được.
+
+12. Báo cáo kết quả
+
+Trả lời bằng tiếng Việt, gồm:
+- Đã hoàn thành gì.
+- Những file chính đã thay đổi và mục đích.
+- Các lệnh kiểm tra đã chạy và kết quả.
+- Commit test thất bại và commit triển khai.
+- Phần chưa làm hoặc bị chặn.
+- Lệnh để tôi tự chạy lại.
+- Bước tiếp theo: thiết kế schema và seed từ contract.
+
+Không tuyên bố toàn bộ PA#4 hoàn thành sau nhiệm vụ dựng khung này.
