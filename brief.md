@@ -639,3 +639,182 @@ Cập nhật BACKEND.md
 Không thêm dependency, không dùng sub-agent, không sửa schema/seed/frontend/mock và không triển khai booking. Giữ nguyên thay đổi có sẵn ở server/.env.example và các tài liệu đề bài.
 
 Kết thúc báo bằng tiếng Việt: hành vi đã hoàn thiện, kết quả baseline/test đỏ/test cuối, hash các commit test và triển khai, mọi test được bổ sung sau 24b11dd, file chưa commit và phần chưa kiểm chứng. Không tuyên bố hoàn thành R2.
+
+## Prompt 12:
+Triển khai phần tạo và xem booking của GradStudio PA#4 theo contract 05, tập trung R2, R3 và phân quyền S4. Làm tuần tự theo test-first; không dùng sub-agent.
+
+1. Đọc và kiểm tra trước khi sửa
+
+- Đọc AGENT.md và các hướng dẫn áp dụng trong repository.
+- Đọc GradStudio-final-project-brief.md, PA4-rubric-express-back-end.md, docs/api/README.md và toàn bộ docs/api/05-bookings.md.
+- Đọc phần liên quan trong contract 02, 03, 04, 06 và 08 để hiểu package, proposal, lịch, payment summary và quyền Staff.
+- Kiểm tra auth, catalog, schedule, chat, schema/migrations, seed, fixtures và cơ chế database test hiện có.
+- Kiểm tra git status và lịch sử commit.
+- Giữ nguyên thay đổi có sẵn của người dùng. Checkpoint đúng phạm vi theo AGENT.md; không dùng git add . để gom thay đổi.
+- Kiểm tra tình trạng hai lỗi chat từ review trước:
+  a. Định tuyến text từ catalog phải chọn hội thoại có tin mới nhất ngay cả khi APP_NOW cố định.
+  b. Path parameter có URL encoding hỏng phải trả 400 thay vì 500.
+  Nếu chưa được sửa, báo rõ; không tự nhận chúng đã hoàn tất hoặc sửa chat ngoài phạm vi nhiệm vụ này.
+
+2. Phạm vi triển khai
+
+Chỉ triển khai:
+- POST /api/bookings
+- GET /api/bookings
+- GET /api/bookings/{bookingId}
+
+Các helper validation, serialization, transaction và data access cần thiết cho ba endpoint này được phép bổ sung.
+
+Không triển khai PATCH booking, đổi/hủy lịch, chọn ảnh, giao/nhận ảnh, thanh toán, upload, công việc nhân viên hoặc reminders.
+
+3. Yêu cầu POST /api/bookings
+
+- Chỉ Admin được tạo booking theo contract.
+- Xác định customer từ conversation và dữ liệu được tin cậy phía server; không nhận customerId/owner/role từ body làm căn cứ.
+- Chỉ tạo từ proposal hợp lệ đang active và đã được chính customer của conversation chấp nhận.
+- Từ chối với status/error code/message đúng contract khi:
+  + Chưa có proposal được chấp nhận.
+  + Proposal pending, rejected, expired hoặc đã bị thay thế.
+  + Proposal không thuộc conversation.
+  + Conversation đã có booking.
+  + Resource/reference không tồn tại hoặc dữ liệu đầu vào sai.
+- Dùng dữ liệu proposal đã được chấp nhận làm căn cứ lịch; không cho request thay lịch, người hoặc phòng trái contract.
+- Kiểm tra lại lịch bằng service schedule hiện có theo đúng yêu cầu tạo booking trong contract; không tự thêm hoặc bỏ điều kiện.
+- Tạo booking liên kết đúng conversation/proposal/package/customer.
+- Trạng thái ban đầu là Chờ cọc 30%.
+- Chưa giữ slot hoặc tạo resource reservation, staff task, reminder hay payment success.
+- Không làm mất hoặc thay đổi lịch sử tin nhắn/proposal ngoài các cập nhật contract yêu cầu.
+
+Tiền:
+- Đọc giá, loại giá và thông tin gói từ PostgreSQL.
+- Tự tính tổng, cọc và phần còn lại ở server.
+- Gói mẫu: tổng 1.800.000 VND, cọc 540.000 VND, còn lại 1.260.000 VND.
+- Gói Kỷ yếu lớp tính theo giá mỗi người và soLuongNguoi, với nguồn số người và giới hạn đúng contract.
+- Làm tròn tiền theo quy định contract, lưu integer VND và không làm mất độ chính xác.
+- Bỏ qua các monetary/status/owner overrides từ client theo contract hiện tại; không lưu unknown fields.
+- Snapshot thông tin cần thiết của booking theo mô hình dữ liệu và contract, không để thay đổi catalog sau này vô tình sửa lịch sử booking.
+
+Transaction và concurrency:
+- Tạo booking trong transaction.
+- Đồng bộ với lock order đang dùng của chat: xem kỹ customer/conversation/proposal và tránh deadlock.
+- Khi proposal bị thay thế đồng thời với tạo booking, chỉ cho phép kết quả hợp lệ theo thứ tự transaction; không tạo booking từ proposal đã hết hiệu lực.
+- Hai request tạo cùng conversation không được tạo hai booking, không gây constraint-error 500.
+- Mỗi conversation có tối đa một booking.
+- Dùng cơ chế cấp mã hiện có, không hard-code GS-1024.
+- Từ fresh seed, chuỗi prerequisite trong contract phải tạo được GS-1024.
+- Nếu một bước lỗi, rollback toàn bộ thay đổi của request, gồm liên kết và counter liên quan.
+
+4. Yêu cầu GET danh sách và chi tiết
+
+- Trả đầy đủ field, kiểu dữ liệu, nullability, cấu trúc lồng nhau và status code theo contract; không chỉ trả những field dễ làm.
+- Implement đúng các filter/query và thứ tự đã được quy định.
+- Customer chỉ thấy booking của mình.
+- Admin có quyền theo contract.
+- Staff chỉ được xem chi tiết booking theo điều kiện assignment của contract; không tự mở quyền xem toàn bộ danh sách.
+- Kiểm tra role và ownership/assignment trên server, không dựa vào frontend.
+- Tài nguyên không tồn tại và tài nguyên người gọi không có quyền phải trả đúng 403/404 của contract.
+- Không lộ password hash, provider secret, đường dẫn storage nội bộ hoặc field không được phép.
+
+Nếu response có paymentSummary, preview/selected photos, timeline, finalFileUrl hoặc các dữ liệu liên quan:
+- Đọc và tính từ dữ liệu PostgreSQL hiện có theo contract, gồm fixtures đã seed.
+- Không dựng trạng thái thanh toán hoặc tiến độ giả.
+- remainingPaymentLocked và remainingPaymentLockReason phải phản ánh đúng điều kiện task Chụp ảnh và chọn ảnh trong contract.
+- Không cần triển khai endpoint mutation của các phần liên quan để đọc đúng dữ liệu seed hiện có.
+
+5. Validation, bảo mật và thời gian
+
+- Validate body, path và query trước sử dụng.
+- Kiểm tra required fields, type, bounds, ID, query scalar/repeated/array/object theo contract.
+- Path parameter có URL encoding hỏng trả 400 VALIDATION_ERROR với field tương ứng, không 500.
+- Unknown fields bị bỏ qua hoặc từ chối theo contract; không mass assignment.
+- Dùng error handler/error envelope hiện có; lỗi 400 có message theo từng field, không lộ stack/SQL/secret.
+- Parameterize tất cả dữ liệu request trong truy vấn.
+- Tên trường sort/filter động phải allowlist nếu có.
+- Dùng APP_NOW cho thời gian nghiệp vụ theo cơ chế hiện có; JWT vẫn dùng thời gian thật.
+- Không tự thêm chính sách cấm ngày quá khứ/cùng ngày.
+- Không thêm dependency.
+
+6. Quy trình test-first bắt buộc
+
+A. Chạy baseline toàn bộ npm test bằng Node 22 và ghi kết quả thật.
+
+B. Viết HTTP tests dùng Express và PostgreSQL thật:
+- Tự chuẩn bị schema/fixtures trên database test riêng, không cần seed thủ công trước.
+- Dùng resolver DATABASE_URL hiện có; không ép hậu tố _test khi URL được môi trường ngoài cung cấp.
+- Không reset hoặc seed database development.
+- Tạo các prerequisite chat qua API để chứng minh luồng thật; không chỉ sửa DB cho proposal thành accepted.
+- Có thể chuẩn bị dữ liệu đặc biệt trực tiếp trong DB test khi cần kiểm tra constraint/assignment hoặc lỗi cưỡng bức; ghi rõ mục đích.
+
+C. Bao phủ ít nhất:
+- R2: chưa đồng ý thì 409, đã đồng ý thì tạo thành công.
+- R2: pending/rejected/expired proposal không tạo được.
+- Proposal bị thay thế yêu cầu khách đồng ý lại.
+- Proposal khác conversation bị từ chối.
+- Booking thành công có trạng thái chờ cọc và đúng liên kết.
+- R3: gói mẫu có đúng tổng/cọc/còn lại.
+- R3: gửi tiền giả không thay đổi số tiền server tính.
+- R3: gói kỷ yếu tính đúng số người và rounding.
+- Dữ liệu snapshot không bị thay đổi ngược khi catalog được cập nhật.
+- Tạo booking chưa chiếm tài nguyên, chưa tạo việc/nhắc hoặc ghi nhận thanh toán.
+- Hai request tạo đồng thời chỉ có một booking, không 500.
+- Tạo booking đồng thời với thay proposal không dùng acceptance lỗi thời.
+- Lỗi trong quá trình tạo rollback dữ liệu và counter.
+- GET list/detail trả đúng contract trên booking vừa tạo và fixtures có sẵn.
+- Filter, empty result, ID không tồn tại và input sai.
+- S4: Admin tạo được; Customer/Staff/Superadmin bị chặn đúng contract.
+- S4: customer2 không đọc được booking Linh và không thấy nó trong danh sách.
+- S4: Staff được giao việc xem được chi tiết; staff3 không được giao thì bị chặn.
+- Không token/token không hợp lệ/tài khoản bị khóa bị từ chối.
+- S1: injection-like values trong tham số phù hợp không mở rộng kết quả, thay đổi dữ liệu hoặc gây 500.
+- URL encoding hỏng trả 400.
+- Tạo app/server mới dùng cùng DB vẫn đọc được booking đã tạo.
+
+D. Test R2/R3/S1/S4 đặt ID ở đầu tên test. Mỗi nhóm refusal có positive control thành công, tránh endpoint chưa tồn tại cũng làm test pass.
+
+E. Chạy test đỏ, xác nhận thất bại vì nguyên nhân dự kiến, commit test đỏ trước code triển khai.
+
+F. Triển khai để test pass. Không sửa/xóa/skip hoặc làm yếu test, contract hay seed để che lỗi code.
+
+G. Nếu cần sửa test do lỗi setup hoặc requirement hợp lệ, nêu rõ lý do, ghi log và commit riêng; không dựng lại lịch sử.
+
+H. Chạy toàn bộ npm test trên Node 22. Kiểm tra:
+- git diff -- server/test và các test untracked.
+- git diff --check.
+- Không còn .skip, .only hoặc todo.
+- Đóng sạch pool/server/timer; test không cần Internet.
+
+I. Commit code triển khai riêng sau khi kiểm tra pass.
+
+7. Giới hạn và thay đổi contract/schema
+
+- Không sửa client/, client/dist/, mock/, auth, catalog, schedule, chat, schema/migrations, seed hoặc file quy tắc ngoài phạm vi được nêu.
+- Nếu gặp thiếu dữ liệu/schema hoặc mâu thuẫn contract, báo cụ thể và tiếp tục phần độc lập có thể làm; không hard-code response hoặc tự mở rộng phạm vi.
+- Nếu xác định cần sửa contract, giải thích lý do, cập nhật Changes và commit contract riêng trước test/code liên quan.
+- Không tự thêm endpoint.
+- Không push, amend, reset, stash hoặc viết lại lịch sử.
+
+Kết thúc, báo bằng tiếng Việt:
+1. Endpoint và file đã triển khai.
+2. Quy tắc tạo booking, tính tiền và phân quyền.
+3. Kết quả baseline, test đỏ và test cuối.
+4. Kết quả concurrency, rollback và đọc lại dữ liệu sau restart/app recreation.
+5. Hash commit contract nếu có, test đỏ và triển khai.
+6. Mọi thay đổi test sau commit đỏ.
+7. File còn chưa commit.
+8. Hạn chế hoặc phần chưa kiểm chứng.
+
+Mục tiêu của task: từ fresh seed, Linh gửi inquiry → Thảo đề xuất → Linh đồng ý → Thảo tạo GS-1024 Chờ cọc 30%, đúng lịch/giá, đọc lại được và dữ liệu còn sau restart. Dừng sau phần này, chưa triển khai thanh toán.
+
+Đối chiếu contract 05/06 và response của GET booking:
+1. Booking Chờ cọc 30% có thể đã nhận cọc nhưng chưa giữ được lịch do tài nguyên bị chiếm. Response phải thể hiện đúng depositPaid và depositHeldReason theo contract, không suy trạng thái thanh toán chỉ từ trạng thái booking.
+2. Khoản thu sau hạn cần được phân biệt với tiền đã áp dụng cho booking; không được tự cộng vào cọc hoặc phần 70% đã thanh toán.
+3. Kiểm tra GET chi tiết booking có đủ dữ liệu để Admin xem số tiền nhận sau hạn và ghi chú hoàn tiền ngoài hệ thống hay chưa.
+
+Nếu contract đã quy định rõ, triển khai đúng trong phạm vi GET booking và bổ sung test bằng dữ liệu test có kiểm soát.
+
+Nếu contract chưa đủ:
+- Nêu rõ field/ngữ nghĩa còn thiếu và đề xuất thay đổi cụ thể.
+- Nếu chỉ cần làm rõ dữ liệu đã được contract 06 xác định, cập nhật contract liên quan và Changes, rồi commit contract riêng trước test/code.
+- Nếu cần quyết định sản phẩm mới hoặc thay đổi schema/seed, báo lại trước khi triển khai phần phụ thuộc; tiếp tục các phần độc lập.
+
+Không triển khai checkout, callback, hoàn tiền hoặc giao diện trong task này. Không tạo giao dịch thành công giả qua API. POST booking mới vẫn có trạng thái Chờ cọc 30%, chưa nhận tiền và chưa giữ tài nguyên.
