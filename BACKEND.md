@@ -3,7 +3,7 @@
 ## Nhóm và phạm vi
 
 - 24120097 — Nguyễn Hoàng Nam (theo FRONTEND.md).
-- Đã có khung Express, kiểm tra startup S2, schema PostgreSQL 17, seed và ba endpoint auth thật. Chưa có endpoint nghiệp vụ ngoài auth; chưa hoàn thành toàn bộ PA#4.
+- Đã có khung Express, kiểm tra startup S2, schema PostgreSQL 17, seed, ba endpoint auth thật và bốn GET catalog public. Catalog/extras đã được kiểm chứng ở cuối tài liệu. Chưa hoàn thành toàn bộ PA#4.
 - Quy tắc áp dụng: `AGENT.md`. Contract giữ nguyên trong `docs/api/`.
 
 ## Công nghệ và cấu trúc
@@ -12,7 +12,7 @@ Node.js 22, JavaScript ES modules, Express 5, PostgreSQL 17 qua `pg`, `dotenv`, 
 
 | File | Trách nhiệm |
 | --- | --- |
-| `server/src/app.js` | Factory `createApp({pool,config})`, gắn `/api/auth`, không mở cổng khi import. Test có thể truyền `apiRouter` riêng. |
+| `server/src/app.js` | Factory `createApp({pool,config})`, gắn `/api/auth` và `/api/catalog`, không mở cổng khi import. Test có thể truyền `apiRouter` riêng. |
 | `server/src/server.js` | `startServer(config)`, kiểm tra DB trước listen, lifecycle và CLI. |
 | `server/src/config/env.js` | Module duy nhất đọc `process.env`; nạp/kiểm tra cấu hình, cho phép truyền `source` và tắt đọc `.env`. |
 | `server/src/db/pool.js` | Pool lấy kết nối duy nhất từ `config.databaseUrl`. |
@@ -21,6 +21,7 @@ Node.js 22, JavaScript ES modules, Express 5, PostgreSQL 17 qua `pg`, `dotenv`, 
 | `server/db/migrations/001_initial.sql` | 20 bảng nghiệp vụ trong schema `gradstudio`, domain giờ theo phút, FK/CHECK/UNIQUE và indexes. |
 | `server/db/fixtures/` | Catalog/review và PNG độc lập của server; sao chép từ dữ liệu PA#3 khi biên soạn, không đọc JSON mock lúc chạy seed. |
 | `server/src/db/migrate.js` | Áp dụng migration trong transaction, lưu version/checksum; từ chối schema có dữ liệu chưa được theo dõi hoặc checksum khác. |
+| `server/db/migrations/002_package_extras.sql` | Thêm packages.available_extras JSONB, NOT NULL, kiểm tra array và default hai extras theo contract; backfill package cũ, không sửa migration 001. |
 | `server/src/db/fixtures.js` | Fixture cố định, hash bcrypt demo, quan hệ và snapshot lịch sử. |
 | `server/src/db/seed.js` | Xác minh database, khóa seed, reset đúng bảng ứng dụng và thay bytes ảnh trong storage có marker. |
 
@@ -171,7 +172,7 @@ Các lệnh test cũ vẫn kiểm tra thiếu/rỗng JWT_SECRET bằng subproces
 
 ## Chưa triển khai và bước tiếp theo
 
-Chưa có endpoint catalog/chat/booking/clash, quản trị tài khoản/settings, preview upload/private GET, callback VNPay hoặc SMTP runner. Chưa tích hợp client thật, không thay client/mock/contract hoặc rebuild dist trong nhiệm vụ này. Chưa có bằng chứng thanh toán sandbox, Mailpit hoặc final delivery ZIP; không tuyên bố R1–R9 hay toàn bộ S1–S5 hoàn thành.
+Chưa có endpoint chat/booking/clash, quản trị tài khoản/settings, preview upload/private GET, callback VNPay hoặc SMTP runner. Catalog có trạng thái riêng ở cuối tài liệu. Chưa tích hợp client thật, không thay client/mock/contract hoặc rebuild dist trong nhiệm vụ này. Chưa có bằng chứng thanh toán sandbox, Mailpit hoặc final delivery ZIP; không tuyên bố R1–R9 hay toàn bộ S1–S5 hoàn thành.
 
 Mâu thuẫn rejected-proposal khi supersede trong file 03 vẫn cần chốt trước endpoint; schema giữ đủ trạng thái, nhiệm vụ này không chọn hành vi. Không dựa vào quyết định PO bên ngoài để thay đổi phạm vi. Bước tiếp theo là HTTP test đỏ và commit riêng cho từng endpoint/rule.
 
@@ -195,3 +196,57 @@ Kiểm chứng thực tế:
 - `git diff -- server/test` rỗng sau commit sửa dữ liệu; so với commit test đỏ chỉ thay chuỗi email trên, không sửa assertion; không có skip/only/todo. `git diff --check` pass. Không cài lại dependency trong nhiệm vụ này; chưa kiểm chứng trình duyệt/client hoặc ownership nghiệp vụ.
 
 Chạy lại bằng Node 22 trong `server/`: `npm.cmd test`. Khi không có DATABASE_URL bên ngoài, test dùng DB cùng URL .env nhưng thêm hậu tố `_test`; khi truyền DATABASE_URL bên ngoài, phải trỏ DB test riêng vì test tạo/reset fixture. Không chạy đồng thời nhiều lệnh test trên cùng DB.
+
+## PA#4 — Catalog public, kiểm chứng ngày 2026-12-13
+
+Phạm vi đúng bốn GET: `/api/catalog/services`, `/api/catalog/packages/{packageId}`, `/api/catalog/gallery`, `/api/catalog/reviews`. `server/src/routes/catalog.js` nhận request và validate; `server/src/services/catalog.js` chiếu đúng field public; `server/src/db/catalog.js` truy vấn PostgreSQL qua pool hiện có. Không bắt buộc token; không thay auth, dependency, client, mock, migration, seed hoặc contract.
+
+- Services lọc exact `serviceType` tối đa 80 ký tự, trả cả service không có package. Gallery cùng filter, limit 1–50/default 12; reviews limit 1–30/default 6. Unknown query bị bỏ qua. Query scalar lặp/object/array, limit rỗng/phân số/ký hiệu số không phải decimal integer/vượt giới hạn trả 400 với một lỗi mỗi field. ID trống hoặc URL encoding hỏng trả 400 `packageId`; không áp regex giới hạn ID khác contract. NUL bị chặn trước khi truyền PostgreSQL. Package không tồn tại trả 404 qua HttpError/error handler hiện có.
+- Giá/bao gồm/makeup và dữ liệu catalog lấy DB, bigint chuyển thành JSON number; tiền cọc dùng PostgreSQL numeric round để tránh sai số; remaining = price - deposit. Không trả service_id/sort_order hoặc cột nội bộ. Không có tên trường SQL từ request; filter, packageId và LIMIT đều dùng placeholders.
+- Contract 02 chưa quy định rõ thứ tự, tie-break, rounding average và average khi rỗng. Lựa chọn triển khai: service/package/gallery theo sort_order tăng rồi id tăng; review theo created_at giảm rồi id giảm. Aggregate toàn bộ reviews độc lập limit trong cùng SQL snapshot, trung bình một chữ số thập phân; rỗng trả averageRating 0, totalReviews 0, reviews []. Đây là lựa chọn triển khai được ghi rõ, không phải quyết định PO đã xác nhận.
+
+Test `server/test/catalog.test.js` tự gọi migration và insert fixture riêng (3 services, 3 packages, 55 gallery items, 35 reviews). Dùng pool thật giới hạn một connection để mọi HTTP query cùng transaction rollback; truncate chỉ các bảng managed trong DB test, đóng pool cuối test. Không cần seed thủ công. Theo cơ chế cũ, nếu không truyền DATABASE_URL bên ngoài thì thêm `_test` vào tên DB từ .env; nếu truyền DATABASE_URL bên ngoài, catalog test dùng đúng database được chỉ định, không bắt hậu tố tên (đã sửa trong mục tương thích máy chấm bên dưới). Không chạy đồng thời nhiều lệnh test trên cùng DB.
+
+Bằng chứng thực tế:
+
+- Checkpoint rỗng `625aef1`, giữ nguyên thay đổi có sẵn của người dùng. Prompt này đã có nguyên văn trong brief.md, Prompt 7 tại `90f1662`, không ghi trùng.
+- Baseline `npm.cmd test` trên Node 22.24.0: 26/26 pass, 6.3 giây trên `127.0.0.1:5432/gradstudio_dev_test`. Lần đầu trong sandbox: 4 pass/9 fail do EACCES localhost, chưa chạy được các subtest DB; chạy ngoài sandbox mới có kết quả baseline pass.
+- `node --test --test-concurrency=1 test/catalog.test.js` trước code: 8 subtest đỏ vì 404 thay vì 200/400; tổng tính cả parent 0 pass/9 fail. Commit đỏ `67d1c60` chỉ chứa test mới.
+- Sau triển khai phần độc lập: 6/8 subtest catalog pass; package detail và positive control S1 đỏ vì thiếu availableExtras. Không thay test hoặc giảm assertion. S1 catalog chưa chạy qua toàn bộ payload nên chưa được coi là bằng chứng pass.
+- Đã tạo DB tạm hoàn toàn trống `gradstudio_catalog_e0dd73bc86a9_test`, chạy riêng catalog test: setup/migration thành công, cùng 6 pass/3 fail tính cả parent; sau rollback schema gradstudio không tồn tại, rồi xóa đúng DB tạm. Đây là bằng chứng setup chạy từ DB trống, không phải bằng chứng toàn bộ test pass.
+- Toàn bộ `npm.cmd test` trên Node 22.24.0 sau code độc lập: 32/35 pass, 3 fail (hai subtest extras và parent), khoảng 7 giây; 26 test cũ vẫn pass. Không skip/todo.
+
+Vướng mắc ở lần đầu: schema/seed chưa lưu availableExtras, nên chưa thể hoàn tất package khi giữ giới hạn cấm hard-code và cấm đổi schema/seed. Người dùng sau đó cho phép bổ sung migration/seed; đã giải quyết bằng lưu trữ PostgreSQL như phần tiếp nối dưới đây. Các số liệu test đỏ/partial bên trên là kết quả lịch sử thực tế, không phải trạng thái cuối.
+
+## PA#4 — Hoàn thiện catalog và lưu availableExtras trong PostgreSQL, 2026-12-13
+
+Đã hoàn thiện đúng bốn GET public của contract 02. Commit triển khai `e948e76` chỉ gồm app.js, routes/catalog.js, services/catalog.js, db/catalog.js, db/migrate.js, db/fixtures.js và migration mới 002_package_extras.sql. Không có tài liệu hoặc thay đổi có sẵn của người dùng trong commit. Không triển khai schedule hay API nghiệp vụ khác; không đổi dependency, auth, client, mock, contract hoặc migration 001.
+
+`packages.available_extras` là JSONB thuộc từng hàng package, lưu array có thứ tự của các object `{code,label,requiresStaffRole}`. Default trong migration backfill hai extras makeup/costume cho mọi package cũ và package mới theo contract; không phải mảng fallback trong route/service. Seed ghi rõ JSON từ `p.availableExtras` trong `server/db/fixtures/catalog.json`, vốn đã có đúng dữ liệu và không cần sửa. Không thêm bảng, nên danh sách managed/reset và 20 bảng hiện có giữ nguyên. Extras 0 VND theo contract; response không tự thêm trường price.
+
+`findPackage()` dùng packageId parameterized, đọc JSONB với jsonb_array_elements/WITH ORDINALITY và chỉ chiếu ba field được phép theo thứ tự lưu trong DB. Service dùng trực tiếp kết quả truy vấn. Test sửa label/thứ tự và thêm field internalCost trong DB: HTTP trả đúng label/thứ tự mới, không lộ field nội bộ. Không có extras cố định hoặc đọc JSON fixture khi xử lý request.
+
+Migration runner nhận hai version theo thứ tự, kiểm tra tất cả checksum đã áp dụng trước khi chạy migration còn thiếu; từ chối version lạ hoặc lịch sử có gap. Thuật toán checksum 001 và file 001 giữ nguyên. Caller tiếp tục quản lý transaction như trước; seed không chạy khi startup.
+
+Bằng chứng cuối:
+
+- Checkpoint tiếp nối rỗng `b603ca3`; test đỏ extras `504b489` chỉ thêm catalog-extras.test.js. Ba subtest đỏ đúng lỗi PostgreSQL 42703, chưa có cột available_extras; tổng 0 pass/4 fail tính parent. Test catalog `67d1c60` giữ nguyên từng byte.
+- Lần chạy đầy đủ đầu sau triển khai: 37/39 pass. Lỗi thật ở setup test extras: pg.Pool.query loại connection khi query bị constraint error, làm ROLLBACK TO SAVEPOINT báo 25P01. Commit `27d1c47` sửa riêng test mới để dùng pool.connect()/release cho hai transaction; không xóa, skip hoặc thay kỳ vọng/assertion. Không sửa các test có trước, kể cả catalog.test.js.
+- `npm.cmd test` với Node 22.24.0 trên gradstudio_dev_test: 39/39 pass, khoảng 8.6 giây; không skip/todo. Có đủ tám subtest catalog và ba subtest extras.
+- Test migration từ application schema trống và từ schema 001 cũ được dựng trực tiếp trong transaction trên DB test: pass; dữ liệu package cũ giữ nguyên ngoài cột mới, checksum 001 giữ nguyên, migrate lặp không đổi trạng thái, checksum 002 bị sửa bị từ chối.
+- Seed test kiểm tra cả ba package có đúng extras contract, mutate DB rồi seed hai lần cho cùng toàn bộ snapshot bảng/tracker; thay label trong fixture tạm cũng được persist đúng, rồi khôi phục fixture chuẩn. Test seed cũ vẫn kiểm tra mọi hàng và hash bytes lặp; tất cả pass.
+- Tạo database hoàn toàn trống gradstudio_catalog_final_5fc01d28994b_test, chạy `node --test --test-concurrency=1` bằng Node 22.24.0 (đúng script npm test): 39/39 pass, khoảng 8.7 giây, không cần seed thủ công; đã xóa đúng DB tạm khi xong. Không reset/migrate/seed database development.
+- S1 catalog đã chạy hết positive controls và cả ba payload injection trên serviceType/packageId/limit, nhận 200 rỗng/404/400 phù hợp; so sánh đủ 20 bảng trước/sau giống nhau. Chỉ là bằng chứng S1 trong phạm vi catalog, không tuyên bố toàn bộ S1 hoặc PA#4 hoàn thành.
+- `git diff --check` và `git diff --cached --check` trước commit triển khai: pass. `git diff -- server/test` rỗng, không có test untracked. So với commit đỏ 67d1c60, catalog.test.js không thay đổi; so với 504b489, extras test chỉ đổi cách giữ connection như nêu trên.
+
+Chưa kiểm chứng browser/client, bài chấm trong container hoặc toàn bộ luồng G1–G11. Database development vẫn cần được áp migration trong một tác vụ vận hành được cho phép; chưa chạy seed/reset development. Hiện runner áp migration trong seed; chạy seed sẽ khôi phục dữ liệu demo theo cơ chế sẵn có, không nên dùng seed như một nâng cấp giữ nguyên dữ liệu development. Các lựa chọn thứ tự/rounding/empty aggregate nêu ở phần catalog vẫn là lựa chọn triển khai khi contract chưa ghi rõ.
+
+
+## Catalog — sửa tương thích máy chấm ngày 2026-12-13
+
+- Contract commit `aca8382` thống nhất top-level message lỗi query catalog là `Invalid query parameters.`; giải thích theo field vẫn nằm trong details. Runtime đã trả đúng nên không sửa route.
+- Test commit `748a6ba` thêm kiểm tra chính xác message HTTP và test resolver database. Regression mới đỏ vì module resolver chưa tồn tại trước triển khai; không coi đây là bằng chứng chạy database tên tùy ý trước sửa.
+- Implementation commit `a0ae895` thêm `server/test-support/database-url.js`, dùng cho hai test catalog. DATABASE_URL từ môi trường ngoài là lựa chọn database test/chấm tường minh, không bị ép hậu tố; người chạy phải chỉ định database dùng riêng cho test. Nếu chỉ có cấu hình .env local, vẫn thêm `_test`. Override rỗng bị từ chối, không fallback sang database development.
+- Node 22.24.0: npm.cmd test đạt 42/42, không skip/todo, khoảng 8.2 giây trên gradstudio_dev_test.
+- Tạo database trống `gradstudio_grading_873a00ee0a0d`, truyền DATABASE_URL tường minh và chạy toàn bộ suite: 42/42 pass, khoảng 8.7 giây, không seed thủ công. Đã xóa chính database tạm sau kiểm tra; không seed/reset database development.
+- Thay đổi test cũ có chủ đích: bỏ ràng buộc tên `_test` không có trong rubric, giữ kiểm tra current_database khớp URL, tăng kiểm tra exact error message; không giảm assertion nghiệp vụ catalog/extras.
