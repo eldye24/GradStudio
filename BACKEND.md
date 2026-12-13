@@ -3,7 +3,7 @@
 ## Nhóm và phạm vi
 
 - 24120097 — Nguyễn Hoàng Nam (theo FRONTEND.md).
-- Đã có khung Express, kiểm tra startup S2, schema PostgreSQL 17 và seed dữ liệu mẫu. Chưa có endpoint nghiệp vụ; chưa hoàn thành toàn bộ PA#4.
+- Đã có khung Express, kiểm tra startup S2, schema PostgreSQL 17, seed và ba endpoint auth thật. Chưa có endpoint nghiệp vụ ngoài auth; chưa hoàn thành toàn bộ PA#4.
 - Quy tắc áp dụng: `AGENT.md`. Contract giữ nguyên trong `docs/api/`.
 
 ## Công nghệ và cấu trúc
@@ -12,7 +12,7 @@ Node.js 22, JavaScript ES modules, Express 5, PostgreSQL 17 qua `pg`, `dotenv`, 
 
 | File | Trách nhiệm |
 | --- | --- |
-| `server/src/app.js` | Factory `createApp()`, không mở cổng khi import; router mặc định rỗng dưới `/api`. Test có thể truyền `apiRouter` riêng. |
+| `server/src/app.js` | Factory `createApp({pool,config})`, gắn `/api/auth`, không mở cổng khi import. Test có thể truyền `apiRouter` riêng. |
 | `server/src/server.js` | `startServer(config)`, kiểm tra DB trước listen, lifecycle và CLI. |
 | `server/src/config/env.js` | Module duy nhất đọc `process.env`; nạp/kiểm tra cấu hình, cho phép truyền `source` và tắt đọc `.env`. |
 | `server/src/db/pool.js` | Pool lấy kết nối duy nhất từ `config.databaseUrl`. |
@@ -47,7 +47,7 @@ Máy khác chỉ cần Node 22 và npm trong PATH, dùng `npm` tương đương 
 | --- | --- |
 | `PORT` | Mặc định 3001 nếu không được cung cấp; nếu có phải gồm chữ số và là số nguyên 1–65535. Listen `0.0.0.0`. |
 | `DATABASE_URL` | Bắt buộc, URL `postgres:` hoặc `postgresql:` có host/database; là nguồn duy nhất cấu hình kết nối. Mẫu trong `.env.example` dùng placeholder credential, cần thay trước khi chạy. |
-| `JWT_SECRET` | Bắt buộc, không được thiếu/rỗng/chỉ khoảng trắng; không fallback. Hiện chỉ được kiểm tra startup, chưa dùng cấp JWT. |
+| `JWT_SECRET` | Bắt buộc, không được thiếu/rỗng/chỉ khoảng trắng; không fallback. Ký/xác minh JWT HS256, hết hạn sau tối đa 24 giờ thực. |
 
 Các dòng còn lại trong `.env.example`: UPLOAD_DIR đã được seed sử dụng; những biến nghiệp vụ còn lại dành cho giai đoạn sau:
 
@@ -59,8 +59,6 @@ Các dòng còn lại trong `.env.example`: UPLOAD_DIR đã được seed sử d
 | `VNP_HASH_SECRET` | Khóa ký VNPay, placeholder. |
 | `VNP_URL` | URL checkout sandbox, chưa tích hợp. |
 | `VNP_RETURN_URL` | URL trình duyệt quay về sau thanh toán, chưa tích hợp. |
-
-Lưu ý có sẵn, không ảnh hưởng schema/seed: `.env.example` có thay đổi của người dùng trước nhiệm vụ và được giữ ngoài các commit lần này. Khi kiểm tra ngày 13/12, VNP_URL đã đúng host sandbox; VNP_RETURN_URL còn dùng cổng 5173 trong khi contract yêu cầu `http://localhost:4173/payment/vnpay-return`. Các biến SMTP chưa được thêm vào mẫu; phải bổ sung khi triển khai reminder. Không có mâu thuẫn contract nào cản trở schema/seed.
 
 `loadSeedConfig()` trong module cấu hình chỉ đọc `DATABASE_URL` và `UPLOAD_DIR`; seed không cần JWT_SECRET và không đọc APP_NOW. Fixture luôn dùng mốc thời gian cố định, không phụ thuộc đồng hồ thực hoặc thời gian nghiệp vụ. Không thêm biến môi trường mới hoặc dependency mới trong nhiệm vụ schema/seed.
 
@@ -173,6 +171,27 @@ Các lệnh test cũ vẫn kiểm tra thiếu/rỗng JWT_SECRET bằng subproces
 
 ## Chưa triển khai và bước tiếp theo
 
-Chưa có login/JWT/roles, endpoint catalog/chat/booking/clash, preview upload/private GET, callback VNPay hoặc SMTP runner. Chưa tích hợp client thật, không thay client/mock/contract hoặc rebuild dist trong nhiệm vụ này. Chưa có bằng chứng thanh toán sandbox, Mailpit hoặc final delivery ZIP; không tuyên bố R1–R9 hay toàn bộ S1–S5 hoàn thành.
+Chưa có endpoint catalog/chat/booking/clash, quản trị tài khoản/settings, preview upload/private GET, callback VNPay hoặc SMTP runner. Chưa tích hợp client thật, không thay client/mock/contract hoặc rebuild dist trong nhiệm vụ này. Chưa có bằng chứng thanh toán sandbox, Mailpit hoặc final delivery ZIP; không tuyên bố R1–R9 hay toàn bộ S1–S5 hoàn thành.
 
 Mâu thuẫn rejected-proposal khi supersede trong file 03 vẫn cần chốt trước endpoint; schema giữ đủ trạng thái, nhiệm vụ này không chọn hành vi. Không dựa vào quyết định PO bên ngoài để thay đổi phạm vi. Bước tiếp theo là HTTP test đỏ và commit riêng cho từng endpoint/rule.
+
+## PA#4 — Auth thật, kiểm chứng ngày 2026-12-13
+
+`POST /api/auth/login` đọc PostgreSQL qua `src/db/users.js`, so sánh bcryptjs, trả cùng 401 INVALID_CREDENTIALS cho sai password/email không tồn tại/account inactive. Email không phân biệt hoa thường, tối đa 120 ký tự và theo cú pháp email HTML (Zod); password 6–72 ký tự. Trường role/userId ngoài contract bị bỏ qua. `src/services/auth.js` ký HS256 với sub/role, iat/exp theo đồng hồ thực, TTL 24 giờ; không đọc APP_NOW.
+
+`GET /api/auth/me` và `POST /api/auth/logout` dùng `src/middleware/auth.js`: verify với allowlist HS256, exp bắt buộc, sub và role hợp lệ; sau đó truy vấn account bằng sub để kiểm tra tồn tại/active trên mọi request. Role dùng từ JWT đã xác minh. Token thiếu/hỏng/hết hạn/bị sửa/sai secret/alg:none/HS384/chưa đến nbf trả 401 UNAUTHORIZED. Account thiếu/khóa có message riêng đúng 01. Unlock cho phép token chưa hết hạn trở lại. DB outage đi qua error handler an toàn, không lộ SQL/stack/secret.
+
+`requireRoles(roles, message)` chuẩn bị cho endpoint sau: thiếu auth trả 401, role sai trả 403. Route role-probe chỉ được lắp trong test; production không có route này. Chưa kiểm tra ownership/assignment của nghiệp vụ, chưa hoàn thành toàn bộ S4. Schema, seed và contract giữ nguyên.
+
+Logout trả `{loggedOut:true,redirectRoute:"/"}`; không refresh token/denylist. JWT sao chép vẫn dùng được cho account active đến expiry hoặc đổi secret. Client hiện lưu token/profile trong localStorage để giữ đăng nhập qua reload; JavaScript cùng origin đọc được nên có rủi ro XSS. Theo quyết định nhóm trong 01/README/09, giữ lựa chọn này; nhiệm vụ auth không nối hoặc kiểm chứng client. Client phải tự xóa token/profile khi logout kể cả API lỗi, và khi gặp 401.
+
+Kiểm chứng thực tế:
+
+- Baseline `npm test`: 19/19 pass trên `127.0.0.1:5432/gradstudio_dev_test`. Lần đầu sandbox chặn localhost (EACCES); chạy lại có quyền kết nối thì pass.
+- Commit test đỏ `d1098a8`: sáu subtest auth thất bại vì endpoint trả 404; 19 test cũ pass. `npm test` chạy tuần tự (`--test-concurrency=1`) để auth/seed không reset cùng DB đồng thời.
+- Commit code `98857d0`: chỉ tám file `server/src/`, sau khi toàn bộ test pass; không chứa tài liệu hoặc thay đổi có sẵn của người dùng.
+- Sửa riêng dữ liệu test tại `ebdfb42`: email injection ban đầu chứa khoảng trắng nên đáng lẽ trả 400, không phải 401; bỏ khoảng trắng, giữ nguyên assertion. Zod mặc định còn từ chối dấu `=` hợp lệ ở local-part; code chọn mẫu HTML có sẵn của Zod. Không đổi contract/seed hoặc assertion để bỏ qua lỗi.
+- Sau triển khai: 26/26 pass trên Node 24.15.0; sau đó chạy lại bằng Node 22.24.0 ở `D:\tools\node22`: 26/26 pass, khoảng 5,5 giây. Bao gồm DB hash thay đổi thật, bốn role/homeRoute, validation, JWT refusals trên cả me/logout, khóa/mở tài khoản, account không tồn tại, logout không revoke và role escalation.
+- `git diff -- server/test` rỗng sau commit sửa dữ liệu; so với commit test đỏ chỉ thay chuỗi email trên, không sửa assertion; không có skip/only/todo. `git diff --check` pass. Không cài lại dependency trong nhiệm vụ này; chưa kiểm chứng trình duyệt/client hoặc ownership nghiệp vụ.
+
+Chạy lại bằng Node 22 trong `server/`: `npm.cmd test`. Khi không có DATABASE_URL bên ngoài, test dùng DB cùng URL .env nhưng thêm hậu tố `_test`; khi truyền DATABASE_URL bên ngoài, phải trỏ DB test riêng vì test tạo/reset fixture. Không chạy đồng thời nhiều lệnh test trên cùng DB.
