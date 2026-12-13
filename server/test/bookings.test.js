@@ -245,6 +245,29 @@ test('R2 R3 S1 S4 booking create/read on isolated PostgreSQL', {timeout:120000},
       finally { await pool.query('DROP TRIGGER booking_test_fail ON gradstudio.bookings'); await pool.query('DROP FUNCTION gradstudio.booking_test_fail()'); }
       assert.equal((await create(body)).id,'GS-1024');
     });
+    await t.test('S1 overlapping assignment failures return one detail per field with valid creation control',async () => {
+      const body=await setup();
+      const r=await refused({...body,staffAssignments:{...assignments,photographerStaffId:'usr_linh',makeupStaffId:'usr_tuan'}},400,'VALIDATION_ERROR');
+      const fields=r.body.error.details.map(d=>d.field);
+      assert.deepEqual([...new Set(fields)],fields);
+      assert.ok(fields.includes('staffAssignments.photographerStaffId'));
+      assert.ok(fields.includes('staffAssignments.makeupStaffId'));
+      await create(body);
+    });
+    await t.test('R3 latest processed success clears old payment error; pending attempt does not invent a result',async () => {
+      await create(await setup());
+      // Only read-model fixtures: no gateway API or fabricated success integration claim.
+      for(const [id,status,failure,processed,created] of [
+        ['oldfailure','Thất bại','insufficient-funds','2026-10-23T06:01:00Z','2026-10-23T06:00:00Z'],
+        ['newsuccess','Đã thanh toán',null,'2026-10-23T07:01:00Z','2026-10-23T07:00:00Z'],
+        ['pending','Chờ thanh toán',null,null,'2026-10-23T08:00:00Z'],
+      ]) await pool.query(`INSERT INTO gradstudio.payment_sessions(id,booking_id,phase,provider_txn_ref,merchant_code,expected_amount,order_info,return_url,checkout_url,request_ip,status,failure_reason,processed_at,created_at,expires_at)
+        VALUES($1::text,'GS-1024','deposit',$1::text,'TEST1234',540000,'read test','http://localhost/return','http://localhost/checkout','127.0.0.1',$2,$3,$4,$5::timestamptz,$5::timestamptz+interval '15 minutes')`,[id,status,failure,processed,created]);
+      const before=await snapshot(); const b=await detail();
+      assert.equal(b.paymentSummary.lastPaymentError,null);
+      assert.equal(b.paymentSummary.depositPaid,false,'session success without applied evidence cannot settle booking');
+      assert.deepEqual(await snapshot(),before);
+    });
     await t.test('R2 PostgreSQL persists booking through app and pool recreation without reseeding',async () => {
       const b=await create(await setup()); const freshPool=createPool({databaseUrl:url.href});
       try { const freshApp=createApp({pool:freshPool,config}); assert.deepEqual(await detail('GS-1024','thao',freshApp),b); }
