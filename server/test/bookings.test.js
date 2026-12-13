@@ -57,7 +57,7 @@ test('R2 R3 S1 S4 booking create/read on isolated PostgreSQL', {timeout:120000},
   // Controlled persisted payment data tests only the GET projection. No fake success API is introduced.
   const evidence = async ({id='late',booking='GS-1024',phase='deposit',applied=false,reason='captured-after-expiry',failure=null,wire='54000000',kind='capture'}={}) => {
     await pool.query(`INSERT INTO gradstudio.payment_sessions(id,booking_id,phase,provider_txn_ref,merchant_code,expected_amount,order_info,return_url,checkout_url,request_ip,status,failure_reason,reconciliation_required,reconciliation_reason,created_at,expires_at,processed_at)
-      VALUES($1,$2,$3,$1,'TEST1234',540000,'controlled GET fixture','http://localhost/return','http://localhost/checkout','127.0.0.1',$4,$5,$6,$7,'2026-10-23T07:00:00Z','2026-10-23T07:15:00Z','2026-10-23T07:20:00Z')`,
+      VALUES($1::text,$2,$3,$1::text,'TEST1234',540000,'controlled GET fixture','http://localhost/return','http://localhost/checkout','127.0.0.1',$4,$5,$6,$7,'2026-10-23T07:00:00Z','2026-10-23T07:15:00Z','2026-10-23T07:20:00Z')`,
     [id,booking,phase,failure?'Thất bại':'Đã thanh toán',failure,reason!==null,reason]);
     await pool.query(`INSERT INTO gradstudio.payment_evidence(id,session_id,booking_id,phase,source,evidence_kind,canonical_result_hash,verified_fields,actual_wire_amount,merchant_code,provider_transaction_no,response_code,transaction_status,applied_to_booking,applied_amount,reconciliation_reason,recorded_at)
       VALUES($1,$2,$3,$4,'verified_return',$5,$2,'{}',$6,'TEST1234',$7,'00','00',$8,$9,$10,'2026-10-23T07:20:00Z')`,
@@ -114,7 +114,7 @@ test('R2 R3 S1 S4 booking create/read on isolated PostgreSQL', {timeout:120000},
     });
     await t.test('R3 class count is required from booking body, bounded and integer; exact half-up rounding and snapshots persist',async () => {
       const pkg=JSON.parse(await readFile(new URL('../db/fixtures/catalog.json',import.meta.url))).services.find(s=>s.serviceType==='Kỷ yếu lớp').packages[0];
-      const body=await setup({body:{...inquiry,packageId:pkg.id,serviceType:'Kỷ yếu lớp',soLuongNguoi:30},slot:{...afternoon,makeupSlot:null}});
+      const body=await setup({body:{...inquiry,extras:[],packageId:pkg.id,serviceType:'Kỷ yếu lớp',soLuongNguoi:30},slot:{...afternoon,makeupSlot:null}});
       for(const n of [undefined,null,0,1001,1.5,'30']) await refused({...body,soLuongNguoi:n},400,'VALIDATION_ERROR','soLuongNguoi');
       // Odd unit price exercises the documented nearest-VND .5 boundary, without changing seed.
       await pool.query('UPDATE gradstudio.packages SET price=350005 WHERE id=$1',[pkg.id]);
@@ -128,7 +128,7 @@ test('R2 R3 S1 S4 booking create/read on isolated PostgreSQL', {timeout:120000},
       await pool.query("UPDATE gradstudio.packages SET price=9007199254740991 WHERE id='pkg_grad_premium'");
       const b=await create(body); assert.equal(b.paymentSummary.totalAmount,9007199254740991);
       assert.equal(b.paymentSummary.depositAmount,2702159776422297); assert.equal(b.paymentSummary.remainingAmount,6305039478318694);
-      const classBody=await setup({body:{...inquiry,packageId:'pkg_yearbook',serviceType:'Kỷ yếu lớp',soLuongNguoi:2},slot:{...afternoon,makeupSlot:null}});
+      const classBody=await setup({body:{...inquiry,extras:[],packageId:'pkg_yearbook',serviceType:'Kỷ yếu lớp',soLuongNguoi:2},slot:{...afternoon,makeupSlot:null}});
       await pool.query("UPDATE gradstudio.packages SET price=9007199254740991 WHERE id='pkg_yearbook'");
       await refused({...classBody,soLuongNguoi:2},400,'VALIDATION_ERROR','soLuongNguoi');
     });
