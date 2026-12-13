@@ -45,7 +45,11 @@ export function loadConfig(options) {
       throw new Error('APP_NOW must be a valid ISO timestamp with an explicit UTC offset');
     }
   }
-  return Object.freeze({ port: Number(portText), databaseUrl: env.DATABASE_URL, jwtSecret: env.JWT_SECRET, appNow });
+  // Gateway validity is checked only at checkout, so missing payment configuration
+  // does not prevent unrelated APIs or persisted-session reads from starting.
+  const vnpay=Object.freeze({tmnCode:env.VNP_TMN_CODE,hashSecret:env.VNP_HASH_SECRET,
+    url:env.VNP_URL,returnUrl:env.VNP_RETURN_URL});
+  return Object.freeze({ port: Number(portText), databaseUrl: env.DATABASE_URL, jwtSecret: env.JWT_SECRET, appNow, vnpay });
 }
 
 // Seed does not issue tokens or start HTTP, and therefore does not need JWT_SECRET.
