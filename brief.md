@@ -284,4 +284,44 @@ Trả lời bằng tiếng Việt, gồm:
 - Lệnh để tôi tự chạy lại.
 - Bước tiếp theo: thiết kế schema và seed từ contract.
 
+## Prompt 4:
+Đọc file quy tắc dự án, toàn bộ docs/api/, GradStudio final project brief và rubric PA#4.
+
+Dựa trên contract đã chốt, đề xuất thiết kế database PostgreSQL 17 và kế hoạch seed cho GradStudio.
+
+Yêu cầu trình bày:
+1. Danh sách bảng và mục đích của từng bảng.
+2. Các trường: kiểu dữ liệu, bắt buộc/nullable, giá trị mặc định.
+3. Khóa chính, khóa ngoại, UNIQUE, CHECK và index cần thiết.
+4. Quan hệ giữa các bảng, kèm sơ đồ Mermaid.
+5. Bảng đối chiếu thiết kế với endpoint và các quy tắc R1–R9, S1–S5 liên quan.
+6. Phân biệt ràng buộc do database bảo vệ và quy tắc cần transaction hoặc code xử lý, nhất là chống trùng lịch và xử lý thanh toán lặp.
+7. Kế hoạch seed: tài khoản demo, mật khẩu được băm, gói chụp, tài nguyên, lịch bận và các fixture mà contract yêu cầu.
+8. Cách bảo đảm mỗi file contract chạy độc lập từ seed mới; GS-1024 được tạo qua request theo contract, không seed sẵn thành booking đã xác nhận.
+9. Cách seed chạy trên database rỗng và chạy lại vẫn cho cùng trạng thái.
+10. Những điểm còn thiếu hoặc mâu thuẫn cần nhóm quyết định.
+
+Giữ thiết kế vừa đủ cho yêu cầu, không tự bổ sung tính năng ngoài phạm vi. Không thay đổi contract để làm thiết kế dễ hơn.
+
+Lần này chỉ trả bản thiết kế bằng tiếng Việt trong chat. Không sửa file, không viết SQL/migration hoặc script seed, không cài thư viện, không chạy thay đổi database và không tạo commit.
+
+## Prompt 5:
+
+Triển khai schema PostgreSQL 17 và seed theo bản thiết kế vừa được duyệt, tuân thủ file quy tắc dự án và contract hiện tại.
+
+Phạm vi:
+- Lưu schema/migration trong repository.
+- Viết npm run seed để tạo cấu trúc và khôi phục bộ dữ liệu mẫu.
+- Băm mật khẩu tài khoản demo.
+- Chỉ thao tác trên database phát triển/test được xác định rõ qua DATABASE_URL.
+- Không triển khai endpoint nghiệp vụ, không sửa client/, mock/ hoặc contract.
+
+Trước khi thay đổi database, xác nhận đúng database mục tiêu mà không in credential. Không xóa dữ liệu ngoài phạm vi.
+
+Viết kiểm tra có ý nghĩa cho: tạo cấu trúc từ database rỗng, quan hệ/ràng buộc quan trọng, dữ liệu mẫu đúng contract và seed chạy hai lần vẫn cho cùng trạng thái. Giữ test hiện có; không làm yếu test để chạy qua. Với test mang mã R/S, phải tuân thủ thứ tự test thất bại → commit test → triển khai.
+
+Chạy toàn bộ test, cập nhật BACKEND.md theo công việc thực tế. Tạo commit cục bộ theo từng phần, chỉ gồm file thuộc nhiệm vụ; không push hoặc viết lại lịch sử.
+
+Nếu phát hiện thiết kế cần thay đổi, báo rõ nguyên nhân trước khi thay đổi cấu trúc đã duyệt. Cuối cùng báo cáo file thay đổi, kiểm tra đã chạy, commit và phần còn thiếu.
+
 Không tuyên bố toàn bộ PA#4 hoàn thành sau nhiệm vụ dựng khung này.
