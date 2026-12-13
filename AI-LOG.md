@@ -315,3 +315,19 @@ Asked for: Inspect repo rules (`AGENT.md`/`AGENTS.md`/`CLAUDE.md`), `docs/api/`,
 Kept: Express backend foundation, S2 startup validation, HTTP error-handling tests, and updated project documentation/logs.
 Changed: N/A
 Rejected: N/A
+
+## 2026-12-13 — Design PostgreSQL 17 database schema and idempotent seed plan for GradStudio PA#4 (design proposal only)
+
+Tool: Claude
+Asked for: Review repo rules, `docs/api/`, the project brief, and the PA#4 rubric, then propose a scoped PostgreSQL 17 database schema and idempotent seed plan in Vietnamese in chat—without modifying files, writing SQL/scripts, installing packages, changing the database, or committing—covering tables, columns, keys/constraints/indexes, Mermaid ERD, endpoint and R1–R9/S1–S5 traceability, DB vs. transaction/application enforcement (scheduling overlap and payment idempotency), demo/fixture seeding (with `GS-1024` created via API rather than pre-seeded), standalone contract-file isolation, and open contract ambiguities.
+Kept: Core 10-section PostgreSQL 17 schema and idempotent seed plan aligned with the PA#4 API contracts.
+Changed: Refined six schema and concurrency details upon review: added `UNIQUE (id, conversation_id)` on `schedule_proposals` to support composite FK `(proposal_id, conversation_id)` from `bookings`; enforced composite FK `(proposal_id, conversation_id)` on `messages`; enforced composite FK `(session_id, booking_id, phase)` to `payment_sessions` for session-linked payment evidence while allowing nullable sessions for historical evidence; specified `READ COMMITTED` isolation with fixed-order resource locking followed by a dedicated overlap query; clarified VNPay transaction uniqueness at the session level so multiple valid evidences can belong to the same session; and standardized `messages` type values (`text`, `booking_inquiry`, `schedule_proposal`).
+Rejected: N/A
+
+## 2026-12-13 — Implement PostgreSQL 17 schema, idempotent seed, and schema/seed tests (`server/`, `BACKEND.md`)
+
+Tool: Claude
+Asked for: Implement the approved PostgreSQL 17 schema/migration and `npm run seed` (with hashed demo account passwords) targeting `DATABASE_URL`—without adding business endpoints or modifying `client/`, `mock/`, or contracts: verify the target DB without exposing credentials, add schema and idempotent seed tests (following failing-test → commit → implement for R/S-coded tests), run the full test suite, update `BACKEND.md`, and create clean scoped local commits without pushing or rewriting history.
+Kept: PostgreSQL 17 schema/migration, idempotent `npm run seed` with hashed passwords, schema/seed tests, and updated `BACKEND.md`.
+Changed: N/A
+Rejected: N/A
