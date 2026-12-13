@@ -59,7 +59,7 @@ test('real PostgreSQL authentication HTTP contract', { timeout: 60000 }, async t
         assert.deepEqual((await request(app).post('/api/auth/login').send({ email:'linh@gradstudio.test',password:'password123' }).expect(401)).body, credentials);
         await login('linh', { password:'changed123' });
       } finally { await pool.query('UPDATE gradstudio.users SET password_hash=$1 WHERE id=$2', [old, 'usr_linh']); }
-      for (const email of ['unknown@gradstudio.test', "linh' OR '1'='1@gradstudio.test"]) {
+      for (const email of ['unknown@gradstudio.test', "linh'or'1'='1@gradstudio.test"]) {
         assert.deepEqual((await request(app).post('/api/auth/login').send({ email, password:'incorrect123' }).expect(401)).body, credentials);
       }
     });
