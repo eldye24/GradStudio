@@ -127,6 +127,7 @@ The main Example requests below create their own `conv_1024` and `prop_1024_1` a
 - **1-to-1 Cardinality & Message Routing Rules:**
   - Each conversation links to at most **1 booking** (`bookingId`). Each customer has at most **1 open conversation without a booking** (`status` neither `"Hoàn thành"` nor `"Đã chốt lịch"`, and `bookingId == null`).
   - From the catalogue, both request types first reuse the customer's open unbooked thread, if one exists. Without one, a structured request creates a thread. A text-only request instead uses the customer's non-completed thread with the latest message. It starts a new thread if no non-completed thread exists.
+  - For latest-message routing, compare message timestamps first. Equal timestamps (including a fixed `APP_NOW`) must be resolved by persisted message append order across that customer's conversations, never by conversation ID. New messages receive an order greater than all existing messages for that customer, under the same customer lock used by routing; this order survives app/server restart. Existing seeded messages with tied local orders retain the timestamp fallback (e.g. Linh's seeded latest message in `conv_1023`). Do not alter business timestamps to manufacture uniqueness.
   - Within a selected conversation, use `POST /api/conversations/{conversationId}/messages` for text. For a new structured request from an already-booked conversation, use `POST /api/conversations`. It goes to a separate unbooked conversation, reusing an open unbooked thread if one already exists and creating one otherwise.
   - Submitting a structured request updates `conversation.inquiry` and appends a `booking_inquiry` message with its own `inquiry` snapshot. A text-only consultation appends a `text` message and leaves any existing inquiry unchanged. New text-only threads return `inquiry: null`.
 - **Schedule Proposal Superseding Rules:**
@@ -1103,7 +1104,35 @@ Content-Type: application/json
 
 ---
 
+## Path identifier encoding
+
+All chat path IDs must have valid URL percent encoding and decode to valid UTF-8. After authentication, malformed encoding returns `400 VALIDATION_ERROR`, using the common error handler and one detail per invalid field (`conversationId`, `proposalId`). It must not return 500 or echo parser internals. This applies to detail, messages, proposals and proposal response paths; invalid input changes no data or counters. A correctly encoded, syntactically valid but nonexistent ID still returns 404.
+
+Using this file's login prerequisites, these checks require no conversation creation:
+
+```http
+GET /api/conversations/%FF HTTP/1.1
+Authorization: Bearer {{token:linh}}
+```
+
+```http
+HTTP/1.1 400 Bad Request
+Content-Type: application/json
+
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Invalid path parameters.",
+    "details": [{ "field": "conversationId", "message": "conversationId must use valid URL encoding." }]
+  }
+}
+```
+
+`GET /api/conversations/%E0%A4%A` returns the same response. For `POST /api/conversations/conv_1024/proposals/%FF/respond` with `{"decision":"accepted"}` and Linh's token, return the same 400 envelope with detail `{"field":"proposalId","message":"proposalId must use valid URL encoding."}`; path encoding validation happens before resource lookup. If both path IDs have invalid encoding, include one detail for each. Missing/invalid authentication still returns 401.
+
 ## Changes
+
+- 2026-12-13 — Correct fixed-APP_NOW latest-message routing by specifying persisted append-order comparison when timestamps tie, instead of conversation-ID comparison. Clarify malformed percent/UTF-8 path IDs as field-specific 400 VALIDATION_ERROR, with self-contained examples using only this file's logins. These clarify existing routing/validation promises; no schema, seed or booking change is required.
 
 - 2026-12-13 — Team-authorized clarification: refuse reopening an accepted, unbooked conversation when the same customer has another open unbooked thread, with 409 INVALID_STATE_TRANSITION and no changes to either thread, proposals, messages or counters. Preserve the one-open-thread constraint without closing/merging conversations; specify both serial outcomes for concurrent inquiry routing and proposal replacement. Added a self-contained alternative example below, using only this file's fresh-seed prerequisites. No booking endpoint or schema change is authorized by this clarification.
 
@@ -1159,3 +1188,7 @@ Content-Type: application/json
 ```
 
 GET detail of A and B again: both responses retain the same conversation fields, proposals and messages. A remains `"Đã chốt lịch"`, `prop_1024_1` remains `"accepted"`, and A still has `canCreateBooking: true`; B remains open. No new proposal/message or counter allocation occurs. B being `"Đang tư vấn"` instead also blocks reopening A. This example does not create a booking or complete R2.
+
+### Fixed-clock latest-message routing check
+
+From the same independent setup above, send the afternoon proposal to B (`{{conversationBId}}`) as Thảo, then accept B's returned proposal as Linh using the proposal/response bodies in this file. A and B are now both accepted with no booking. With fixed `APP_NOW`, POST a new text message to A using `/api/conversations/conv_1024/messages`, then POST `/api/conversations` with only `{"initialMessage":"Tiếp tục hội thoại vừa nhắn."}`. Expect 200, `routedToExisting: true`, `conversation.id: "conv_1024"`; B's higher ID must not win. Send a new message to B and repeat the text-only catalog request: it now routes to B. Timestamps may all remain identical. An application restart without reseeding must preserve these choices.
