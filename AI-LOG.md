@@ -339,3 +339,11 @@ Asked for: Read `AGENT.md`, `docs/api/README.md`, `docs/api/01-auth.md`, account
 Kept: Real JWT authentication endpoints (`login`, `me`, `logout`), auth and role-checking middleware, HTTP auth test suite, and updated project documentation/logs.
 Changed: N/A
 Rejected: N/A
+
+## 2026-12-13 — Implement public catalog APIs (`services`, `packages/{packageId}`, `gallery`, `reviews`) and test-first suite (`server/`, `BACKEND.md`, `AI-LOG.md`, `brief.md`)
+
+Tool: Claude
+Asked for: Read `AGENT.md`, `docs/api/README.md`, `docs/api/02-catalog.md`, brief, rubric, and existing server code, then implement the four public PostgreSQL-backed catalog endpoints (`GET /api/catalog/services`, `GET /api/catalog/packages/{packageId}`, `GET /api/catalog/gallery`, `GET /api/catalog/reviews`) without touching `client/`, `mock/`, schema/migrations, seed, auth, or contracts: enforce contract response shapes, parameterized SQL with allowlisted dynamic fields, and unified 400/404 error envelopes; follow a strict test-first workflow on an isolated empty database (covering valid responses, filters/limits, invalid inputs, missing packages, empty results, and `S1` injection tests with positive controls—committing failing tests before implementation); verify with `npm test` on Node 22 and `git diff --check`; commit code separately; and update `brief.md`, `AI-LOG.md` (`## PA#4`), and `BACKEND.md` unstaged for review.
+Kept: Core implementation of the four public catalog endpoints, parameterized queries, error handling, and project documentation updates.
+Changed: Post-review identified two follow-up fixes needed before sign-off: (1) relax the `_test` database suffix requirement in `server/test/catalog.test.js` (line 35) and `server/test/catalog-extras.test.js` (line 25) so grading environments passing an arbitrary `DATABASE_URL` (e.g., `grading`) work while preserving local test DB isolation, logging the rationale; and (2) reconcile the outer 400 error message discrepancy on `GET /api/catalog/gallery?limit=1.5` (`"Invalid query parameters."` vs. `"limit must be an integer between 1 and 50."` in `docs/api/02-catalog.md` line 399), logging `## Changes` if the contract is updated and adding exact message assertions.
+Rejected: N/A
