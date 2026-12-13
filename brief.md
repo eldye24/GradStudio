@@ -818,3 +818,187 @@ Nếu contract chưa đủ:
 - Nếu cần quyết định sản phẩm mới hoặc thay đổi schema/seed, báo lại trước khi triển khai phần phụ thuộc; tiếp tục các phần độc lập.
 
 Không triển khai checkout, callback, hoàn tiền hoặc giao diện trong task này. Không tạo giao dịch thành công giả qua API. POST booking mới vẫn có trạng thái Chờ cọc 30%, chưa nhận tiền và chưa giữ tài nguyên.
+
+## Prompt 13:
+Triển khai riêng checkout và xem phiên thanh toán của GradStudio PA#4 theo contract 06. Làm tuần tự theo test-first, không dùng sub-agent.
+
+1. Đọc và kiểm tra trước khi sửa
+
+- Đọc AGENT.md và các hướng dẫn áp dụng trong repository.
+- Đọc GradStudio-final-project-brief.md, PA4-rubric-express-back-end.md, docs/api/README.md và toàn bộ docs/api/06-payments.md.
+- Đọc các phần liên quan trong contract 05 về giá, paymentSummary, held deposit và điều kiện thanh toán 70%.
+- Kiểm tra auth, booking, schema payment_sessions/payment_evidence, seed, configuration module và test resolver hiện có.
+- Kiểm tra git status, lịch sử commit và baseline.
+- Giữ nguyên thay đổi có sẵn của người dùng; checkpoint đúng phạm vi theo AGENT.md. Không dùng git add . để gom thay đổi.
+- Không đọc/in nội dung secret ra terminal hoặc đưa credentials vào log.
+
+2. Phạm vi
+
+Chỉ triển khai:
+- POST /api/payments/checkout
+- GET /api/payments/{sessionId}
+
+Được bổ sung helper VNPay, config, route/service/data access và test cần thiết cho hai endpoint.
+
+Checkout phải hỗ trợ cả deposit và final theo contract, dù luồng kiểm tra chính bắt đầu từ cọc. Có thể dùng fixtures đã seed để kiểm tra final; không cần triển khai chọn ảnh hoặc công việc Staff trong task này.
+
+Chưa triển khai:
+- POST /api/payments/callback.
+- IPN/webhook, querydr hoặc refund API.
+- Xác nhận cọc, giữ tài nguyên, tạo task/reminder.
+- Đổi/hủy booking, frontend hoặc API nghiệp vụ khác.
+
+3. Cấu hình và nguồn tham chiếu VNPay
+
+- VNPay sandbox PAY 2.1.0, giữ thiết kế đã chọn trong contract.
+- Đọc credentials qua module cấu hình tập trung:
+  VNP_TMN_CODE
+  VNP_HASH_SECRET
+  VNP_URL
+  VNP_RETURN_URL
+- Dùng sandbox URL và return URL đã quy định:
+  https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+  http://localhost:4173/payment/vnpay-return
+- Không tin return URL, merchant, số tiền, thời hạn hoặc trạng thái do client gửi.
+- Không hard-code credentials hoặc dùng khóa fallback.
+- Thiếu/sai cấu hình gateway phải trả lỗi an toàn theo contract, không phát URL giả và không để lại phiên thanh toán dở.
+- Không làm hỏng các API không liên quan chỉ vì môi trường chưa cấu hình gateway, trừ khi contract có yêu cầu startup khác.
+- Nếu cần xác minh chi tiết kỹ thuật VNPay, đọc nguồn chính thức được contract dẫn và ghi rõ kết quả; không âm thầm thay đổi protocol của contract.
+- Không đăng ký tài khoản, dùng credentials công khai trên mạng hoặc giao dịch tiền thật.
+- Không yêu cầu tôi gửi secret vào chat; credentials thực tế chỉ được đặt trong server/.env cục bộ.
+
+4. POST /api/payments/checkout
+
+Auth và nghiệp vụ:
+- Chỉ active Customer sở hữu booking được tạo checkout.
+- Validate body, phase và các trường theo đúng contract; unknown/server-controlled overrides xử lý theo README.
+- Booking không tồn tại trả 404; không có quyền trả đúng 403; thiếu/sai token trả 401.
+- Số tiền lấy từ booking đã lưu, không tính lại từ catalog hiện tại và không nhận tiền từ client.
+- Deposit chỉ được tạo khi booking và khoản cọc đáp ứng contract.
+- Final chỉ được tạo khi booking đã xác nhận, đã trả cọc, photography hoàn thành và có danh sách ảnh chọn hợp lệ.
+- Chặn trả lại phase đã thanh toán.
+- Khoản cọc đang bảo lưu hoặc evidence cần đối soát phải chặn thu lại theo contract, kể cả khi booking paid flags chưa được áp dụng.
+- Không suy ra “đã trả tiền” chỉ từ session status.
+
+Phiên đang chờ và hết hạn:
+- Tuân thủ chính xác giới hạn active session của contract 06 và schema hiện có.
+- Nếu đã có phiên Chờ thanh toán còn hạn, trả 409 PENDING_PAYMENT_BLOCK cùng thông tin hết hạn theo contract; không tạo thêm ID/row.
+- Không tự trả 201 với một phiên mới hoặc thay thế phiên cũ còn hạn.
+- Hết hạn dùng thời gian thật và điều kiện now >= expiresAt.
+- APP_NOW không quyết định hoặc kéo dài thời hạn thanh toán.
+- Nếu cần chuyển phiên cũ sang timeout để tạo phiên mới, làm đúng contract trong transaction, giữ lịch sử và không thay đổi booking money.
+- Đóng tab, mất kết nối hoặc chưa có browser return không phải bằng chứng gateway báo thất bại.
+- Kết quả hủy/thất bại chỉ được xác nhận qua callback xác minh ở task sau.
+
+Tạo phiên:
+- Lưu session và provider reference duy nhất, expected amount, phase, merchant, currency, order info, deadline và các field cần thiết theo contract trước khi trả URL.
+- Mỗi lần thử mới có session ID/providerTxnRef mới.
+- Dùng transaction/booking lock phù hợp để hai checkout đồng thời không tạo hai active session hoặc gây constraint-error 500.
+- Đọc lại eligibility sau khi lấy lock, tránh quyết định dựa trên dữ liệu cũ.
+- Tránh lock order xung đột với chat/booking và thiết kế callback tương lai; ghi lại thứ tự khóa.
+- Không giữ transaction mở qua thao tác người dùng trên trang VNPay.
+- Lỗi tạo URL/lưu dữ liệu phải rollback đúng phạm vi; không để lại active session không sử dụng được.
+
+VNPay URL:
+- Các field, canonicalization và HMAC-SHA512 đúng contract 06.
+- VNPay wire amount = số tiền integer VND của session × 100; tính chính xác, không dùng phép tính gây mất precision.
+- Validate giới hạn wire amount/provider fields trước khi ghi phiên.
+- CreateDate/ExpireDate dùng thời gian thật, định dạng GMT+7; expiry lưu trong DB phải khớp hạn gửi VNPay.
+- Tuân thủ cửa sổ 15 phút đang được contract chọn.
+- Encode đúng dấu cách, dấu cộng, phần trăm và tiếng Việt.
+- Không đưa VNP_HASH_SECRET hoặc dữ liệu nội bộ vào URL/JSON/log.
+- Xử lý request IP theo contract và cấu hình proxy thực tế; không tự tin mọi X-Forwarded-For do client gửi.
+- Response đúng status, field names, nullability và các provider/reconciliation fields trong contract.
+
+5. GET /api/payments/{sessionId}
+
+- Chỉ active owner Customer hoặc active Admin được phép xem.
+- Không cho Staff/Superadmin truy cập nếu contract không cho.
+- Validate sessionId, gồm URL encoding hỏng → 400 theo error envelope.
+- Session không tồn tại → 404; sai owner → phản hồi theo contract.
+- Trả trạng thái persisted/derived theo contract, không tin query/browser status.
+- Phiên pending còn hạn không bị đánh dấu thành công hoặc thất bại.
+- Phiên chưa xử lý đã hết hạn hiển thị Thất bại/timeout đúng contract; không gia hạn session hoặc tự tạo kết quả gateway.
+- Phiên đã xử lý/reconciliation vẫn giữ kết quả sau expiry và sau restart.
+- Trả bookingStatus và depositHeldReason đúng dữ liệu có thật.
+- Không thay đổi booking status, paid flags, resource reservation, task, selection hoặc reminder.
+- Không trả secret, signed raw query hoặc các field ngoài allowlist contract.
+
+6. Test-first bắt buộc
+
+A. Chạy baseline toàn bộ npm test bằng Node 22, ghi kết quả thật.
+
+B. Viết HTTP tests với Express và PostgreSQL thật:
+- Tự chuẩn bị schema/fixtures trên DB test riêng.
+- Dùng resolver DATABASE_URL hiện có; không ép tên database của máy chấm có hậu tố _test.
+- Không seed/reset database development.
+- Dùng controlled gateway credentials riêng cho test.
+- Test checkout không được gọi Internet hoặc yêu cầu credentials sandbox thực tế.
+
+C. Bao phủ ít nhất:
+- Deposit checkout hợp lệ: đúng amount, phase, session/reference, fields và URL.
+- Final checkout hợp lệ bằng fixture có đủ điều kiện.
+- Chặn final trước khi photography hoàn thành hoặc trước khi chọn ảnh.
+- Gửi tiền/owner/status/return URL giả không override dữ liệu server.
+- Giá catalog thay đổi không đổi amount của booking đã snapshot.
+- Thiếu token, sai role, sai owner, account inactive và session không tồn tại.
+- Body/path sai kiểu, phase sai, missing fields và URL encoding hỏng.
+- Credentials gateway thiếu không tạo phiên hoặc URL giả, không lộ secret.
+- Checkout URL có checksum đúng theo vector/expected canonical string độc lập; không chỉ dùng chính helper production để tính expected.
+- Encoding tiếng Việt, dấu cách, dấu cộng và phần trăm.
+- Thời gian gửi VNPay khớp createdAt/expiresAt đã lưu; APP_NOW quá khứ/tương lai không kéo dài checkout.
+- Một phiên pending chưa hết hạn chặn lần tạo tiếp theo; lỗi có thời điểm hết hạn.
+- Hai checkout đồng thời chỉ có một active session, kết quả hợp lệ theo contract, không 500.
+- Phiên timeout cho phép thử mới theo contract, giữ lịch sử và reference mới.
+- Phase đã trả tiền, cọc bảo lưu và evidence cần đối soát chặn charge lại.
+- GET owner/Admin đúng response; người không có quyền bị chặn.
+- GET timeout không làm thay đổi booking money.
+- Completed/reconciliation session không bị biến thành timeout sau expiry.
+- Rollback khi insert/update bị cưỡng bức lỗi, không để lại trạng thái dở.
+- Checkout và GET không tạo tài nguyên/công việc/reminder hoặc tự đánh dấu booking paid.
+- App/pool recreation vẫn đọc được session cũ.
+- S1 injection-like parameters không mở rộng quyền/dữ liệu hoặc gây 500.
+
+D. Tên test dùng R3/R8/S1/S4 khi phù hợp. Mỗi nhóm refusal phải có positive control thành công.
+
+E. Chạy test đỏ, xác nhận thất bại đúng nguyên nhân rồi commit test riêng trước implementation.
+
+F. Triển khai để test pass. Không sửa/xóa/skip hoặc làm yếu assertion, contract hay seed để che lỗi code.
+
+G. Nếu test setup có lỗi, báo rõ, sửa và commit riêng; ghi log trung thực.
+
+H. Chạy toàn bộ npm test trên Node 22, git diff --check, kiểm tra git diff -- server/test và test untracked. Không để .skip/.only/todo hoặc pool/server/timer chưa đóng.
+
+I. Commit implementation riêng sau khi kiểm tra đạt.
+
+7. Giới hạn thay đổi
+
+- Không sửa auth, catalog, chat, schedule, schema/migrations, seed, client/, mock/ hoặc dependencies ngoài nhu cầu đã được cho phép.
+- Có thể đọc booking/payment data và bổ sung query/helper cần thiết trong phạm vi payment.
+- Nếu schema/contract không đủ, báo chính xác điểm thiếu; không dùng bộ nhớ thay persistence hoặc tự mở rộng schema.
+- Nếu cần sửa contract, giải thích lý do, thêm Changes và commit contract riêng trước test/code liên quan.
+- Không push, amend, reset, stash hoặc viết lại lịch sử.
+- Giữ thay đổi có sẵn server/.env.example; chỉ stage hunk do task này tạo nếu cần commit cấu hình mẫu.
+- Mọi biến server đọc phải được liệt kê trong .env.example và BACKEND.md; không lưu secret thật.
+
+8. Tài liệu và kết quả
+
+- Ghi nguyên prompt thực tế vào brief.md theo thứ tự, không trùng.
+- Cập nhật AI-LOG.md dưới PA#4: yêu cầu, thay đổi, lỗi thật/cách kiểm tra/sửa, tests và commit.
+- Cập nhật BACKEND.md về checkout, GET session, biến cấu hình, thời gian và lock order.
+- Để tài liệu ngoài commit implementation để tôi review riêng.
+- Phân biệt test local với bằng chứng sandbox: URL có chữ ký từ test key không chứng minh thanh toán VNPay thật thành công.
+- Vì callback chưa triển khai, không tuyên bố hoàn thành R4/R8 hoặc toàn luồng thanh toán.
+- Không tự điều hướng/mở browser checkout trong task này.
+
+Kết thúc, báo bằng tiếng Việt:
+1. Endpoint/file đã triển khai.
+2. Cách tính amount, ký URL, quản lý deadline và chặn checkout trùng.
+3. Kết quả baseline, test đỏ và test cuối trên Node 22.
+4. Kết quả concurrency, rollback và persistence.
+5. Hash commit contract nếu có, test đỏ và implementation.
+6. Thay đổi test sau commit đỏ, nếu có.
+7. File chưa commit.
+8. Credentials/bằng chứng sandbox còn thiếu và các phần chưa kiểm chứng.
+
+Dừng sau checkout và GET session. Chưa triển khai callback hoặc xác nhận booking.
