@@ -36,9 +36,11 @@ export async function routeConversation(client, customerId, structured) {
     ORDER BY c.updated_at DESC,c.id DESC LIMIT 1 FOR UPDATE OF c`,[customerId])).rows[0];
   if (open || structured) return open?.id;
   return (await client.query(`SELECT c.id FROM gradstudio.conversations c
+    LEFT JOIN LATERAL (SELECT created_at,order_no FROM gradstudio.messages WHERE conversation_id=c.id
+      ORDER BY created_at DESC,order_no DESC LIMIT 1) latest ON true
     WHERE c.customer_id=$1 AND c.status<>'Hoàn thành'
-    ORDER BY (SELECT max(created_at) FROM gradstudio.messages WHERE conversation_id=c.id) DESC NULLS LAST,
-      c.updated_at DESC,c.id DESC LIMIT 1 FOR UPDATE OF c`,[customerId])).rows[0]?.id;
+    ORDER BY latest.created_at DESC NULLS LAST,latest.order_no DESC NULLS LAST,
+      c.updated_at DESC,c.created_at DESC LIMIT 1 FOR UPDATE OF c`,[customerId])).rows[0]?.id;
 }
 
 // Call while holding the customer's row lock, shared with inquiry routing.
@@ -76,10 +78,14 @@ export async function updateConversation(client, id, status, now, inquiry) {
 }
 
 export async function insertMessage(client, id, user, type, content, now, { inquiry=null,proposalId=null }={}) {
+  // Every caller holds the customer's row lock. Allocate append order across all
+  // that customer's threads so frozen business timestamps cannot hide a new message.
   const messageId = await nextId(client,'message');
   await client.query(`INSERT INTO gradstudio.messages
     (id,conversation_id,sender_id,message_type,content,inquiry_snapshot,proposal_id,created_at,order_no)
-    SELECT $1,$2,$3,$4,$5,$6,$7,$8,COALESCE(max(order_no),0)+1 FROM gradstudio.messages WHERE conversation_id=$2`,
+    SELECT $1,$2,$3,$4,$5,$6,$7,$8,COALESCE(max(m.order_no),0)+1
+    FROM gradstudio.messages m JOIN gradstudio.conversations c ON c.id=m.conversation_id
+    WHERE c.customer_id=(SELECT customer_id FROM gradstudio.conversations WHERE id=$2)`,
   [messageId,id,user.id,type,content,inquiry,proposalId,now]);
   return (await readMessages(client,id)).find(m=>m.id===messageId);
 }

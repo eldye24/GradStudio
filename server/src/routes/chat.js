@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authenticate, requireRoles } from '../middleware/auth.js';
+import { HttpError } from '../middleware/http-error.js';
 import { startConversation, conversations, conversationDetail, sendMessage, sendProposal, respond } from '../services/chat.js';
 
 export function chatRouter(dependencies) {
@@ -19,5 +20,20 @@ export function chatRouter(dependencies) {
   router.post('/:conversationId/messages',async (req,res) => res.status(201).json(await sendMessage(dependencies,req.auth.user,req.params.conversationId,req.body)));
   router.post('/:conversationId/proposals',requireRoles(['Admin']),async (req,res) => res.status(201).json(await sendProposal(dependencies,req.auth.user,req.params.conversationId,req.body)));
   router.post('/:conversationId/proposals/:proposalId/respond',requireRoles(['Customer']),async (req,res) => res.json(await respond(dependencies,req.auth.user,req.params.conversationId,req.params.proposalId,req.body)));
+  // Express decodes route parameters before invoking the endpoint. Map decoding
+  // failures locally, as catalog does, and let the common handler serialize them.
+  router.use((error,req,res,next) => {
+    if (!(error instanceof URIError)) return next(error);
+    const parts = req.path.split('/');
+    const identifiers = [['conversationId',parts[1]]];
+    if (parts[2]==='proposals' && parts[4]==='respond') identifiers.push(['proposalId',parts[3]]);
+    const details = [];
+    for (const [field,value] of identifiers) {
+      if (value===undefined) continue;
+      try { decodeURIComponent(value); }
+      catch { details.push({field,message:`${field} must use valid URL encoding.`}); }
+    }
+    next(details.length ? new HttpError(400,'VALIDATION_ERROR','Invalid path parameters.',details) : error);
+  });
   return router;
 }
