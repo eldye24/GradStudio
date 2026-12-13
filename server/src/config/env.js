@@ -38,3 +38,14 @@ export function loadConfig(options) {
   }
   return Object.freeze({ port: Number(portText), databaseUrl: env.DATABASE_URL, jwtSecret: env.JWT_SECRET });
 }
+
+// Seed does not issue tokens or start HTTP, and therefore does not need JWT_SECRET.
+export function loadSeedConfig(options) {
+  const env = readEnvironment(options);
+  try {
+    const url = new URL(env.DATABASE_URL);
+    if (!['postgres:', 'postgresql:'].includes(url.protocol) || !url.hostname || !url.pathname.slice(1)) throw new Error();
+  } catch { throw new Error('DATABASE_URL must be a PostgreSQL connection URL'); }
+  if (typeof env.UPLOAD_DIR !== 'string' || !env.UPLOAD_DIR.trim()) throw new Error('UPLOAD_DIR is required for seed');
+  return Object.freeze({ databaseUrl: env.DATABASE_URL, uploadDir: env.UPLOAD_DIR });
+}
