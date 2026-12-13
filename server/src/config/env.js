@@ -36,7 +36,16 @@ export function loadConfig(options) {
   } catch {
     throw new Error('DATABASE_URL must be a PostgreSQL connection URL');
   }
-  return Object.freeze({ port: Number(portText), databaseUrl: env.DATABASE_URL, jwtSecret: env.JWT_SECRET });
+  const appNow = env.APP_NOW || null;
+  if (appNow!==null) {
+    const match = /^(\d{4}-\d{2}-\d{2})T((?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d)(?:\.\d{1,3})?(Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.exec(appNow);
+    const calendar = match && new Date(`${match[1]}T00:00:00Z`);
+    if (!match || match[1].startsWith('0000') || !Number.isFinite(Date.parse(appNow))
+      || !Number.isFinite(calendar.getTime()) || calendar.toISOString().slice(0,10)!==match[1]) {
+      throw new Error('APP_NOW must be a valid ISO timestamp with an explicit UTC offset');
+    }
+  }
+  return Object.freeze({ port: Number(portText), databaseUrl: env.DATABASE_URL, jwtSecret: env.JWT_SECRET, appNow });
 }
 
 // Seed does not issue tokens or start HTTP, and therefore does not need JWT_SECRET.
