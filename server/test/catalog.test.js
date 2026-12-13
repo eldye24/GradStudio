@@ -5,7 +5,7 @@ import { createApp } from '../src/app.js';
 import { createPool } from '../src/db/pool.js';
 import { migrate } from '../src/db/migrate.js';
 import { managedTables } from '../src/db/fixtures.js';
-import { readEnvironment } from '../src/config/env.js';
+import { resolveTestDatabaseUrl } from '../test-support/database-url.js';
 
 const extras = [
   { code:'makeup', label:'Trang điểm chuyên nghiệp', requiresStaffRole:'makeup' },
@@ -29,10 +29,7 @@ const reviews = Array.from({ length:35 }, (_, i) => ({
 })).reverse();
 
 test('public catalog HTTP contract with isolated real PostgreSQL fixtures', { timeout:60000 }, async t => {
-  const url = new URL(readEnvironment().DATABASE_URL);
-  if (!readEnvironment({ envFile:false }).DATABASE_URL) url.pathname += '_test';
-  // An explicit external URL must still identify a test DB, never the development DB.
-  assert.match(decodeURIComponent(url.pathname.slice(1)), /_test$/);
+  const url = resolveTestDatabaseUrl();
   const pool = createPool({ databaseUrl:url.href });
   // Keep the real pool on one connection so every HTTP query shares this rollback-only transaction.
   pool.options.max = 1;

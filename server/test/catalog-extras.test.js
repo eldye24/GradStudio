@@ -5,7 +5,7 @@ import { mkdtemp, readFile, writeFile, mkdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import request from 'supertest';
-import { readEnvironment } from '../src/config/env.js';
+import { resolveTestDatabaseUrl } from '../test-support/database-url.js';
 import { createPool } from '../src/db/pool.js';
 import { migrate } from '../src/db/migrate.js';
 import { seedDatabase } from '../src/db/seed.js';
@@ -20,9 +20,7 @@ const initialSQL = await readFile(new URL('../db/migrations/001_initial.sql', im
 const checksum = sql => createHash('sha256').update(sql.replaceAll('\r\n','\n')).digest('hex');
 
 test('catalog extras PostgreSQL migration, persistence and deterministic seed', { timeout:60000 }, async t => {
-  const url = new URL(readEnvironment().DATABASE_URL);
-  if (!readEnvironment({ envFile:false }).DATABASE_URL) url.pathname += '_test';
-  assert.match(decodeURIComponent(url.pathname.slice(1)), /_test$/);
+  const url = resolveTestDatabaseUrl();
   const pool = createPool({ databaseUrl:url.href });
   pool.options.max = 1;
   const folder = await mkdtemp(join(tmpdir(), 'gradstudio-extras-'));
