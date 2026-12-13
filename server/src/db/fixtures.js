@@ -21,7 +21,7 @@ export async function insertFixtures(client, catalog, imageSize) {
   ]) await insert('users',{id,full_name:name,email:email+'@gradstudio.test',password_hash:passwordHash,role,active:true,staff_specialties:specialties,created_at:'2026-09-01T00:00:00Z',updated_at:'2026-09-01T00:00:00Z'});
   for (const [order,service] of catalog.services.entries()) {
     await insert('services',{id:service.id,service_type:service.serviceType,description:service.description,starting_price:service.startingPrice,price_unit:service.priceUnit,sort_order:order});
-    for(const [sort,p] of service.packages.entries()) await insert('packages',{id:p.id,service_id:service.id,name:p.name,duration_minutes:p.durationMinutes,makeup_included:p.makeupIncluded,edited_photo_limit:p.editedPhotoLimit,price:p.price,deposit_percent:p.depositPercent,includes:p.includes,sort_order:sort});
+    for(const [sort,p] of service.packages.entries()) await insert('packages',{id:p.id,service_id:service.id,name:p.name,duration_minutes:p.durationMinutes,makeup_included:p.makeupIncluded,edited_photo_limit:p.editedPhotoLimit,price:p.price,deposit_percent:p.depositPercent,includes:p.includes,sort_order:sort,available_extras:JSON.stringify(p.availableExtras)});
   }
   for (const [order,g] of catalog.gallery.entries()) await insert('gallery_items',{id:g.id,service_id:catalog.services.find(s=>s.serviceType===g.serviceType).id,title:g.title,image_url:g.imageUrl,alt:g.alt,photographer_name:g.photographerName,sort_order:order});
   const packages = catalog.services.flatMap(s=>s.packages);
