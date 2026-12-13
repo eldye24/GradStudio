@@ -325,3 +325,31 @@ Chạy toàn bộ test, cập nhật BACKEND.md theo công việc thực tế. T
 Nếu phát hiện thiết kế cần thay đổi, báo rõ nguyên nhân trước khi thay đổi cấu trúc đã duyệt. Cuối cùng báo cáo file thay đổi, kiểm tra đã chạy, commit và phần còn thiếu.
 
 Không tuyên bố toàn bộ PA#4 hoàn thành sau nhiệm vụ dựng khung này.
+
+
+## Prompt 6:
+Đọc AGENT.md, docs/api/README.md, docs/api/01-auth.md, các quy định tài khoản trong docs/api/09-admin.md, schema, seed và bộ test hiện tại.
+
+Nhiệm vụ: triển khai auth thật cho PA#4 theo contract đã thống nhất. Chỉ làm các endpoint auth và middleware xác thực/phân quyền; chưa làm booking, thanh toán hoặc nối giao diện.
+
+Yêu cầu:
+1. Giữ nguyên khung server, schema và seed đang hoạt động. Tái sử dụng dependency hiện có.
+2. Đăng nhập bằng tài khoản trong PostgreSQL, kiểm tra mật khẩu bằng bcryptjs. Sai mật khẩu và email không tồn tại nhận cùng phản hồi theo contract.
+3. Cấp JWT ký bằng JWT_SECRET, có exp tối đa 24 giờ. Dùng thời gian thực cho JWT, không dùng APP_NOW.
+4. Xác minh chữ ký, thuật toán cho phép và thời hạn. Token thiếu, hỏng, hết hạn, bị sửa, ký sai secret hoặc alg:none phải trả 401 đúng error envelope.
+5. Lấy danh tính và vai trò từ token đã xác minh, không tin role/userId trong request body. Mỗi request được bảo vệ phải kiểm tra tài khoản còn tồn tại và active theo contract.
+6. Triển khai các endpoint login, me, logout đúng contract. Không tự thêm refresh token hoặc denylist. Logout giữ đúng cơ chế đã mô tả.
+7. Chuẩn bị middleware kiểm tra vai trò. Kiểm tra quyền sở hữu tài nguyên sẽ bổ sung cùng từng endpoint nghiệp vụ; không tuyên bố đã hoàn thành toàn bộ S4.
+8. Dùng truy vấn có tham số; kiểm tra dữ liệu đầu vào; không trả password_hash, secret hoặc stack trace.
+
+Quy trình bắt buộc:
+- Kiểm tra git status và chạy baseline test trên database test riêng. Không ghi đè hoặc đưa thay đổi không liên quan của người dùng vào commit.
+- Liệt kê ngắn các endpoint và trường hợp test sẽ làm.
+- Viết test HTTP trước, gồm cả trường hợp thành công và bị từ chối. Chạy để xác nhận thất bại đúng lý do, rồi commit test trước code triển khai.
+- Sau đó viết code, chạy lại toàn bộ test và kiểm tra git diff -- server/test để bảo đảm không làm yếu test.
+- Không sửa contract, seed hoặc kỳ vọng test chỉ để chạy qua. Nếu gặp mâu thuẫn, báo rõ trước khi thay đổi phần liên quan.
+- Không để .skip, .only hoặc todo.
+- Cập nhật BACKEND.md và AI-LOG.md dưới mục PA#4 bằng kết quả thực tế; lưu nguyên prompt này trong brief.md theo thứ tự.
+- Commit code riêng sau khi test pass. Không dựng lại lịch sử test-first sau khi hoàn thành.
+
+Khi báo cáo, nêu file đã thay đổi, test đã chạy và kết quả, commit test/code, cùng những phần chưa kiểm chứng. Không tuyên bố hoàn thành cả milestone PA#4.
