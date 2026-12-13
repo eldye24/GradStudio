@@ -50,7 +50,7 @@ test('R3 R8 S1 S4 checkout and lookup on isolated PostgreSQL (local signatures, 
   const finalReady=async()=>{
     await pool.query("UPDATE gradstudio.bookings SET status='Đã đặt lịch' WHERE id='GS-1023'");
     await pool.query("INSERT INTO gradstudio.payment_evidence(id,booking_id,phase,source,evidence_kind,applied_to_booking,applied_amount,recorded_at) VALUES('paid','GS-1023','deposit','historical_seed','capture',true,540000,now())");
-    await pool.query("INSERT INTO gradstudio.photo_selections VALUES('GS-1023','prv_01',1)");
+    await pool.query("INSERT INTO gradstudio.photo_selections VALUES('GS-1023','prv_01',1) ON CONFLICT (booking_id,photo_id) DO NOTHING");
   };
   const refuse=async(body,status,code,field,target=app)=>{
     const before=await snapshot(); const r=await checkout(body,'linh',target).expect(status);
@@ -107,7 +107,8 @@ test('R3 R8 S1 S4 checkout and lookup on isolated PostgreSQL (local signatures, 
     });
     await t.test('R8 canonical encoding vector preserves Vietnamese, space, plus, percent and encodeURIComponent punctuation',async()=>{
       const {canonicalize}=await import('../src/services/vnpay.js');
-      const expected='vnp_A=%C4%90%E1%BA%B7t+%E1%BA%A3nh+%2B+100%25&vnp_B=!*%27()';
+      // encodeURIComponent leaves ! * ' ( ) unchanged; URLSearchParams differs here.
+      const expected="vnp_A=%C4%90%E1%BA%B7t+%E1%BA%A3nh+%2B+100%25&vnp_B=!*'()";
       assert.equal(canonicalize({vnp_B:"!*'()",vnp_A:'Đặt ảnh + 100%'}),expected);
       await session();
     });
