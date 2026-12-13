@@ -27,6 +27,7 @@ test('database schema and deterministic seed integration', { timeout: 60000 }, a
     t.diagnostic(`Dedicated test target: ${url.hostname}:${url.port || '5432'}/${target.name}`);
     // Remove only the enumerated application tables, without CASCADE. External dependencies must block reset.
     await client.query(`DROP TABLE IF EXISTS ${[...tables, 'schema_migrations'].map(name => `gradstudio.${name}`).join(', ')} RESTRICT`);
+    await client.query('DROP DOMAIN IF EXISTS gradstudio.minute_time RESTRICT');
     await client.query('DROP SCHEMA IF EXISTS gradstudio RESTRICT');
     const { seedDatabase } = await import('../src/db/seed.js');
     const options = { databaseUrl: url.href, uploadDir: folder };
@@ -83,7 +84,8 @@ test('database schema and deterministic seed integration', { timeout: 60000 }, a
       assert.deepEqual(busy, [{ start_time:'08:00:00',end_time:'12:00:00' }]);
       const photos = (await client.query('SELECT storage_key FROM gradstudio.preview_photos')).rows;
       assert.equal(photos.length, 3);
-      for (const photo of photos) assert.ok((await readFile(join(folder, photo.storage_key))).length > 0);
+      const fixtureBytes=await readFile(new URL('../db/fixtures/preview-sample.png',import.meta.url));
+      for (const photo of photos) assert.deepEqual(await readFile(join(folder, photo.storage_key)),fixtureBytes);
       assert.equal((await client.query('SELECT * FROM gradstudio.photo_selections')).rowCount, 1);
       assert.equal((await client.query("SELECT next_value FROM gradstudio.id_counters WHERE namespace='booking'")).rows[0].next_value, '1024');
     });
@@ -142,6 +144,44 @@ test('database schema and deterministic seed integration', { timeout: 60000 }, a
       await assert.rejects(seedDatabase({...options,assetRoot:join(folder,'missing-assets')}), /asset|ENOENT/i);
       assert.equal((await client.query("SELECT active FROM gradstudio.users WHERE id='usr_thao'")).rows[0].active, false);
       await seedDatabase(options);
+    });
+
+    await t.test('external foreign keys stop reset atomically instead of cascading into unrelated tables', async () => {
+      await client.query("CREATE TABLE public.gradstudio_seed_fk_sentinel (user_id text REFERENCES gradstudio.users(id)); INSERT INTO public.gradstudio_seed_fk_sentinel VALUES ('usr_linh')");
+      await client.query("UPDATE gradstudio.users SET active=false WHERE id='usr_thao'");
+      const before=await readFile(join(folder,'gradstudio-managed','prv_01.png'));
+      try {
+        await assert.rejects(seedDatabase(options), error => error.code==='0A000');
+        assert.equal((await client.query('SELECT count(*)::integer AS n FROM public.gradstudio_seed_fk_sentinel')).rows[0].n,1);
+        assert.equal((await client.query("SELECT active FROM gradstudio.users WHERE id='usr_thao'")).rows[0].active,false);
+        assert.deepEqual(await readFile(join(folder,'gradstudio-managed','prv_01.png')),before);
+      } finally { await client.query('DROP TABLE public.gradstudio_seed_fk_sentinel'); }
+      await seedDatabase(options);
+    });
+
+    await t.test('payment session binding and database uniqueness preserve nonterminal evidence without double application', async () => {
+      await client.query('BEGIN');
+      try {
+        const session = (id,booking,phase) => client.query(`INSERT INTO gradstudio.payment_sessions
+          (id,booking_id,phase,provider_txn_ref,merchant_code,expected_amount,order_info,return_url,checkout_url,request_ip,created_at,expires_at)
+          VALUES ($1::text,$2,$3,$1::text,'TEST0001',540000,'GradStudio deposit','/booking/result','https://sandbox.vnpayment.vn/paymentv2/vpcpay.html','127.0.0.1','2026-12-13T01:00:00Z','2026-12-13T01:15:00Z')`,[id,booking,phase]);
+        await session('testsession1','GS-1027','deposit');
+        await session('testsession2','GS-1023','final');
+        const evidence = (id,sessionId,booking,phase,kind) => client.query(`INSERT INTO gradstudio.payment_evidence
+          (id,session_id,booking_id,phase,source,evidence_kind,canonical_result_hash,verified_fields,actual_wire_amount,merchant_code,provider_transaction_no,response_code,transaction_status,recorded_at)
+          VALUES ($1,$2,$3,$4,'verified_return',$5,$1,'{}',54000000,'TEST0001','123456','00','01','2026-12-13T01:01:00Z')`,[id,sessionId,booking,phase,kind]);
+        const rejectsSavepoint = async (fn,code) => {
+          await client.query('SAVEPOINT refusal');
+          await assert.rejects(fn(),error=>error.code===code);
+          await client.query('ROLLBACK TO SAVEPOINT refusal');
+        };
+        await rejectsSavepoint(()=>session('testsession3','GS-1027','final'),'23505');
+        await rejectsSavepoint(()=>evidence('wrongbinding','testsession1','GS-1023','final','incomplete'),'23503');
+        await evidence('incomplete1','testsession1','GS-1027','deposit','incomplete');
+        await evidence('capture1','testsession1','GS-1027','deposit','capture');
+        await rejectsSavepoint(()=>evidence('capture2','testsession2','GS-1023','final','capture'),'23505');
+        assert.equal((await client.query("SELECT count(*)::integer AS n FROM gradstudio.payment_evidence WHERE session_id='testsession1'")).rows[0].n,2);
+      } finally { await client.query('ROLLBACK'); }
     });
   } finally { await client.end(); await rm(folder, {recursive:true,force:true}); }
 });
