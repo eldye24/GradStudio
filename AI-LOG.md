@@ -331,3 +331,11 @@ Asked for: Implement the approved PostgreSQL 17 schema/migration and `npm run se
 Kept: PostgreSQL 17 schema/migration, idempotent `npm run seed` with hashed passwords, schema/seed tests, and updated `BACKEND.md`.
 Changed: N/A
 Rejected: N/A
+
+## 2026-12-13 — Implement real JWT authentication endpoints and auth/role middleware (`server/`, `BACKEND.md`, `AI-LOG.md`, `brief.md`)
+
+Tool: Claude
+Asked for: Read `AGENT.md`, `docs/api/README.md`, `docs/api/01-auth.md`, account rules in `docs/api/09-admin.md`, and the existing schema/seed/tests, then implement real authentication for PA#4 (`login`, `me`, `logout` endpoints and auth/role-check middleware) without business endpoints or UI changes: validate PostgreSQL accounts with `bcryptjs` (uniform failure response for wrong password or unknown email), issue real-time signed JWTs (`exp <= 24h`, rejecting missing/malformed/expired/tampered/wrong-secret/`alg:none` tokens with 401), enforce per-request active-account checks using parameterized queries without leaking sensitive fields, and follow a strict test-first workflow (commit failing HTTP tests first, implement, run full tests, update `BACKEND.md`, `AI-LOG.md`, and `brief.md`, and commit implementation separately).
+Kept: Real JWT authentication endpoints (`login`, `me`, `logout`), auth and role-checking middleware, HTTP auth test suite, and updated project documentation/logs.
+Changed: N/A
+Rejected: N/A
