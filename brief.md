@@ -353,3 +353,70 @@ Quy trình bắt buộc:
 - Commit code riêng sau khi test pass. Không dựng lại lịch sử test-first sau khi hoàn thành.
 
 Khi báo cáo, nêu file đã thay đổi, test đã chạy và kết quả, commit test/code, cùng những phần chưa kiểm chứng. Không tuyên bố hoàn thành cả milestone PA#4.
+
+
+## Prompt 7:
+Triển khai riêng các API catalog cho GradStudio PA#4 theo quy trình test-first.
+
+Trước khi làm:
+- Đọc AGENT.md và các file hướng dẫn áp dụng trong repository.
+- Đọc GradStudio-final-project-brief.md, PA4-rubric-express-back-end.md, docs/api/README.md và docs/api/02-catalog.md.
+- Kiểm tra code Express, auth, schema, seed và cách tổ chức test hiện có.
+- Kiểm tra git status; giữ nguyên các thay đổi có sẵn của người dùng. Không dùng git add . để gom chúng vào commit. Tuân thủ quy tắc checkpoint của dự án và chỉ commit thay đổi đúng phạm vi.
+- Không dùng sub-agent.
+
+Phạm vi:
+Triển khai đúng bốn endpoint:
+1. GET /api/catalog/services
+2. GET /api/catalog/packages/{packageId}
+3. GET /api/catalog/gallery
+4. GET /api/catalog/reviews
+
+Yêu cầu:
+- Đọc dữ liệu từ PostgreSQL qua pool hiện có; không dùng dữ liệu hard-code, mảng trong bộ nhớ hoặc mock khi xử lý request.
+- Giữ đúng field names, response shape, status code, filter, thứ tự và giới hạn theo contract.
+- Đây là các endpoint public: không bắt buộc token.
+- Validate toàn bộ path/query theo contract trước khi sử dụng. Dữ liệu sai trả 400 kèm lỗi theo field; package không tồn tại trả 404.
+- Dùng error handler và error envelope hiện có.
+- Chỉ trả các field được contract cho phép.
+- Parameterize mọi giá trị từ request trong SQL. Nếu có tên trường động thì dùng allowlist; không nối dữ liệu request vào chuỗi SQL.
+- Chia route/service/data access phù hợp cấu trúc dự án; không refactor phần không liên quan.
+- Không thêm dependency.
+
+Quy trình bắt buộc:
+1. Chạy baseline test và báo kết quả thực tế.
+2. Viết HTTP tests dùng ứng dụng Express và PostgreSQL thật, theo cơ chế database test riêng hiện có.
+3. Test phải tự chuẩn bị dữ liệu, chạy được trên database trống, không yêu cầu chạy seed thủ công và không tác động database development.
+4. Bao phủ:
+   - Bốn endpoint trả dữ liệu đúng contract.
+   - Các filter và limit được hỗ trợ.
+   - Query/path sai định dạng hoặc vượt giới hạn.
+   - Package không tồn tại.
+   - Trường hợp kết quả rỗng theo contract.
+   - S1: dữ liệu giống injection ở những tham số phù hợp không mở rộng kết quả, không thay đổi dữ liệu và không gây 500. Test S1 phải có tên bắt đầu bằng S1 và kèm request hợp lệ thành công làm positive control.
+5. Chạy tests, xác nhận chúng thất bại đúng vì chức năng chưa được triển khai; commit test đỏ trước code triển khai.
+6. Triển khai để các test đó chạy qua.
+7. Không sửa, xóa, skip hoặc làm yếu assertion để code vượt qua test. Nếu phát hiện mâu thuẫn giữa test, contract hoặc schema/seed, báo rõ trước khi thay đổi kỳ vọng.
+8. Chạy toàn bộ npm test bằng Node 22 và kiểm tra git diff --check.
+9. Kiểm tra git diff -- server/test cùng các file test untracked; báo rõ có thay đổi test nào sau commit test đỏ hay không.
+10. Tạo commit code riêng sau khi kiểm tra thành công. Không push, amend hoặc viết lại lịch sử.
+
+Giới hạn:
+- Không triển khai chat, schedule, bookings, payments, staff, reminders hoặc admin.
+- Không thay đổi client/, client/dist/, mock/, schema/migrations, seed, auth, contracts hoặc file quy tắc.
+- Nếu có vấn đề thật sự buộc phải thay đổi ngoài phạm vi, báo vấn đề cụ thể và tiếp tục phần độc lập có thể hoàn thành.
+
+Tài liệu:
+- Ghi nguyên prompt này vào brief.md theo thứ tự prompt thực tế.
+- Thêm entry dưới PA#4 trong AI-LOG.md: yêu cầu, thay đổi, lỗi thực tế/cách sửa, lệnh kiểm tra và commit liên quan.
+- Cập nhật BACKEND.md về catalog và các bằng chứng kiểm tra đã có.
+- Không bịa kết quả, lỗi AI hoặc tuyên bố hoàn thành toàn bộ S1/PA#4 chỉ từ phần catalog.
+- Để thay đổi tài liệu ngoài các commit triển khai, để tôi review riêng.
+
+Kết thúc, báo bằng tiếng Việt:
+- Bốn endpoint đã làm và file liên quan.
+- Kết quả baseline, test đỏ và test cuối.
+- Hash commit test đỏ và commit triển khai.
+- Các thay đổi test sau commit đỏ, nếu có.
+- File còn chưa commit.
+- Hạn chế hoặc phần chưa kiểm chứng.
