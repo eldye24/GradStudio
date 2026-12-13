@@ -325,7 +325,7 @@ Content-Type: application/json
 
 ## Booking Business Rules
 
-- **Read projection of existing payment evidence (06):** Paid flags come only from persisted `payment_evidence.applied_to_booking` captures for the corresponding phase, never from booking/session status. A waiting booking with an applied deposit exposes `depositPaid: true` and `depositHeldReason: "schedule-taken-by-other-booking"`; otherwise the held reason is null. `lastPaymentError` is the latest persisted non-null session failure reason, or null. The 70% lock reason describes the missing photography completion, saved selection, or both; the combined reason is the example below.
+- **Read projection of existing payment evidence (06):** Paid flags come only from persisted `payment_evidence.applied_to_booking` captures for the corresponding phase, never from booking/session status. A waiting booking with an applied deposit exposes `depositPaid: true` and `depositHeldReason: "schedule-taken-by-other-booking"`; otherwise the held reason is null. `lastPaymentError` is the latest processed session's failure reason, or null when no processed session exists or the latest processed result succeeded. Pending attempts do not erase the previous processed result. Order processed results by processedAt descending, then createdAt descending and sessionId descending for ties. The 70% lock reason describes the missing photography completion, saved selection, or both; the combined reason is the example below.
 - **Admin reconciliation read:** POST/detail responses for Admin additionally include `paymentReconciliation: []` (empty when no evidence requires reconciliation). Each entry projects a persisted evidence row with a non-null reconciliation reason: `{ "evidenceId": string, "sessionId": string, "phase": "deposit" | "final", "kind": string, "actualWireAmount": string, "appliedToBooking": boolean, "appliedAmount": integer | null, "reason": string, "recordedAt": UTC string }`. `actualWireAmount` is the exact decimal integer VNPay wire amount (100 units per VND), serialized as a string to preserve bigint precision. Sort by recordedAt then evidenceId ascending. Never include signed query/provider secrets or internal storage fields. Customer/Staff and list responses omit this Admin audit field. This exposes existing 06 evidence, including late captures, without applying it to booking money. No structured offline-refund note exists in the current schema/contract; adding such a note remains a separate product/schema decision.
 
 - **Canonical Booking Statuses:** `"Chờ cọc 30%"`, `"Đã đặt lịch"`, `"Hoàn thành"`, `"Đã hủy"`.
@@ -1590,6 +1590,8 @@ Booking status is not an editable field. Server-controlled status supplied along
 ---
 
 ## Changes
+
+- 2026-12-13 — Correct the preceding lastPaymentError clarification to use the latest processed session, including its null failure reason on success, matching 06's success-clears-error rule. Define stable timestamp ties and keep pending attempts from erasing the prior processed result.
 
 - 2026-12-13 — Clarify GET/POST booking projections of persisted applied payments, held deposits, failure reasons and Admin-only reconciliation evidence already defined by 06. Late receipts remain separate from applied booking money; exact wire amounts preserve bigint precision. No payment mutation, refund workflow or schema change is added; offline refund notes remain unsupported.
 
