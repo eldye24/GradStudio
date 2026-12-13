@@ -578,3 +578,64 @@ Kết thúc, báo bằng tiếng Việt:
 - File còn chưa commit và phần chưa kiểm chứng.
 
 Chỉ hoàn thiện contract 03; chưa chuyển sang tạo booking.
+
+## Prompt 10:
+Tiếp tục nhiệm vụ triển khai contract 03 đang dang dở.
+
+Chốt quy tắc nghiệp vụ cho trường hợp xung đột hội thoại:
+- Hội thoại A đã “Đã chốt lịch” nhưng chưa có booking.
+- Cùng khách đang có hội thoại B khác ở trạng thái “Chưa trả lời” hoặc “Đang tư vấn”, chưa có booking.
+- Nếu Admin gửi proposal mới trong A, trả 409 INVALID_STATE_TRANSITION.
+- Thông báo rõ khách đang có hội thoại khác đang mở nên chưa thể thay đề xuất trong A.
+- Giữ nguyên toàn bộ A/B, proposal, message và counter; không expire proposal cũ.
+- Nếu không có B đang mở, vẫn cho phép thay proposal trong A theo contract hiện có.
+- Không tự đóng, gộp hoặc chuyển tin nhắn giữa các hội thoại.
+
+Quyết định này cho phép bổ sung contract, không cho phép sửa schema hoặc mở rộng sang booking.
+
+Quy trình:
+1. Đọc lại AGENT.md, git status và trạng thái công việc hiện có; giữ nguyên mọi thay đổi có sẵn.
+2. Cập nhật docs/api/03-chat.md trước code: quy tắc, lỗi 409, ví dụ và mục Changes.
+3. Viết thêm HTTP regression tests với Express/PostgreSQL thật; chạy đỏ đúng nguyên nhân và commit riêng test mới trước code sửa lỗi.
+4. Bao phủ trường hợp bị chặn, positive control khi không có B, dữ liệu không đổi sau 409 và race giữa tạo B với thay proposal A. Hai thao tác phải được xử lý nhất quán, không tạo hai hội thoại mở hoặc trả 500.
+5. Dùng transaction/locking hiện có, giữ constraint một hội thoại mở mỗi khách.
+6. Không sửa/xóa/skip hoặc làm yếu test đã commit tại 24b11dd; bổ sung test mới ở file riêng.
+7. Chạy toàn bộ npm test trên Node 22 và git diff --check; kiểm tra test diff và test untracked.
+8. Khi pass, commit riêng code triển khai; không push, amend hoặc viết lại lịch sử.
+
+Cập nhật BACKEND.md, AI-LOG.md và brief.md trung thực.
+Tất cả tài liệu, kể cả contract, chỉ cập nhật và để unstaged, KHÔNG commit. Đây là ngoại lệ được tôi cho phép đối với yêu cầu commit contract trước code trong AGENT.md.
+
+Không thêm dependency, không dùng sub-agent, không sửa schema/seed/frontend/mock và không triển khai booking. Giữ nguyên thay đổi có sẵn ở server/.env.example và các tài liệu đề bài.
+
+Kết thúc báo bằng tiếng Việt: hành vi đã hoàn thiện, kết quả baseline/test đỏ/test cuối, hash các commit test và triển khai, mọi test được bổ sung sau 24b11dd, file chưa commit và phần chưa kiểm chứng. Không tuyên bố hoàn thành R2.
+
+## Prompt 10:
+Tiếp tục nhiệm vụ triển khai contract 03 đang dang dở.
+
+Chốt quy tắc nghiệp vụ cho trường hợp xung đột hội thoại:
+- Hội thoại A đã “Đã chốt lịch” nhưng chưa có booking.
+- Cùng khách đang có hội thoại B khác ở trạng thái “Chưa trả lời” hoặc “Đang tư vấn”, chưa có booking.
+- Nếu Admin gửi proposal mới trong A, trả 409 INVALID_STATE_TRANSITION.
+- Thông báo rõ khách đang có hội thoại khác đang mở nên chưa thể thay đề xuất trong A.
+- Giữ nguyên toàn bộ A/B, proposal, message và counter; không expire proposal cũ.
+- Nếu không có B đang mở, vẫn cho phép thay proposal trong A theo contract hiện có.
+- Không tự đóng, gộp hoặc chuyển tin nhắn giữa các hội thoại.
+
+Quyết định này cho phép bổ sung contract, không cho phép sửa schema hoặc mở rộng sang booking.
+
+Quy trình:
+1. Đọc lại AGENT.md, git status và trạng thái công việc hiện có; giữ nguyên mọi thay đổi có sẵn.
+2. Cập nhật docs/api/03-chat.md trước code: quy tắc, lỗi 409, ví dụ và mục Changes.
+3. Viết thêm HTTP regression tests với Express/PostgreSQL thật; chạy đỏ đúng nguyên nhân và commit riêng test mới trước code sửa lỗi.
+4. Bao phủ trường hợp bị chặn, positive control khi không có B, dữ liệu không đổi sau 409 và race giữa tạo B với thay proposal A. Hai thao tác phải được xử lý nhất quán, không tạo hai hội thoại mở hoặc trả 500.
+5. Dùng transaction/locking hiện có, giữ constraint một hội thoại mở mỗi khách.
+6. Không sửa/xóa/skip hoặc làm yếu test đã commit tại 24b11dd; bổ sung test mới ở file riêng.
+7. Chạy toàn bộ npm test trên Node 22 và git diff --check; kiểm tra test diff và test untracked.
+8. Khi pass, commit riêng code triển khai; không push, amend hoặc viết lại lịch sử.
+
+Cập nhật BACKEND.md
+
+Không thêm dependency, không dùng sub-agent, không sửa schema/seed/frontend/mock và không triển khai booking. Giữ nguyên thay đổi có sẵn ở server/.env.example và các tài liệu đề bài.
+
+Kết thúc báo bằng tiếng Việt: hành vi đã hoàn thiện, kết quả baseline/test đỏ/test cuối, hash các commit test và triển khai, mọi test được bổ sung sau 24b11dd, file chưa commit và phần chưa kiểm chứng. Không tuyên bố hoàn thành R2.
