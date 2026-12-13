@@ -499,3 +499,82 @@ Kết thúc, báo bằng tiếng Việt:
 - Hạn chế hoặc phần chưa kiểm chứng.
 
 Chỉ hoàn thiện schedule/R1; chưa chuyển sang chat.
+
+## Prompt 9:
+Triển khai riêng conversations, chat và schedule proposals của GradStudio PA#4 theo docs/api/03-chat.md. Chưa triển khai booking.
+
+Trước khi làm:
+- Đọc AGENT.md và các hướng dẫn áp dụng.
+- Đọc đề bài, rubric, docs/api/README.md, toàn bộ 03-chat.md và các phần liên quan trong 04-schedule.md, 05-bookings.md.
+- Kiểm tra schema/seed, auth middleware, schedule service và cơ chế database test hiện có.
+- Kiểm tra git status; giữ nguyên các thay đổi có sẵn, bao gồm staged changes. Không gom chúng vào commit triển khai.
+- Tuân thủ checkpoint của dự án; không dùng git add . hoặc sub-agent.
+
+Phạm vi:
+1. POST /api/conversations
+2. GET /api/conversations
+3. GET /api/conversations/{conversationId}
+4. POST /api/conversations/{conversationId}/messages
+5. POST /api/conversations/{conversationId}/proposals
+6. POST /api/conversations/{conversationId}/proposals/{proposalId}/respond
+
+Yêu cầu:
+- Triển khai đúng contract: field names, validation, response shape, status code, trạng thái và các ví dụ.
+- Đọc/ghi PostgreSQL thật; không dùng mock hoặc dữ liệu trong bộ nhớ thay persistence.
+- Dùng auth và role middleware hiện có.
+- Enforce quyền sở hữu trên từng read/write/list: Customer chỉ truy cập hội thoại của mình; Admin theo contract. Customer khác không được xem tin nhắn hoặc phản hồi đề xuất thay chủ hội thoại.
+- Lấy danh tính người gửi từ token đã xác minh, không tin sender/customer/role trong body.
+- Thực hiện đúng quy tắc chọn/tái sử dụng hội thoại cho tin nhắn thường và yêu cầu đặt lịch có cấu trúc. Không mặc định mỗi request luôn tạo hội thoại mới.
+- Admin tạo đề xuất lịch bằng logic schedule hiện có; không sao chép hoặc hard-code phép kiểm tra trùng lịch.
+- Thực hiện đúng quy tắc đề xuất active, chấp nhận/từ chối, thay thế đề xuất và chuyển trạng thái hội thoại mà contract quy định.
+- Khách đồng ý chỉ ghi nhận sự đồng ý: không tự tạo booking, giữ tài nguyên, giao việc hoặc tạo reminder.
+- Dùng transaction và cơ chế khóa/constraint phù hợp cho các thao tác nhiều bước để tránh dữ liệu dở dang, đề xuất active trùng hoặc phản hồi đua nhau.
+- Các ghi nhận thời gian nghiệp vụ dùng APP_NOW theo quy tắc dự án; JWT vẫn dùng thời gian thật. Cấu hình chỉ đọc tại module env hiện có.
+- Parameterize SQL, allowlist trường động; chỉ lưu/trả các field được phép.
+- Dùng error handler và error envelope chung.
+- Không thêm dependency, WebSocket hoặc endpoint mới.
+
+Quy trình test-first:
+1. Chạy baseline toàn bộ test trên Node 22.
+2. Viết HTTP tests với Express/PostgreSQL thật, tự tạo fixture trên database test riêng, không cần seed thủ công.
+3. Chạy test đỏ và xác nhận thất bại đúng nguyên nhân; commit test trước code.
+4. Bao phủ:
+   - Tạo/tái sử dụng hội thoại đúng các trường hợp trong contract.
+   - Danh sách, filter, chi tiết và thứ tự tin nhắn đúng contract.
+   - Customer và Admin gửi tin hợp lệ.
+   - Đề xuất lúc trùng lịch bị xử lý đúng contract; phương án chiều hợp lệ.
+   - Khách đồng ý/từ chối và trạng thái hội thoại tương ứng.
+   - Các trường hợp proposal cũ, không active, phản hồi lặp hoặc không còn được phép theo contract.
+   - Không token, token lỗi, role sai và account bị khóa.
+   - S4: customer2 không đọc, gửi tin hoặc phản hồi proposal của Linh; list không lộ dữ liệu Linh. Có positive control thành công.
+   - S1: dữ liệu giống injection ở tham số phù hợp không vượt quyền, mở rộng kết quả hoặc gây 500.
+   - Body/path/query thiếu, sai kiểu, sai giới hạn; query lặp/structured khi phù hợp; tài nguyên không tồn tại.
+   - Unknown fields không được mass-assign.
+   - Lỗi không làm thay đổi dữ liệu một phần.
+   - Đồng ý proposal không tạo booking/reservation/task/reminder.
+   - Các trường hợp đồng thời phù hợp với transaction đã triển khai.
+5. Triển khai, chạy toàn bộ npm test và git diff --check.
+6. Không sửa/xóa/skip hoặc làm yếu test để code vượt qua. Kiểm tra git diff -- server/test và test untracked sau mỗi task.
+7. Commit triển khai riêng sau khi test pass; không push, amend hoặc viết lại lịch sử.
+
+Giới hạn:
+- Không triển khai bookings, payments, staff, reminders, admin hoặc sửa frontend/mock.
+- Giữ nguyên schema/seed và hành vi auth/catalog/schedule. Chỉ thêm cấu hình APP_NOW trong module env hiện có nếu cần cho phạm vi này.
+- Nếu cần thay đổi ngoài phạm vi, chỉ rõ trở ngại trước; không tự hard-code để lách.
+- Nếu contract cần sửa thật sự, giải thích, cập nhật Changes và commit contract riêng trước test/code liên quan.
+- Không tuyên bố hoàn thành R2 chỉ từ việc khách đã đồng ý; R2 còn cần endpoint tạo booking ở bước sau.
+
+Tài liệu:
+- Cập nhật BACKEND.md về API và các request kiểm tra.
+- Không bịa kết quả kiểm tra hoặc lỗi AI.
+
+Kết thúc, báo bằng tiếng Việt:
+- Endpoint/file đã triển khai.
+- Luồng tạo hội thoại → đề xuất → đồng ý/từ chối.
+- Cách bảo vệ ownership và xử lý thao tác đồng thời.
+- Kết quả baseline, test đỏ và test cuối trên Node 22.
+- Hash commit test đỏ và triển khai.
+- Mọi thay đổi test sau commit đỏ.
+- File còn chưa commit và phần chưa kiểm chứng.
+
+Chỉ hoàn thiện contract 03; chưa chuyển sang tạo booking.
