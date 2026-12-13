@@ -41,6 +41,15 @@ export async function routeConversation(client, customerId, structured) {
       c.updated_at DESC,c.id DESC LIMIT 1 FOR UPDATE OF c`,[customerId])).rows[0]?.id;
 }
 
+// Call while holding the customer's row lock, shared with inquiry routing.
+export async function hasOtherOpenConversation(client, customerId, conversationId) {
+  return (await client.query(`SELECT EXISTS (
+    SELECT 1 FROM gradstudio.conversations c
+    WHERE c.customer_id=$1 AND c.id<>$2 AND c.status IN ('Chưa trả lời','Đang tư vấn')
+      AND NOT EXISTS (SELECT 1 FROM gradstudio.bookings b WHERE b.conversation_id=c.id)
+  ) AS present`,[customerId,conversationId])).rows[0].present;
+}
+
 export async function nextId(client, namespace) {
   const spec = { conversation:{ table:'conversations',prefix:'conv_' },message:{ table:'messages',prefix:'msg_' } }[namespace];
   if (!spec) throw new Error('Unknown chat ID namespace');

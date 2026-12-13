@@ -150,6 +150,9 @@ export async function sendProposal({pool,config}, user, id, body) {
   return db.transaction(pool,async client => {
     const row = await owned(client,id,user,true);
     if (row.booking_id) throw conflict('BOOKING_ALREADY_EXISTS','Hội thoại đã có booking.');
+    if (row.status==='Đã chốt lịch' && await db.hasOtherOpenConversation(client,row.customer_id,id)) {
+      throw conflict('INVALID_STATE_TRANSITION','Khách đang có hội thoại khác đang mở nên chưa thể thay đề xuất trong hội thoại này.');
+    }
     const checked = await checkSchedule({pool:client},input);
     if (checked.hasConflict) {
       const details = checked.conflicts.flatMap(c=>['makeupSlot','shootSlot'].filter(field=>{
