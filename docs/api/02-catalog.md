@@ -396,7 +396,7 @@ Content-Type: application/json
 {
   "error": {
     "code": "VALIDATION_ERROR",
-    "message": "limit must be an integer between 1 and 50.",
+    "message": "Invalid query parameters.",
     "details": [
       {
         "field": "limit",
@@ -412,5 +412,7 @@ Malformed package IDs receive 400; a well-formed unknown package ID keeps the do
 ---
 
 ## Changes
+
+- 2026-12-13 — Align the fractional-limit example's top-level message with the existing gallery/reviews error responses: `Invalid query parameters.` Field-specific explanations remain in `error.details`; validation rules and status codes are unchanged.
 
 - 2026-12-12 — State independent public fresh-seed execution, make the 80-character service filter bound explicit and add a fractional-limit refusal. Preserve catalogue prices and public assets while distinguishing private previews, for PA#4 validation and S4.
