@@ -30,7 +30,7 @@ export async function startServer(config) {
   try {
     await pool.query('SELECT 1');
     server = await new Promise((resolve, reject) => {
-      const listener = createApp().listen(config.port, '0.0.0.0', () => resolve(listener));
+      const listener = createApp({pool,config}).listen(config.port, '0.0.0.0', () => resolve(listener));
       listener.once('error', reject);
     });
     return { server, pool, stop };
