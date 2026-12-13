@@ -169,9 +169,9 @@ test('R3 R8 S1 S4 checkout and lookup on isolated PostgreSQL (local signatures, 
       await session();
     });
     await t.test('R8 wire overflow is refused before insert; largest supported amount stays exact',async()=>{
-      await pool.query("UPDATE gradstudio.bookings SET total_amount=40000000000,deposit_amount=12000000000,remaining_amount=28000000000 WHERE id='GS-1023'");
+      await pool.query("UPDATE gradstudio.bookings SET unit_price=40000000000,total_amount=40000000000,deposit_amount=12000000000,remaining_amount=28000000000 WHERE id='GS-1023'");
       await refuse({bookingId:'GS-1023',phase:'deposit'},500,'INTERNAL_ERROR');
-      await pool.query("UPDATE gradstudio.bookings SET total_amount=33333333330,deposit_amount=9999999999,remaining_amount=23333333331 WHERE id='GS-1023'");
+      await pool.query("UPDATE gradstudio.bookings SET unit_price=33333333330,total_amount=33333333330,deposit_amount=9999999999,remaining_amount=23333333331 WHERE id='GS-1023'");
       const s=await session(); assert.equal(s.amount,9999999999); assert.equal(new URL(s.checkoutUrl).searchParams.get('vnp_Amount'),'999999999900');
     });
     await t.test('R8 APP_NOW past/future and app recreation cannot extend real payment deadlines',async()=>{
