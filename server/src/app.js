@@ -5,6 +5,7 @@ import { authRouter } from './routes/auth.js';
 import { catalogRouter } from './routes/catalog.js';
 import { scheduleRouter } from './routes/schedule.js';
 import { chatRouter } from './routes/chat.js';
+import { bookingsRouter } from './routes/bookings.js';
 
 export function createApp({ apiRouter = express.Router(), pool, config } = {}) {
   const app = express();
@@ -14,6 +15,7 @@ export function createApp({ apiRouter = express.Router(), pool, config } = {}) {
   if (pool) app.use('/api/catalog', catalogRouter({ pool }));
   if (pool && config) app.use('/api/schedule', scheduleRouter({ pool,config }));
   if (pool && config) app.use('/api/conversations', chatRouter({ pool,config }));
+  if (pool && config) app.use('/api/bookings', bookingsRouter({ pool,config }));
   app.use('/api', apiRouter);
   app.use(notFound);
   app.use(errorHandler);

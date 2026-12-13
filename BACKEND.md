@@ -16,7 +16,7 @@ Tài liệu vận hành và kiểm chứng trạng thái backend hiện tại. A
 - `server/src/app.js` tạo ứng dụng; `server/src/server.js` kiểm tra kết nối DB và mở cổng trên `0.0.0.0` theo `PORT`.
 - `server/src/config/env.js` tập trung đọc cấu hình; routes, services, middleware và data access nằm trong `server/src/`.
 - Schema nằm trong `server/db/migrations/`; dữ liệu mẫu nằm trong `server/db/fixtures/`; test nằm trong `server/test/`.
-- Endpoint hiện có: auth (contract 01), catalog (02), conversations/chat/proposals (03) và schedule (04). Các API còn thiếu được liệt kê ở mục 10.
+- Endpoint hiện có: auth (contract 01), catalog (02), conversations/chat/proposals (03), schedule (04), và POST/list/detail booking (05). Các API còn thiếu được liệt kê ở mục 10.
 
 ### Cài đặt, seed và khởi động
 
@@ -57,7 +57,7 @@ Test dùng PostgreSQL thật, tự chuẩn bị schema/fixture và không cần 
 | `DATABASE_URL` | Bắt buộc; URL PostgreSQL gồm host và tên database, nguồn duy nhất để kết nối DB. Thay credential placeholder trước khi chạy. |
 | `JWT_SECRET` | Bắt buộc, không rỗng hoặc chỉ khoảng trắng; không có secret mặc định. |
 | `UPLOAD_DIR` | Seed dùng để lưu bytes preview; đường dẫn tương đối tính từ `server/`, phải ngoài `server/src/`. Với `./uploads`, namespace quản lý là `server/uploads/gradstudio-managed/`. |
-| `APP_NOW` | Timestamp ISO có offset, ví dụ `2026-10-23T14:00:00+07:00`; hiện dùng cho timestamp chat/proposal. Bỏ trống dùng thời gian thật. Không điều khiển hạn JWT; schedule không cấm ngày quá khứ/cùng ngày. |
+| `APP_NOW` | Timestamp ISO có offset, ví dụ `2026-10-23T14:00:00+07:00`; dùng cho timestamp chat/proposal/booking. Bỏ trống dùng thời gian thật. Không điều khiển hạn JWT; schedule không cấm ngày quá khứ/cùng ngày. |
 | `VNP_TMN_CODE` | Merchant sandbox VNPay; hiện là placeholder, chưa được payment service sử dụng. |
 | `VNP_HASH_SECRET` | Khóa ký VNPay, chỉ dùng phía server; hiện là placeholder, chưa tích hợp. |
 | `VNP_URL` | Checkout dự kiến: `https://sandbox.vnpayment.vn/paymentv2/vpcpay.html`; chưa tích hợp. |
@@ -86,7 +86,7 @@ Các tài khoản dưới đây được seed với mật khẩu **`password123`
 | `staff3` | staff3@gradstudio.test | Staff không được giao các booking mẫu của Linh |
 | `superadmin` | superadmin@gradstudio.test | Superadmin |
 
-Seed có GS-1023, GS-1025 và GS-1027 với các trạng thái độc lập theo [README mục 7](docs/api/README.md#7-independent-example-fixtures). GS-1024, conv_1024 và prop_1024_1 chưa tồn tại trên seed mới; tạo theo các request prerequisite trong contract tương ứng. Hiện chat tạo được conversation/proposal; API tạo booking chưa có.
+Seed có GS-1023, GS-1025 và GS-1027 với các trạng thái độc lập theo [README mục 7](docs/api/README.md#7-independent-example-fixtures). GS-1024, conv_1024 và prop_1024_1 chưa tồn tại trên seed mới; tạo theo các request prerequisite trong contract 05: Linh inquiry → Thảo proposal → Linh accepted → Thảo POST booking. HTTP test đã chứng minh tạo GS-1024 và đọc lại qua app/pool mới, không seed lại.
 
 ## 4. Mô hình dữ liệu
 
@@ -119,13 +119,13 @@ Tiền lưu số nguyên VND; ngày/giờ lịch theo `Asia/Ho_Chi_Minh`, giờ 
 
 ## 5. Quy tắc và cách kiểm chứng
 
-Chạy `npm test` từ `server/`. Các tên test dưới đây là tên có trong repository. Ký hiệu C1–C4 chỉ các request/lệnh độc lập ngay sau bảng. Mỗi lần kiểm tra thủ công bắt đầu bằng seed mới rồi khởi động server; không giả định dữ liệu do lần kiểm tra khác tạo ra.
+Chạy `npm test` từ `server/`. Các tên test dưới đây là tên có trong repository. Ký hiệu C1–C5 chỉ các request/lệnh độc lập ngay sau bảng. Mỗi lần kiểm tra thủ công bắt đầu bằng seed mới rồi khởi động server; không giả định dữ liệu do lần kiểm tra khác tạo ra.
 
 | Quy tắc | Nơi thực thi / trạng thái hiện tại | Test chứng minh | Request hoặc kiểm tra |
 | --- | --- | --- | --- |
 | R1 — Trùng lịch | `src/services/schedule.js`, `src/db/schedule.js`; chat dùng lại kiểm tra này. Kiểm tra từng người/phòng với khoảng nửa mở; chờ cọc/hủy không chặn lịch, reservation đã xác nhận có chặn. | `schedule.test.js`: `R1 Mai at 09:00 and contract example 1 name the busy interval and include the afternoon alternative`; `R1 confirmed booking intervals block, waiting/cancelled do not; exclusion affects only its booking`. | C1; các ví dụ độc lập trong contract 04. |
-| R2 — Khách đồng ý trước tạo booking | `src/services/chat.js` xử lý acceptance và `canCreateBooking`; API tạo booking chưa có nên chưa hoàn thành R2. | `chat.test.js`: `R1 conflict refusal is atomic, valid afternoon card persists and accepts without booking side effects` chỉ chứng minh phần chat. Chưa có HTTP test tạo booking. | Ví dụ proposal/accept/detail trong contract 03; kiểm tra tạo booking trong contract 05 chưa thực thi được. |
-| R3 — Server tính tiền | Catalog đọc giá và tính số cọc từ DB tại `src/db/catalog.js`, `src/services/catalog.js`; chưa áp dụng khi tạo booking/thanh toán. | `catalog.test.js`: `package detail supports existing nonempty IDs, both price units and derived amounts` chỉ chứng minh catalog. | `GET /api/catalog/packages/pkg_grad_premium`; chưa có check override giá booking. |
+| R2 — Khách đồng ý trước tạo booking | `src/services/bookings.js`, `src/db/bookings.js`: proposal active accepted, conversation duy nhất; transaction theo lock order customer/conversation/proposal của chat. | `bookings.test.js`: pending/rejected/expired/foreign proposal; accepted tạo GS-1024; hai thứ tự race với thay proposal; hai POST chỉ một thành công; rollback counter/liên kết. | C5; prerequisites và POST trong contract 05. |
+| R3 — Server tính tiền | Booking snapshot gói/giá đọc từ PostgreSQL; BigInt tính tổng/cọc làm tròn VND/còn lại, từ chối vượt safe integer. Không có payment mutation. | `bookings.test.js`: giá mẫu 1800000/540000/1260000, bỏ qua overrides, kỷ yếu/count/rounding, catalog đổi không sửa lịch sử, held/late payment evidence và lỗi thanh toán mới nhất. | C5; POST/list/detail contract 05. |
 | R4 — Cọc mới giữ lịch | Chưa có service xác nhận cọc, khóa tài nguyên, giao việc và tạo reminder. | Chưa có test R4. | Chưa thực thi được; yêu cầu tại contract 05/06. |
 | R5 — Chọn ảnh | Chưa có endpoint chọn ảnh; FK schema chưa thay thế kiểm tra quyền và giới hạn gói. | Chưa có HTTP test R5. | Chưa thực thi được; contract 05. |
 | R6 — Thứ tự hoàn thành | Chưa có các thao tác thanh toán cuối, giao/nhận ảnh và chuyển trạng thái booking. | Chưa có HTTP test R6. | Chưa thực thi được; contract 05/06/08. |
@@ -135,7 +135,7 @@ Chạy `npm test` từ `server/`. Các tên test dưới đây là tên có tron
 | S1 — Injection | Truy vấn tham số tại `src/db/users.js`, `catalog.js`, `schedule.js`, `chat.js`. Chỉ xác nhận phạm vi API hiện có. | `auth.test.js`: `S1 login uses database bcrypt hashes, case-insensitive email and real-time signed JWTs for all roles`; `catalog.test.js`: `S1 catalog injection-like parameters never widen results, mutate PostgreSQL or cause 500; positive controls succeed`; `schedule.test.js`: `S1 schedule injection-like values neither widen results nor mutate any table; reads are side-effect free`; `chat.test.js`: `S1 parameterized IDs, text and filters never broaden ownership or cause 500`. | C2; request injection và positive controls trong các test tương ứng. |
 | S2 — Secrets | `src/config/env.js` từ chối thiếu/rỗng JWT_SECRET; secrets local không thuộc tài liệu. | `startup.test.js`: `S2 startup requires JWT_SECRET, with a working PostgreSQL and HTTP control`. Test startup không tự chứng minh toàn bộ Git history sạch secret. | C4 gồm kiểm tra lịch sử và startup thiếu secret. |
 | S3 — CORS | `src/app.js` không gắn CORS middleware; dùng proxy cùng origin. | `http.test.js`: `production app exposes no test routes or CORS origin`; test này chưa có HTTP positive control 200 cho S3 trên endpoint thật. | C3 có positive control 200; cần bổ sung test S3 đầy đủ trước khi nhận hoàn thành tiêu chí. |
-| S4 — Quyền truy cập | `src/middleware/auth.js`, `src/routes/chat.js`, `src/services/chat.js`, `src/routes/schedule.js`; có role và ownership cho chat. Quyền booking/task/ảnh chưa có. | `chat.test.js`: `S4 every route protects ownership, role and active verified JWT with successful controls`; `schedule.test.js`: `S4 schedule endpoints require active Admin authentication, with success controls`; các test S4 trong `auth.test.js`. | C2: Customer khác xem hội thoại của Linh bị 403; request thiếu token bị 401. |
+| S4 — Quyền truy cập | Auth chung; booking POST chỉ Admin, list Customer/Admin, detail thêm Staff được giao theo planned assignments; Customer chỉ booking mình. Chưa có quyền task/ảnh bytes. | `bookings.test.js`: role/ownership/assignment có positive controls, staff3/customer2/Superadmin bị chặn, thiếu/sai token hoặc account khóa bị 401; chat/schedule/auth giữ test hiện có. | C2, C5. |
 | S5 — Upload | Chưa có endpoint Multer/đọc ảnh riêng tư; CHECK metadata trong DB chưa đủ kiểm tra bytes/file. | Chưa có HTTP test S5. | Chưa thực thi được; contract 08. |
 
 ### C1 — Kiểm tra R1
@@ -212,6 +212,16 @@ node src/server.js --no-env-file
 
 Kỳ vọng thoát khác 0, thông báo `JWT_SECRET is required and must not be blank`, không mở cổng. `--no-env-file` ngăn `.env` nạp lại secret. Test S2 tự tạo secret test và kiểm tra thêm positive control server/DB hoạt động.
 
+### C5 — Booking R2/R3/S1/S4 (phạm vi đã kiểm chứng)
+
+Chạy độc lập từ fresh seed theo phần prerequisite đầy đủ trong [contract 05](docs/api/05-bookings.md): login Linh/Thảo/customer2/staff3; Linh POST inquiry, Thảo POST proposal chiều 24/10. POST booking trước acceptance trả 409 PROPOSAL_NOT_ACCEPTED. Linh accept rồi gửi chính POST đó (kể cả monetary/status/customer overrides trong ví dụ) trả 201 GS-1024, Chờ cọc 30%, tổng 1800000, cọc 540000, còn lại 1260000; không giữ tài nguyên, tạo task/reminder hoặc payment.
+
+GET `/api/bookings?paymentStage=unpaid_deposit` bằng Linh chứa GS-1024; GET detail bằng Linh/Thảo trả dữ liệu đã lưu. Customer2 không thấy booking Linh trong list và bị 403 khi đọc detail. Staff được giao trong booking đọc được detail nhưng không có quyền list. staff3 bị 403. ID không tồn tại trả 404; URL encoding hỏng và filter scalar sai/repeated/object trả 400. Test S1 dùng injection-like ID/filter với snapshot dữ liệu, không mở rộng quyền hoặc gây 500.
+
+`bookings.test.js` tự tạo prerequisites qua HTTP, reset chỉ DB test do resolver lựa chọn. Fixture DB có kiểm soát dùng riêng để kiểm tra giá lẻ/overflow, payment evidence, task/selection gates, và trigger AFTER INSERT lỗi cưỡng bức. Không có API giả thanh toán thành công. GET chỉ tính paid flags từ evidence đã applied, tách tiền thu sau hạn vào `paymentReconciliation` chỉ Admin; cọc đã applied nhưng lịch bị chiếm vẫn waiting với depositPaid true và held reason. Lỗi thanh toán lấy từ session processed mới nhất, kể cả null khi thành công; pending không giả kết quả mới.
+
+Hai request tạo đồng thời trả 201/409; hai thứ tự race với thay proposal đều hợp lệ theo thứ tự khóa. Trigger lỗi rollback toàn bộ dữ liệu/counter, lần thử lại vẫn GS-1024. App và pool mới trên cùng PostgreSQL đọc nguyên booking, không reseed. Đây là bằng chứng app/pool recreation, chưa phải restart PostgreSQL hoặc kiểm tra browser/manual restart process. Chưa có field ghi chú hoàn tiền ngoài hệ thống; cần quyết định sản phẩm/schema riêng.
+
 ## 6. Uploads
 
 Chưa có endpoint upload hoặc endpoint mở preview riêng tư. Seed đã lưu metadata và bytes PNG mẫu dưới `UPLOAD_DIR/gradstudio-managed/`; không có public static route để mở chúng qua Express.
@@ -260,12 +270,12 @@ Nếu dựa vào quyết định PO sau này, bổ sung link bài trả lời v�
 
 ## 10. Chưa hoàn thành
 
-- API contract 05: tạo/xem/đổi/hủy booking, chọn ảnh và giao/nhận ảnh. Chat acceptance và `canCreateBooking` chưa chứng minh API tạo booking thực thi R2.
+- API contract 05 còn thiếu đổi/hủy booking, chọn ảnh và giao/nhận ảnh. POST/list/detail đã có HTTP proof R2/R3/S1/S4; chưa có ghi chú hoàn tiền ngoài hệ thống.
 - API contract 06: checkout, xác nhận kết quả và xem payment; chưa có sandbox credentials/test card được kiểm chứng, R4/R8 và thanh toán 70% chưa hoàn tất.
 - API contract 07: xem nhắc lịch, SMTP và `npm run reminders`; thiếu các biến SMTP trong `.env.example`, chưa có bằng chứng Mailpit/R9.
 - API contract 08: công việc Staff, upload và mở preview được phân quyền; chưa có HTTP proof S5.
 - API contract 09: quản lý Admin và system settings. Schedule đã đọc settings từ DB nhưng chưa có API để Superadmin thay đổi.
-- Chưa hoàn thành toàn bộ R2–R9, S1/S4 trên các API còn thiếu và test S3 với positive control thành công. Constraints schema/fixture không thay thế kiểm tra nghiệp vụ qua HTTP.
+- Chưa hoàn thành R4–R9, S1/S4 trên các API còn thiếu và test S3 với positive control thành công. Constraints schema/fixture không thay thế kiểm tra nghiệp vụ qua HTTP.
 - Chưa kiểm chứng toàn bộ G1–G11, restart process giữ dữ liệu mới, browser payment/login recovery hoặc bản client/dist cho PA#4. Việc tạo lại Express app trong test không được coi là kiểm tra restart process thủ công.
 - Chưa có file giao ảnh mẫu `client/public/assets/deliveries/gs-1025-final.zip` theo ghi chú contract; chưa chứng minh đường dẫn giao ảnh mở được offline.
 - Các bằng chứng/check request cho phần chưa triển khai trong bảng mục 5 cần bổ sung khi chức năng hoàn thành. Không tuyên bố hoàn thành PA#4 từ kết quả các nhóm test hiện có.

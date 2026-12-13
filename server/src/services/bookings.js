@@ -1,0 +1,129 @@
+import { HttpError } from '../middleware/http-error.js';
+import { transaction, conversationById } from '../db/chat.js';
+import { findPackage } from '../db/catalog.js';
+import * as db from '../db/bookings.js';
+import { checkSchedule } from './schedule.js';
+
+const object=v=>v!==null && typeof v==='object' && !Array.isArray(v);
+const id=v=>typeof v==='string' && Boolean(v.trim()) && !v.includes('\0');
+const iso=v=>new Date(v).toISOString().replace(/\.000Z$/,'Z');
+const invalid=details=>new HttpError(400,'VALIDATION_ERROR','Invalid booking parameters.',
+  details.filter((detail,index)=>details.findIndex(item=>item.field===detail.field)===index));
+const missing=message=>new HttpError(404,'NOT_FOUND',message);
+const conflict=(code,message,details=[])=>new HttpError(409,code,message,details);
+const statuses=['Chờ cọc 30%','Đã đặt lịch','Hoàn thành','Đã hủy'];
+const stages=['unpaid_deposit','deposit_paid','fully_paid'];
+const field=(name,message)=>({field:name,message});
+
+function inputBody(body) {
+  if(!object(body)) throw invalid([field('body','Must be an object.')]);
+  const errors=[];
+  for(const key of ['conversationId','proposalId','packageId']) if(!id(body[key])) errors.push(field(key,'Must be a non-empty string without NUL characters.'));
+  if(!object(body.staffAssignments)) errors.push(field('staffAssignments','Must be an assignment object.'));
+  else {
+    for(const key of ['photographerStaffId','retoucherStaffId']) if(!id(body.staffAssignments[key])) errors.push(field('staffAssignments.'+key,'Must be a non-empty staff ID.'));
+    if(body.staffAssignments.makeupStaffId!==null && !id(body.staffAssignments.makeupStaffId)) errors.push(field('staffAssignments.makeupStaffId','Must be a staff ID or null.'));
+  }
+  if(body.extras!==undefined) {
+    if(!object(body.extras)) errors.push(field('extras','Must be an object.'));
+    else for(const key of ['makeup','costume']) if(body.extras[key]!==undefined && typeof body.extras[key]!=='boolean') errors.push(field('extras.'+key,'Must be a boolean.'));
+  }
+  if(body.notes!==undefined && (typeof body.notes!=='string' || [...body.notes].length>500 || body.notes.includes('\0'))) errors.push(field('notes','Must be a string of at most 500 characters without NUL characters.'));
+  if(errors.length) throw invalid(errors);
+  return {conversationId:body.conversationId,proposalId:body.proposalId,packageId:body.packageId,
+    soLuongNguoi:body.soLuongNguoi,notes:body.notes,extras:body.extras===undefined ? undefined : {makeup:body.extras.makeup,costume:body.extras.costume},
+    staffAssignments:{makeupStaffId:body.staffAssignments.makeupStaffId,photographerStaffId:body.staffAssignments.photographerStaffId,retoucherStaffId:body.staffAssignments.retoucherStaffId}};
+}
+function serialize(row,{list=false}={}) {
+  const shootDone=row.photography_done, selected=row.selected_ids.length>0;
+  const lockReason=shootDone && selected ? null : !shootDone && !selected
+    ? 'Công việc Chụp ảnh chưa Hoàn thành và khách chưa lưu danh sách ảnh chọn.'
+    : !shootDone ? 'Công việc Chụp ảnh chưa Hoàn thành.' : 'Khách chưa lưu danh sách ảnh chọn.';
+  const slot=(makeup=false)=>makeup && !row.makeup_staff_id ? null : {
+    startTime:(makeup?row.makeup_start:row.shoot_start).slice(0,5),endTime:(makeup?row.makeup_end:row.shoot_end).slice(0,5),
+    staffId:makeup?row.makeup_staff_id:row.photographer_id,staffName:makeup?row.makeup_name:row.photographer_name,
+    ...(makeup?{}:{roomId:row.room_id,roomName:row.room_name})};
+  return {id:row.id,bookingCode:row.id,
+    ...(!list?{conversationId:row.conversation_id,proposalId:row.proposal_id,customerId:row.customer_id}:{}),
+    customerName:row.customer_name,customerEmail:row.customer_email,
+    ...(!list?{packageId:row.package_id}:{}),packageName:row.package_name,serviceType:row.service_type,
+    ...(!list?{durationMinutes:row.duration_minutes,editedPhotoLimit:row.edited_photo_limit}:{}),
+    soLuongNguoi:row.so_luong_nguoi,extras:{makeup:row.makeup_enabled,costume:row.costume_enabled},status:row.status,
+    paymentSummary:{totalAmount:Number(row.total_amount),depositPercent:row.deposit_percent,depositAmount:Number(row.deposit_amount),
+      depositPaid:row.deposit_paid,remainingAmount:Number(row.remaining_amount),remainingPaid:row.remaining_paid,
+      remainingPaymentLocked:lockReason!==null,remainingPaymentLockReason:lockReason,
+      depositHeldReason:row.status==='Chờ cọc 30%' && row.deposit_paid?'schedule-taken-by-other-booking':null,lastPaymentError:row.last_payment_error ?? null},
+    schedule:{shootDate:row.date,makeupSlot:slot(true),shootSlot:slot(),...(!list?{retoucherStaffId:row.retoucher_id,retoucherStaffName:row.retoucher_name}:{})},
+    ...(!list?{originalRequest:row.original_request,previewPhotos:row.previews.map(p=>({id:p.id,url:`/api/bookings/${encodeURIComponent(row.id)}/previews/${encodeURIComponent(p.id)}`,filename:p.filename})),selectedPhotoIds:row.selected_ids,finalFileUrl:row.final_file_url,createdAt:iso(row.created_at),updatedAt:iso(row.updated_at)}:{})};
+}
+async function full(client,row,user) {
+  const booking=serialize(row);
+  if(user.role==='Admin') booking.paymentReconciliation=(await db.reconciliation(client,row.id)).map(e=>({evidenceId:e.id,sessionId:e.session_id,phase:e.phase,kind:e.evidence_kind,actualWireAmount:e.actual_wire_amount,
+    appliedToBooking:e.applied_to_booking,appliedAmount:e.applied_amount===null?null:Number(e.applied_amount),reason:e.reconciliation_reason,recordedAt:iso(e.recorded_at)}));
+  return {booking};
+}
+export async function createBooking({pool,config},user,body) {
+  const input=inputBody(body);
+  return transaction(pool,async client=>{
+    let c=await conversationById(client,input.conversationId);
+    if(!c) throw missing('Conversation was not found.');
+    // Shared chat lock order: customer -> conversation -> proposal. Re-read after waiting.
+    await client.query('SELECT id FROM gradstudio.users WHERE id=$1 FOR UPDATE',[c.customer_id]);
+    c=await conversationById(client,c.id,true);
+    if(c.booking_id) throw conflict('BOOKING_ALREADY_EXISTS','Hội thoại đã có booking.');
+    const p=(await client.query(`SELECT *,to_char(shoot_date,'YYYY-MM-DD') AS date FROM gradstudio.schedule_proposals WHERE id=$1 FOR UPDATE`,[input.proposalId])).rows[0];
+    if(!p) throw missing('Proposal was not found.');
+    if(p.conversation_id!==c.id || p.status!=='accepted' || !p.responded_at || c.status!=='Đã chốt lịch') throw conflict('PROPOSAL_NOT_ACCEPTED','Cannot create booking until the customer accepts the schedule proposal in chat.',
+      [field('proposalId',`Proposal '${p.id}' has status '${p.status}', expected an active accepted proposal for this conversation.`)]);
+    await client.query('SELECT id FROM gradstudio.packages WHERE id=$1 FOR SHARE',[input.packageId]);
+    const pkg=await findPackage(client,input.packageId);
+    if(!pkg) throw missing('Package was not found.');
+    const errors=[];
+    if(pkg.service_type==='Kỷ yếu lớp') {
+      if(!Number.isInteger(input.soLuongNguoi) || input.soLuongNguoi<1 || input.soLuongNguoi>1000) errors.push(field('soLuongNguoi','Must be an integer from 1 to 1000 for Kỷ yếu lớp.'));
+    } else if(input.soLuongNguoi!=null) errors.push(field('soLuongNguoi','Omit or pass null for a fixed-price package.'));
+    const defaults={makeup:pkg.makeup_included || (c.inquiry ? c.inquiry.extras.includes('makeup') : Boolean(p.makeup_staff_id)),costume:c.inquiry?.extras.includes('costume') ?? false};
+    input.extras={makeup:input.extras?.makeup ?? defaults.makeup,costume:input.extras?.costume ?? defaults.costume};
+    if((pkg.makeup_included && !input.extras.makeup) || input.extras.makeup!==Boolean(p.makeup_staff_id)) errors.push(field('extras.makeup','Make-up must match the package requirements and accepted proposal.'));
+    if(input.staffAssignments.makeupStaffId!==p.makeup_staff_id) errors.push(field('staffAssignments.makeupStaffId','Must match the accepted proposal.'));
+    if(input.staffAssignments.photographerStaffId!==p.photographer_id) errors.push(field('staffAssignments.photographerStaffId','Must match the accepted proposal.'));
+    const staffFields=[['makeupStaffId','makeup'],['photographerStaffId','photography'],['retoucherStaffId','editing']];
+    for(const [key,specialty] of staffFields) {
+      const staffId=input.staffAssignments[key]; if(staffId===null) continue;
+      const staff=(await client.query('SELECT role,active,staff_specialties FROM gradstudio.users WHERE id=$1',[staffId])).rows[0];
+      if(!staff) throw missing('Assigned staff was not found.');
+      if(staff.role!=='Staff' || !staff.active || !staff.staff_specialties.includes(specialty)) errors.push(field('staffAssignments.'+key,'Must identify active Staff with the required specialty.'));
+    }
+    if(errors.length) throw invalid(errors);
+    const total=BigInt(pkg.price)*BigInt(pkg.price_unit==='per_person'?input.soLuongNguoi:1);
+    if(total>BigInt(Number.MAX_SAFE_INTEGER)) throw invalid([field('soLuongNguoi','Calculated total exceeds the supported integer VND range.')]);
+    const deposit=(total*30n+50n)/100n;
+    const checked=await checkSchedule({pool:client},{date:p.date,makeupSlot:p.makeup_staff_id?{startTime:p.makeup_start.slice(0,5),endTime:p.makeup_end.slice(0,5),staffId:p.makeup_staff_id}:null,
+      shootSlot:{startTime:p.shoot_start.slice(0,5),endTime:p.shoot_end.slice(0,5),staffId:p.photographer_id,roomId:p.room_id}});
+    if(checked.hasConflict) throw conflict('SCHEDULE_CONFLICT',checked.conflicts.map(x=>x.reason).join('; '),checked.conflicts.map(x=>field(x.resourceId===p.makeup_staff_id?'makeupSlot':'shootSlot',x.reason)));
+    const bookingId=await db.allocateBookingId(client);
+    const now=iso(config.appNow || new Date());
+    await db.insertBooking(client,bookingId,c,p,pkg,input,{total,deposit,remaining:total-deposit},now);
+    return full(client,await db.readBooking(client,bookingId),user);
+  });
+}
+export async function bookingDetail({pool},user,bookingId) {
+  if(!id(bookingId)) throw invalid([field('bookingId','Must be a non-empty string without NUL characters.')]);
+  return transaction(pool,async client=>{
+    const row=await db.readBooking(client,bookingId); if(!row) throw missing('Booking was not found.');
+    if((user.role==='Customer' && row.customer_id!==user.id)
+      || (user.role==='Staff' && ![row.makeup_staff_id,row.photographer_id,row.retoucher_id].includes(user.id))) throw new HttpError(403,'FORBIDDEN','You do not own or have an assignment to this booking.');
+    return full(client,row,user);
+  },{readOnly:true});
+}
+export async function bookingList({pool},user,params) {
+  const errors=[]; const values={};
+  for(const [name,allowed] of [['status',statuses],['paymentStage',stages]]) {
+    const all=params.getAll(name);
+    if(all.length>1 || [...params.keys()].some(k=>k.startsWith(name+'[')) || (all.length && !allowed.includes(all[0]))) errors.push(field(name,'Must be one scalar value from: '+allowed.join(', ')+'.'));
+    if(all.length) values[name]=all[0];
+  }
+  if(errors.length) throw invalid(errors);
+  const rows=await db.readBookings(pool,user,values.status);
+  return {bookings:rows.filter(r=>!values.paymentStage || (values.paymentStage==='unpaid_deposit'?!r.deposit_paid:values.paymentStage==='deposit_paid'?r.deposit_paid && !r.remaining_paid:r.deposit_paid && r.remaining_paid)).map(r=>serialize(r,{list:true}))};
+}

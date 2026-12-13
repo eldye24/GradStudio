@@ -1,0 +1,55 @@
+// Request values are always PostgreSQL parameters. Identifier lists below are source literals.
+const projection = `SELECT b.*,to_char(b.shoot_date,'YYYY-MM-DD') AS date,
+  c.customer_id,u.full_name AS customer_name,u.email AS customer_email,
+  makeup.full_name AS makeup_name,photographer.full_name AS photographer_name,
+  retoucher.full_name AS retoucher_name,r.room_name,
+  EXISTS(SELECT 1 FROM gradstudio.payment_evidence e WHERE e.booking_id=b.id AND e.phase='deposit' AND e.applied_to_booking) AS deposit_paid,
+  EXISTS(SELECT 1 FROM gradstudio.payment_evidence e WHERE e.booking_id=b.id AND e.phase='final' AND e.applied_to_booking) AS remaining_paid,
+  EXISTS(SELECT 1 FROM gradstudio.staff_tasks t WHERE t.booking_id=b.id AND t.task_type='photography' AND t.status='Hoàn thành') AS photography_done,
+  (SELECT s.failure_reason FROM gradstudio.payment_sessions s WHERE s.booking_id=b.id AND s.processed_at IS NOT NULL ORDER BY s.processed_at DESC,s.created_at DESC,s.id DESC LIMIT 1) AS last_payment_error,
+  COALESCE((SELECT jsonb_agg(jsonb_build_object('id',p.id,'filename',p.original_filename) ORDER BY p.display_order,p.id) FROM gradstudio.preview_photos p WHERE p.booking_id=b.id),'[]'::jsonb) AS previews,
+  COALESCE((SELECT jsonb_agg(s.photo_id ORDER BY s.position) FROM gradstudio.photo_selections s WHERE s.booking_id=b.id),'[]'::jsonb) AS selected_ids
+  FROM gradstudio.bookings b JOIN gradstudio.conversations c ON c.id=b.conversation_id
+  JOIN gradstudio.users u ON u.id=c.customer_id
+  LEFT JOIN gradstudio.users makeup ON makeup.id=b.makeup_staff_id
+  JOIN gradstudio.users photographer ON photographer.id=b.photographer_id
+  JOIN gradstudio.users retoucher ON retoucher.id=b.retoucher_id
+  JOIN gradstudio.resources r ON r.id=b.room_id`;
+
+export async function readBooking(client,id) {
+  return (await client.query(`${projection} WHERE b.id=$1`,[id])).rows[0];
+}
+export async function readBookings(client,user,status) {
+  return (await client.query(`${projection} WHERE ($1::text IS NULL OR c.customer_id=$1)
+    AND ($2::text IS NULL OR b.status=$2) ORDER BY b.created_at DESC,b.id DESC`,
+  [user.role==='Customer'?user.id:null,status ?? null])).rows;
+}
+export async function reconciliation(client,id) {
+  return (await client.query(`SELECT id,session_id,phase,evidence_kind,actual_wire_amount::text,
+    applied_to_booking,applied_amount,reconciliation_reason,recorded_at
+    FROM gradstudio.payment_evidence WHERE booking_id=$1 AND reconciliation_reason IS NOT NULL
+    ORDER BY recorded_at,id`,[id])).rows;
+}
+export async function allocateBookingId(client) {
+  // Transactional counter, including rollback and skipping historical seeded IDs.
+  for (;;) {
+    const row=(await client.query(`UPDATE gradstudio.id_counters SET next_value=next_value+1
+      WHERE namespace='booking' RETURNING next_value-1 AS value`)).rows[0];
+    if(!row) throw new Error('Booking counter is missing');
+    const id='GS-'+row.value;
+    if(!(await client.query('SELECT 1 FROM gradstudio.bookings WHERE id=$1',[id])).rowCount) return id;
+  }
+}
+export async function insertBooking(client,id,c,p,pkg,input,money,now) {
+  const original=c.inquiry ? {date:c.inquiry.preferredDate,startTime:c.inquiry.preferredStartTime,changeReason:p.change_reason ?? null} : null;
+  await client.query(`INSERT INTO gradstudio.bookings
+    (id,conversation_id,proposal_id,package_id,package_name,service_type,price_unit,unit_price,
+     duration_minutes,edited_photo_limit,deposit_percent,so_luong_nguoi,total_amount,deposit_amount,remaining_amount,
+     makeup_enabled,costume_enabled,shoot_date,shoot_start,shoot_end,photographer_id,room_id,retoucher_id,
+     makeup_staff_id,makeup_start,makeup_end,notes,original_request,created_at,updated_at)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,30,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$28)`,
+  [id,c.id,p.id,pkg.id,pkg.name,pkg.service_type,pkg.price_unit,pkg.price,pkg.duration_minutes,pkg.edited_photo_limit,
+    input.soLuongNguoi ?? null,money.total.toString(),money.deposit.toString(),money.remaining.toString(),
+    input.extras.makeup,input.extras.costume,p.date,p.shoot_start,p.shoot_end,p.photographer_id,p.room_id,
+    input.staffAssignments.retoucherStaffId,p.makeup_staff_id,p.makeup_start,p.makeup_end,input.notes ?? null,original,now]);
+}
