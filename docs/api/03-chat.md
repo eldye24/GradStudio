@@ -130,8 +130,10 @@ The main Example requests below create their own `conv_1024` and `prop_1024_1` a
   - Within a selected conversation, use `POST /api/conversations/{conversationId}/messages` for text. For a new structured request from an already-booked conversation, use `POST /api/conversations`. It goes to a separate unbooked conversation, reusing an open unbooked thread if one already exists and creating one otherwise.
   - Submitting a structured request updates `conversation.inquiry` and appends a `booking_inquiry` message with its own `inquiry` snapshot. A text-only consultation appends a `text` message and leaves any existing inquiry unchanged. New text-only threads return `inquiry: null`.
 - **Schedule Proposal Superseding Rules:**
-  - Sending a new proposal in a conversation immediately invalidates (`status: "expired"`) any previous proposal in that conversation. Attempting to respond to an invalidated proposal returns `409 Conflict` (`PROPOSAL_EXPIRED`).
+  - Successfully sending a new proposal in a conversation immediately invalidates (`status: "expired"`) any previous active proposal in that conversation. Attempting to respond to an invalidated proposal returns `409 Conflict` (`PROPOSAL_EXPIRED`).
   - If the customer had already accepted an earlier proposal (`conversation.status == "Đã chốt lịch"`) and `Admin` sends a **new** proposal before creating a booking, the previously accepted proposal becomes `"expired"` and the conversation reverts to `"Đang tư vấn"` (re-locking booking creation until the new proposal is accepted).
+  - **Another open conversation blocks reopening:** If that customer already has a different open unbooked conversation (`"Chưa trả lời"` or `"Đang tư vấn"`), refuse the new proposal with `409 INVALID_STATE_TRANSITION`. Keep both conversations, all proposals/messages and ID counters unchanged; the accepted proposal remains accepted. Do not automatically close, merge or reroute either conversation. Without another open conversation, superseding remains allowed.
+  - Serialize structured-request routing and proposal replacement for the same customer. If the new inquiry creates conversation B first, reopening accepted A returns the 409 above. If proposal replacement reopens A first, the inquiry reuses A (`200`, `routedToExisting: true`) instead of creating B. Either order leaves exactly one open unbooked conversation and must not cause a constraint-error 500.
 
 ---
 
@@ -757,7 +759,7 @@ Content-Type: application/json
 
 Admin sends a structured schedule proposal card inside the chat thread after verifying availability and studio operating hours. Use the package and customer extras being discussed to decide whether to include a make-up slot. The booking endpoint enforces this when creating the booking from the proposal.
 
-- **Superseding Behavior:** Immediately marks any prior proposal in `conversationId` (`"pending"` or `"accepted"`) as `"expired"`. If the conversation was `"Đã chốt lịch"` (and no booking has been created yet), `conversationStatus` reverts to `"Đang tư vấn"`.
+- **Superseding Behavior:** On success, immediately marks any prior proposal in `conversationId` (`"pending"` or `"accepted"`) as `"expired"`. If the conversation was `"Đã chốt lịch"` (and no booking has been created yet), `conversationStatus` reverts to `"Đang tư vấn"`. Before making any changes, reject reopening when the same customer has another open unbooked conversation, as specified above.
 - **Allowed Roles:** `Admin`
 
 ### Path Parameters
@@ -831,7 +833,17 @@ None
 - **`401 Unauthorized`** — Missing or invalid Bearer token.
 - **`403 Forbidden`** — Caller role is not `Admin`.
 - **`404 Not Found`** — Conversation, staff or room not found.
-- **`409 Conflict`** — A proposed resource has a schedule overlap (`SCHEDULE_CONFLICT`) or conversation already has a booking (`BOOKING_ALREADY_EXISTS`):
+- **`409 Conflict`** — A proposed resource has a schedule overlap (`SCHEDULE_CONFLICT`), conversation already has a booking (`BOOKING_ALREADY_EXISTS`), or reopening would conflict with another open unbooked conversation (`INVALID_STATE_TRANSITION`). Check the booking and reopening guards before the schedule check and any writes. For the reopening refusal, return exactly:
+  ```json
+  {
+    "error": {
+      "code": "INVALID_STATE_TRANSITION",
+      "message": "Khách đang có hội thoại khác đang mở nên chưa thể thay đề xuất trong hội thoại này.",
+      "details": []
+    }
+  }
+  ```
+  For a schedule overlap:
   ```json
   {
     "error": {
@@ -1093,4 +1105,57 @@ Content-Type: application/json
 
 ## Changes
 
+- 2026-12-13 — Team-authorized clarification: refuse reopening an accepted, unbooked conversation when the same customer has another open unbooked thread, with 409 INVALID_STATE_TRANSITION and no changes to either thread, proposals, messages or counters. Preserve the one-open-thread constraint without closing/merging conversations; specify both serial outcomes for concurrent inquiry routing and proposal replacement. Added a self-contained alternative example below, using only this file's fresh-seed prerequisites. No booking endpoint or schema change is authorized by this clarification.
+
 - 2026-12-12 — Include all login prerequisites and an explicit customer2 cross-owner refusal, keeping the existing self-contained conversation/proposal sequence and Hân fixture. This makes file 03 independent from a fresh seed and documents S4 without changing valid chat/routing behavior.
+
+## Independent alternative example — Another open thread blocks proposal replacement
+
+Start from a fresh seed. Run this file's login prerequisites, text-only Example 1, structured Example 2, the Admin message Example, the afternoon proposal Example and Customer Accepts Proposal Example 1. These requests create accepted `conv_1024`/`prop_1024_1` without a booking. Do not execute contract 05 or create any booking. The successful proposal Example above is the positive control when no other open thread exists.
+
+Linh now submits another structured inquiry. Since `conv_1024` is accepted and no open unbooked thread exists, this creates B. Capture its returned ID as `{{conversationBId}}` (on this sequence, `conv_1026`; seeded `conv_1025` is skipped).
+
+```http
+POST /api/conversations HTTP/1.1
+Authorization: Bearer {{token:linh}}
+Content-Type: application/json
+
+{
+  "packageId": "pkg_grad_premium",
+  "serviceType": "Tốt nghiệp cá nhân",
+  "preferredDate": "2026-10-26",
+  "preferredStartTime": "14:00",
+  "extras": ["makeup"],
+  "initialMessage": "Mình muốn hỏi thêm một buổi chụp khác."
+}
+```
+
+Expect `201 Created`, `routedToExisting: false`, conversation B with `status: "Chưa trả lời"`, `bookingId: null`, and its own `booking_inquiry` message. Record GET detail of A and B before continuing.
+
+```http
+POST /api/conversations/conv_1024/proposals HTTP/1.1
+Authorization: Bearer {{token:thao}}
+Content-Type: application/json
+
+{
+  "shootDate": "2026-10-24",
+  "makeupSlot": { "startTime": "13:00", "endTime": "14:00", "staffId": "usr_mai" },
+  "shootSlot": { "startTime": "14:00", "endTime": "16:00", "staffId": "usr_tuan", "roomId": "room_b" },
+  "note": "Studio muốn thay đề xuất trong hội thoại A."
+}
+```
+
+```http
+HTTP/1.1 409 Conflict
+Content-Type: application/json
+
+{
+  "error": {
+    "code": "INVALID_STATE_TRANSITION",
+    "message": "Khách đang có hội thoại khác đang mở nên chưa thể thay đề xuất trong hội thoại này.",
+    "details": []
+  }
+}
+```
+
+GET detail of A and B again: both responses retain the same conversation fields, proposals and messages. A remains `"Đã chốt lịch"`, `prop_1024_1` remains `"accepted"`, and A still has `canCreateBooking: true`; B remains open. No new proposal/message or counter allocation occurs. B being `"Đang tư vấn"` instead also blocks reopening A. This example does not create a booking or complete R2.
