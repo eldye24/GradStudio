@@ -420,3 +420,82 @@ Kết thúc, báo bằng tiếng Việt:
 - Các thay đổi test sau commit đỏ, nếu có.
 - File còn chưa commit.
 - Hạn chế hoặc phần chưa kiểm chứng.
+
+
+## Prompt 8:
+Triển khai riêng phần kiểm tra lịch và tài nguyên cho GradStudio PA#4 theo docs/api/04-schedule.md, với quy trình test-first.
+
+Trước khi làm:
+- Đọc AGENT.md và các hướng dẫn áp dụng trong repository.
+- Đọc GradStudio-final-project-brief.md, PA4-rubric-express-back-end.md, docs/api/README.md và toàn bộ docs/api/04-schedule.md.
+- Đọc các phần liên quan trong contract chat, bookings, payments và admin settings để hiểu cách tái sử dụng kiểm tra lịch.
+- Kiểm tra schema, seed, auth middleware, catalog và cơ chế database test hiện tại.
+- Kiểm tra git status, giữ nguyên thay đổi có sẵn của người dùng. Checkpoint đúng phạm vi theo quy tắc dự án; không dùng git add . để gom thay đổi.
+- Không dùng sub-agent.
+
+Phạm vi:
+1. POST /api/schedule/check
+2. GET /api/schedule/availability
+3. Logic kiểm tra lịch dùng chung, có thể tái sử dụng khi tạo đề xuất, xác nhận cọc và đổi lịch sau này.
+
+Yêu cầu:
+- Triển khai đúng request/response, field names, status code, validation, quyền truy cập và các ví dụ của contract 04.
+- Hai endpoint chỉ dành cho Admin theo contract. Dùng middleware auth/role hiện có.
+- Đọc tài nguyên, lịch bận và cài đặt từ PostgreSQL; không hard-code lịch mẫu trong logic xử lý request.
+- Kiểm tra từng người và phòng theo đúng khoảng thời gian cần dùng. Áp dụng các ràng buộc tài nguyên khác nếu contract quy định.
+- Dùng khoảng thời gian nửa mở [start, end): một việc kết thúc đúng lúc việc khác bắt đầu không bị coi là trùng.
+- Booking Chờ cọc 30% không giữ tài nguyên; booking đã xác nhận có giữ tài nguyên. Lịch bận độc lập cũng phải được tính.
+- Tuân thủ giờ hoạt động trong studio_settings theo ngày trong tuần và cuối tuần.
+- Tuân thủ Asia/Ho_Chi_Minh và APP_NOW cho những quy tắc thời gian nghiệp vụ thực sự có trong contract. Không tự thêm điều kiện cấm ngày quá khứ.
+- Khi trùng lịch, trả đúng cấu trúc, nêu rõ người/phòng và khoảng giờ bận; đề xuất phương án trống theo contract.
+- Kiểm tra lịch chỉ đọc dữ liệu, không tạo reservation, công việc, booking hoặc reminder.
+- Parameterize mọi giá trị từ request trong SQL; allowlist tên trường động nếu có.
+- Dùng error handler và error envelope hiện có.
+- Không thêm dependency hoặc endpoint mới.
+
+Quy trình test-first:
+1. Chạy baseline toàn bộ test bằng Node 22.
+2. Viết HTTP tests dùng Express và PostgreSQL thật, tự chuẩn bị dữ liệu trên database test riêng; không cần seed thủ công.
+3. Dùng cơ chế chọn DATABASE_URL tương thích máy chấm hiện có. Không bắt buộc tên database có hậu tố _test khi DATABASE_URL được truyền từ môi trường ngoài.
+4. Bao phủ ít nhất:
+   - R1: ngày 24/10/2026, Mai lúc 09:00 trùng lịch bận 08:00–12:00; phản hồi đúng lý do và có phương án trống.
+   - R1: Mai 13:00–14:00, Tuấn và Phòng B 14:00–16:00 đều trống.
+   - Trùng riêng nhân viên, trùng riêng phòng và trường hợp không trùng.
+   - Hai khoảng giờ tiếp giáp không trùng.
+   - Booking chờ cọc không chặn lịch; booking đã xác nhận có chặn lịch; booking đã hủy không chặn lịch.
+   - Availability và đề xuất giờ nhất quán với phép kiểm tra trùng lịch.
+   - Giờ hoạt động và trường hợp ngoài giờ theo contract.
+   - Ngày/giờ không hợp lệ, start/end sai, ID không tồn tại, field thiếu/sai kiểu, query lặp hoặc dạng array/object khi phù hợp.
+   - Không token → 401; các role không được phép → phản hồi theo contract; Admin hợp lệ → thành công.
+   - S1: dữ liệu giống injection trong các tham số phù hợp không mở rộng kết quả, không thay đổi DB và không gây 500.
+   - Request kiểm tra lịch không làm thay đổi dữ liệu.
+5. Tên test nghiệp vụ bắt đầu bằng R1; test bảo mật dùng S1/S4 khi phù hợp. Các test từ chối phải có request hợp lệ thành công làm positive control.
+6. Chạy test để xác nhận đỏ đúng nguyên nhân, commit test đỏ trước code.
+7. Triển khai, chạy lại toàn bộ test. Không sửa/xóa/skip hoặc làm yếu assertion để vượt qua test.
+8. Kiểm tra git diff -- server/test và test untracked; báo rõ mọi thay đổi test sau commit đỏ.
+9. Chạy git diff --check rồi commit triển khai riêng khi test pass.
+
+Giới hạn:
+- Không triển khai chat, booking, payment, staff, reminder, admin settings hoặc sửa frontend.
+- Không sửa auth, catalog, mock/, schema/migrations, seed hoặc dependencies.
+- Nếu có trở ngại thật sự cần sửa ngoài phạm vi, nêu rõ dữ liệu/quy tắc còn thiếu; không tự hard-code hoặc đổi kỳ vọng.
+- Nếu cần sửa contract, giải thích lý do, cập nhật Changes và commit contract riêng trước test/code liên quan.
+- Không push, amend, reset hoặc viết lại lịch sử.
+
+Tài liệu:
+- Ghi nguyên prompt thực tế vào brief.md theo thứ tự.
+- Cập nhật AI-LOG.md dưới PA#4 với thay đổi, lỗi thực tế, cách phát hiện/sửa và commit liên quan.
+- Cập nhật BACKEND.md với endpoint, cách kiểm tra R1 và bằng chứng thực tế.
+- Giữ tài liệu ngoài commit triển khai để tôi review riêng; không ghi trùng prompt.
+- Không tuyên bố hoàn thành R4/R7 chỉ vì đã có service kiểm tra lịch, hoặc toàn bộ S1/S4/PA#4 từ phạm vi này.
+
+Kết thúc, báo bằng tiếng Việt:
+- Endpoint và file đã triển khai.
+- Cách kiểm tra trùng lịch và đề xuất giờ.
+- Kết quả baseline, test đỏ và test cuối trên Node 22.
+- Hash commit test đỏ và commit triển khai.
+- Thay đổi test sau commit đỏ, nếu có.
+- File còn chưa commit.
+- Hạn chế hoặc phần chưa kiểm chứng.
+
+Chỉ hoàn thiện schedule/R1; chưa chuyển sang chat.
