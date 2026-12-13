@@ -44,6 +44,7 @@ test('public catalog HTTP contract with isolated real PostgreSQL fixtures', { ti
     assert.deepEqual(Object.keys(response.body.error).sort(), ['code','details','message']);
     assert.equal(response.body.error.code, 'VALIDATION_ERROR');
     assert.equal(typeof response.body.error.message, 'string');
+    if (/^(gallery|reviews)\?/.test(path)) assert.equal(response.body.error.message, 'Invalid query parameters.');
     assert.deepEqual(response.body.error.details.map(d => d.field).sort(), [...fields].sort());
     for (const detail of response.body.error.details) {
       assert.deepEqual(Object.keys(detail).sort(), ['field','message']);
