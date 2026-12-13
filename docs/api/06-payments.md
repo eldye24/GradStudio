@@ -1208,6 +1208,8 @@ Content-Type: application/json
 
 ## Changes
 
+- 2026-12-13 — Cross-reference 05's Admin-only booking detail reconciliation projection of existing evidence. Late captures are visible with exact wire amounts and reasons without changing applied paid flags. This is read-only; structured offline-refund notes are not in the current data model.
+
 - 2026-12-12 — Select VNPay sandbox PAY 2.1.0 using official references, exact browser return/raw-query callback, full PAY/return fields and HMAC-SHA512 encoding/signature verification. Define merchant/amount/reference/transaction/session binding, real payment clocks, provider metadata/application errors, success/failure/cancel/mismatch/replay and reconciliation behavior. Preserve independent prerequisites, distinguish actual-capture templates from isolated negative fixtures, and list sandbox credentials/configuration/evidence still unverified; no fake provider data is payment-success evidence.
 
 - 2026-12-12 — Remove the PA#3 outcome simulator and internal checkout URL as payment authority; retain provider-independent pricing, guards, idempotency, transaction/resource and reconciliation rules for R3/R4/R6/R8. Include fresh-seed API prerequisites and final-photo selection, add ownership/forgery refusal pairs and explicitly block real checkout/signed-result details until the team selects a gateway and supplies working sandbox credentials. Provider-dependent positive schemas are illustrative, not claims of sandbox verification.
