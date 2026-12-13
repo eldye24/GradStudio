@@ -3,7 +3,7 @@
 ## Nhóm và phạm vi
 
 - 24120097 — Nguyễn Hoàng Nam (theo FRONTEND.md).
-- Đã có khung Express, kiểm tra startup S2, schema PostgreSQL 17, seed, ba endpoint auth thật và bốn GET catalog public. Catalog/extras đã được kiểm chứng ở cuối tài liệu. Chưa hoàn thành toàn bộ PA#4.
+- Đã có khung Express, kiểm tra startup S2, schema PostgreSQL 17, seed, ba endpoint auth thật, bốn GET catalog public và hai endpoint schedule/R1. Bằng chứng theo từng phạm vi ở cuối tài liệu. Chưa hoàn thành toàn bộ PA#4.
 - Quy tắc áp dụng: `AGENT.md`. Contract giữ nguyên trong `docs/api/`.
 
 ## Công nghệ và cấu trúc
@@ -12,7 +12,7 @@ Node.js 22, JavaScript ES modules, Express 5, PostgreSQL 17 qua `pg`, `dotenv`, 
 
 | File | Trách nhiệm |
 | --- | --- |
-| `server/src/app.js` | Factory `createApp({pool,config})`, gắn `/api/auth` và `/api/catalog`, không mở cổng khi import. Test có thể truyền `apiRouter` riêng. |
+| `server/src/app.js` | Factory `createApp({pool,config})`, gắn `/api/auth`, `/api/catalog` và `/api/schedule`, không mở cổng khi import. Test có thể truyền `apiRouter` riêng. |
 | `server/src/server.js` | `startServer(config)`, kiểm tra DB trước listen, lifecycle và CLI. |
 | `server/src/config/env.js` | Module duy nhất đọc `process.env`; nạp/kiểm tra cấu hình, cho phép truyền `source` và tắt đọc `.env`. |
 | `server/src/db/pool.js` | Pool lấy kết nối duy nhất từ `config.databaseUrl`. |
@@ -250,3 +250,45 @@ Chưa kiểm chứng browser/client, bài chấm trong container hoặc toàn b�
 - Node 22.24.0: npm.cmd test đạt 42/42, không skip/todo, khoảng 8.2 giây trên gradstudio_dev_test.
 - Tạo database trống `gradstudio_grading_873a00ee0a0d`, truyền DATABASE_URL tường minh và chạy toàn bộ suite: 42/42 pass, khoảng 8.7 giây, không seed thủ công. Đã xóa chính database tạm sau kiểm tra; không seed/reset database development.
 - Thay đổi test cũ có chủ đích: bỏ ràng buộc tên `_test` không có trong rubric, giữ kiểm tra current_database khớp URL, tăng kiểm tra exact error message; không giảm assertion nghiệp vụ catalog/extras.
+
+## Schedule/R1 — kiểm chứng ngày 2026-12-13
+
+Hai endpoint chỉ dành cho Admin, tái sử dụng authenticate/requireRoles hiện có:
+
+| Method/path | Kết quả |
+| --- | --- |
+| `POST /api/schedule/check` | `date`, `dayType`, `studioHours`, `hasConflict`, `conflicts`, `suggestedSlots`; có trùng vẫn 200. |
+| `GET /api/schedule/availability?date=YYYY-MM-DD` | Timeline staff/rooms, busySlots và phần bù freeSlots trong giờ hoạt động. |
+
+Code: `server/src/routes/schedule.js`, `server/src/services/schedule.js`, `server/src/db/schedule.js`; gắn router trong `server/src/app.js`. Tests: `server/test/schedule.test.js`.
+
+`checkSchedule({pool}, body)` và `getAvailability({pool}, date)` đọc resources, resource_intervals, trạng thái bookings và studio_settings bằng một SELECT để cùng dùng một snapshot. Có thể truyền transaction client dưới khóa pool cho bước nghiệp vụ sau này. Giá trị date/excludeBookingId đều dùng SQL parameters. API staffId là user ID, được ánh xạ qua resources.staff_user_id để tìm đúng resource_id của interval, không giả định hai ID giống nhau.
+
+Trùng khi `request.start < busy.end && busy.start < request.end`. Make-up kiểm tra đúng thời gian của make-up; nhiếp ảnh gia và phòng chỉ kiểm tra thời gian chụp. Bỏ qua make-up null/omitted. Chỉ interval độc lập và interval của booking Đã đặt lịch/Hoàn thành chặn lịch; Chờ cọc 30% và Đã hủy không chặn dù có interval cũ. excludeBookingId phải tồn tại và chỉ loại interval của booking đó. Không tạo hoặc sửa reservation, booking, task, payment hay reminder.
+
+Đề xuất tối đa ba phương án cùng ngày, cùng người/phòng, giữ thời lượng từng slot và khoảng cách giữa make-up/chụp. Duyệt mốc từng giờ từ giờ mở cửa và mốc kết thúc lịch bận đã bù offset của từng segment; kiểm tra lại mọi tài nguyên và cửa sổ hoạt động. Với dữ liệu R1, các phương án gồm Mai 13:00–14:00, Tuấn/Phòng B 14:00–16:00. Không có phương án hợp lệ thì trả []. Availability hợp nhất các đoạn bận chồng/tiếp giáp để tính phần trống, cắt theo giờ mở cửa; busySlots vẫn giữ từng khoảng bận và lý do nêu người/phòng cùng giờ.
+
+Chọn weekday/weekend theo ngày địa phương Asia/Ho_Chi_Minh, đọc giờ hiện tại từ studio_settings. Khoảng ngoài giờ trả 400 OUTSIDE_BUSINESS_HOURS, gồm thông báo cửa sổ hợp lệ và field lỗi. Ngày quá khứ/cùng ngày được phép; contract này không có phép so sánh với “now”, vì vậy không cần đọc APP_NOW hoặc đồng hồ máy cho hai endpoint. Không sửa module config hay thêm biến môi trường.
+
+### Chạy lại bằng chứng tự động
+
+```powershell
+Set-Location D:\GradStudio\server
+& 'D:\tools\node22\node.exe' --version
+& 'D:\tools\node22\node.exe' --test test/schedule.test.js
+& 'D:\tools\node22\node.exe' --test --test-concurrency=1
+```
+
+Máy chấm dùng `npm test` với Node 22 trong PATH. Cơ chế resolveTestDatabaseUrl hiện có được giữ nguyên: DATABASE_URL bên ngoài chọn đúng database test được cấp, không ép hậu tố; cục bộ không có override dùng database cấu hình cộng `_test`. Không truyền development DATABASE_URL cho test: các test hiện có reset fixture trên database được chọn. Test schedule tự migrate/chuẩn bị fixture trong transaction một kết nối, sau đó rollback và đóng pool; không cần chạy seed thủ công. Đích đã kiểm chứng: PostgreSQL 17, 127.0.0.1:5432/gradstudio_dev_test.
+
+Kết quả thực tế với Node v22.24.0:
+
+- Baseline: 42/42 pass, 9.247 giây. Lần chạy sandbox ban đầu bị EACCES tới PostgreSQL/HTTP localhost; sau khi được cấp quyền chạy ngoài sandbox, baseline thành công.
+- Test đỏ trước code: 0/10 pass (gồm test cha), các request positive control cần 200 nhận 404 vì endpoint chưa có; commit `fe0f90f`.
+- Test cuối toàn bộ: 52/52 pass, không skip/todo, 9.972 giây; commit triển khai `a41722b`.
+- Đã kiểm tra Mai 09:00 trùng 08:00–12:00 và chiều trống; trùng riêng staff/phòng; adjacency; waiting/confirmed/cancelled và excludeBookingId; availability/đề xuất nhất quán; không có phương án; weekday/weekend và ngoài giờ; ngày/giờ/kiểu/field/query lặp/dạng bracket không hợp lệ; ID thiếu; malformed JSON; Admin thành công/role khác 403/không token hoặc token lỗi hay Admin bị khóa 401; injection-like inputs không mở rộng kết quả hoặc gây 500; snapshot tất cả bảng không đổi sau các request kiểm tra.
+- `git diff -- server/test` rỗng sau commit đỏ; không có test untracked; không chỉnh/xóa/skip/làm yếu assertion. `git diff --check` đạt. Không thêm dependency, sửa schema/seed/auth/catalog, client hay mock.
+
+Kiểm tra R1 thủ công độc lập: seed mới và khởi động server, đăng nhập Thảo bằng request đầu của docs/api/04-schedule.md để lấy JWT thật; chạy POST Mai 09:00–10:00 và chụp 10:00–12:00 ngày 2026-10-24, kiểm tra lý do Mai bận 08:00–12:00 và phương án chiều; POST Mai 13:00–14:00/chụp 14:00–16:00 phải hasConflict=false; GET availability cùng ngày đối chiếu busy/free. Test HTTP đã gửi các payload này trực tiếp tới Express với PostgreSQL thật; chưa thực hiện thêm phiên thao tác trình duyệt/frontend.
+
+Phạm vi bằng chứng chỉ là schedule/R1 và các kiểm tra S1/S4 của hai endpoint này. Service chỉ đọc không giải quyết khóa tài nguyên/transaction xác nhận cọc, chưa chứng minh R4/R7 hoặc toàn bộ S1/S4/PA#4. Chưa triển khai chat, bookings, payments hay thay đổi frontend trong nhiệm vụ này. Tài liệu được chỉnh và để ngoài mọi commit theo yêu cầu người dùng.
