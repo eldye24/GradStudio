@@ -371,3 +371,11 @@ Asked for: Resume the pending contract 03 implementation by finalizing the confl
 Kept: Updated `docs/api/03-chat.md`, regression test suite, transaction-safe contract 03 implementation, and `BACKEND.md` documentation without modifying schema, seed, frontend, mock, dependencies, or pre-existing user changes.
 Changed: Post-implementation HTTP verification uncovered two bugs from the initial build, resolved via a contract-first regression flow (`9f4fda0` contract update, `3e3dd99` red regression tests in `server/test/chat-routing-validation.test.js`, `ed4f8f4` fix, passing `77/77` tests on Node `v22.24.0`): updated `routeConversation` to compute `order_no` as a per-customer append rank under the customer row lock to break tied timestamps under fixed `APP_NOW` without mutating business timestamps or schema, and added `URIError` handling in the chat router (preserving auth-first `401` checks) to map malformed `conversationId`/`proposalId` path encodings to `400` instead of `500`.
 Rejected: N/A
+
+## 2026-12-14 — Implement booking create/read per contract 05 and verify commit hashes (`server/`, `docs/api/05-bookings.md`, `docs/api/06-payments.md`, `BACKEND.md`)
+
+Tool: Claude
+Asked for: Implement `POST /api/bookings`, `GET /api/bookings`, and `GET /api/bookings/{bookingId}` per contract 05 (R2/R3/S1/S4) via sequential test-first HTTP tests on real PostgreSQL without sub-agents or payment mutations.
+Kept: Booking route/service/data-access modules (server-derived customer, accepted proposal schedule, BigInt pricing/snapshots, schedule recheck, `APP_NOW` timestamps, ownership/assignment checks, and Admin reconciliation projection leaving bookings in `Chờ cọc 30%` without payment, locks, tasks, or reminders) plus `BACKEND.md` updates—passing `99/99` tests (`28.727s`) on Node `v22.24.0` and PostgreSQL 17, including concurrent `201/409` creates, proposal-replacement races, and forced `AFTER INSERT` rollbacks.
+Changed: Started `gradstudio-postgres` outside the sandbox for baseline (`77/77`); updated contracts (`e337893`), then fixed `lastPaymentError` (`3ac4898`) to clear on later processed success; fixed fixture setup (`d04991f`) after initial red tests (`da92f60`) and added red regressions (`0fc5251`) for duplicate field and stale payment errors before implementation (`f7fba8f`).
+- Rejected: N/A
