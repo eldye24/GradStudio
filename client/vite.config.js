@@ -7,6 +7,6 @@ const proxy = { '/api': mockApi, '/assets/previews': mockApi }
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  server: { proxy },
-  preview: { proxy },
+  server: { port: 4173, strictPort: true, proxy },
+  preview: { port: 4173, strictPort: true, proxy },
 })

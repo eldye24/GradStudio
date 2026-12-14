@@ -10,13 +10,19 @@ node mock/server.mjs
 
 # 2. Install & run the React app (terminal 2)
 cd client
-npm ci
-npm run dev
+npm.cmd ci
+npm.cmd run dev
 
-# Preview the production build
-npm run build
-npx vite preview
+# Preview the production build (stop dev first)
+npm.cmd run build
+npm.cmd run preview
 ```
+
+Open http://localhost:4173 for either dev or preview. Both use port 4173 with `strictPort: true`: if the port is occupied, startup fails with a clear error instead of choosing another port. Dev and preview cannot run simultaneously; stop your own running instance before starting the other. Do not stop an unrelated process occupying the port.
+
+For PA#4, run the Express backend on localhost:3001 following [BACKEND.md](BACKEND.md), instead of the mock above. Dev and preview preserve the `/api` proxy to that backend; frontend API calls remain relative `/api` paths.
+
+Login sessions at localhost:5173 are not shared with localhost:4173 because browser storage is scoped to the origin. Sign in again at the new address. Changing this port does not implement or verify the frontend VNPay flow; BookingCheckout, the VNPay return route, and `/payment/test` are unchanged.
 
 ## Demo accounts
 
