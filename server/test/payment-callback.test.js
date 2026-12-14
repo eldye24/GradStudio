@@ -104,6 +104,27 @@ test('R4 R8 S1 S4 authenticated callback settlement on real PostgreSQL (local re
       const s=await checkout(); await pool.query("INSERT INTO gradstudio.resource_intervals(id,resource_id,interval_kind,busy_date,start_time,end_time,reason) VALUES('new_busy','usr_mai','preexisting','2026-10-24','13:00','14:00','taken')");
       const r=await callback(signed(fields(s))).expect(200); assert.equal(r.body.depositHeldReason,'schedule-taken-by-other-booking'); assert.equal((await booking()).paymentSummary.depositPaid,true); assert.deepEqual((await effects()).map(x=>x.length),[0,0,0]);
     });
+    await t.test('R4 R8 settings changes do not retroactively invalidate the existing booking hours',async()=>{
+      const s=await checkout();
+      // Controlled settings fixture: settings API is outside this task (contract 09).
+      await pool.query("UPDATE gradstudio.studio_settings SET weekend_open='17:00',weekend_close='20:00'");
+      const r=await callback(signed(fields(s))).expect(200);assert.equal(r.body.bookingStatus,'Đã đặt lịch');assert.equal((await booking()).paymentSummary.depositPaid,true);
+    });
+    await t.test('R4 R8 resource check uses committed intervals after a demonstrated resource-lock wait',async()=>{
+      const s=await checkout(), blocker=await pool.connect(); let pending;
+      try {
+        await blocker.query('BEGIN');await blocker.query("SELECT id FROM gradstudio.resources WHERE id='room_b' FOR UPDATE");
+        pending=callback(signed(fields(s))).then(r=>r);
+        const deadline=Date.now()+4000;let waiting=false;
+        while(Date.now()<deadline) {
+          waiting=(await pool.query("SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE 'SELECT id FROM gradstudio.resources%') AS waiting")).rows[0].waiting;
+          if(waiting) break;await new Promise(resolve=>setTimeout(resolve,10));
+        }
+        assert.equal(waiting,true,'callback must be waiting for the held resource lock');
+        await blocker.query("INSERT INTO gradstudio.resource_intervals(id,resource_id,interval_kind,busy_date,start_time,end_time) VALUES('committed_busy','room_b','preexisting','2026-10-24','14:00','16:00')");
+        await blocker.query('COMMIT');const r=await pending;assert.equal(r.status,200);assert.equal(r.body.depositHeldReason,'schedule-taken-by-other-booking');assert.deepEqual((await effects()).map(x=>x.length),[0,0,0]);
+      } finally {await blocker.query('ROLLBACK');blocker.release();if(pending) await pending;}
+    });
     await t.test('R8 processed conflicting canonical result and transaction reuse are bounded 409 without writes',async()=>{
       const s=await checkout(); await callback(signed(fields(s))).expect(200);
       await refuse(signed({...fields(s),vnp_ResponseCode:'24',vnp_TransactionStatus:'02'}),409,'PAYMENT_REFERENCE_MISMATCH');
@@ -198,6 +219,13 @@ test('R4 R8 S1 S4 authenticated callback settlement on real PostgreSQL (local re
       await pool.query("CREATE FUNCTION gradstudio.callback_fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'controlled rollback'; END $$");
       try {await pool.query(`CREATE TRIGGER callback_fail AFTER INSERT ON gradstudio.${table} FOR EACH ROW EXECUTE FUNCTION gradstudio.callback_fail()`);const r=await callback(raw).expect(500);assert.equal(r.body.error.code,'INTERNAL_ERROR');assert.deepEqual(await snapshot(),before);}
       finally {await pool.query(`DROP TRIGGER IF EXISTS callback_fail ON gradstudio.${table}`);await pool.query('DROP FUNCTION gradstudio.callback_fail()');}
+      await callback(raw).expect(200);
+    });
+    for(const table of ['bookings','payment_sessions']) await t.test('R4 R8 forced '+table+' update rolls back entire settlement',async()=>{
+      const s=await checkout(),raw=signed(fields(s)),before=await snapshot();
+      await pool.query("CREATE FUNCTION gradstudio.callback_update_fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'controlled update rollback'; END $$");
+      try {await pool.query(`CREATE TRIGGER callback_update_fail AFTER UPDATE ON gradstudio.${table} FOR EACH ROW EXECUTE FUNCTION gradstudio.callback_update_fail()`);await callback(raw).expect(500);assert.deepEqual(await snapshot(),before);}
+      finally {await pool.query(`DROP TRIGGER IF EXISTS callback_update_fail ON gradstudio.${table}`);await pool.query('DROP FUNCTION gradstudio.callback_update_fail()');}
       await callback(raw).expect(200);
     });
   } finally {await pool.end();}
