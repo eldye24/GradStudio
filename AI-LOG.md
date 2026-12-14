@@ -379,3 +379,11 @@ Asked for: Implement `POST /api/bookings`, `GET /api/bookings`, and `GET /api/bo
 Kept: Booking route/service/data-access modules (server-derived customer, accepted proposal schedule, BigInt pricing/snapshots, schedule recheck, `APP_NOW` timestamps, ownership/assignment checks, and Admin reconciliation projection leaving bookings in `Chờ cọc 30%` without payment, locks, tasks, or reminders) plus `BACKEND.md` updates—passing `99/99` tests (`28.727s`) on Node `v22.24.0` and PostgreSQL 17, including concurrent `201/409` creates, proposal-replacement races, and forced `AFTER INSERT` rollbacks.
 Changed: Started `gradstudio-postgres` outside the sandbox for baseline (`77/77`); updated contracts (`e337893`), then fixed `lastPaymentError` (`3ac4898`) to clear on later processed success; fixed fixture setup (`d04991f`) after initial red tests (`da92f60`) and added red regressions (`0fc5251`) for duplicate field and stale payment errors before implementation (`f7fba8f`).
 - Rejected: N/A
+
+## 2026-12-14 — Implement payment checkout and session lookup per contract 06 (`server/`, `BACKEND.md`)
+
+Tool: Claude
+Asked for: Implement `POST /api/payments/checkout` (deposit/final) and `GET /api/payments/{sessionId}` per contract 06 via sequential test-first HTTP tests on Node 22 and real PostgreSQL without sub-agents, browser checkout, dev seeding, or out-of-scope changes (callback/settlement, resources, tasks, reminders, frontend, schema, seed, dependencies).
+Kept: Payment router/service/data-access modules, VNPay helpers, and centralized `VNP_*` config (BigInt ×100 up to 12 digits, `encodeURIComponent`/space→`+`, HMAC-SHA512, 15-min UTC/GMT+7 deadlines, owner→booking→session locks with post-lock reread, active-pending/duplicate-phase blocks, timeout retry history, and read-only allowlisted GET) committed at `4d94049`, plus unstaged `BACKEND.md` updates—passing `114/114` tests (`31.751s`) on Node `v22.24.0` and PostgreSQL 17, including concurrent `201/409` races, `pg_stat_activity` lock-wait rereads, forced trigger rollbacks, and fresh app/pool reads with clean `git diff --check`.
+Changed: N/A
+Rejected: N/A
