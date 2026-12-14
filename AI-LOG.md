@@ -387,3 +387,11 @@ Asked for: Implement `POST /api/payments/checkout` (deposit/final) and `GET /api
 Kept: Payment router/service/data-access modules, VNPay helpers, and centralized `VNP_*` config (BigInt ×100 up to 12 digits, `encodeURIComponent`/space→`+`, HMAC-SHA512, 15-min UTC/GMT+7 deadlines, owner→booking→session locks with post-lock reread, active-pending/duplicate-phase blocks, timeout retry history, and read-only allowlisted GET) committed at `4d94049`, plus unstaged `BACKEND.md` updates—passing `114/114` tests (`31.751s`) on Node `v22.24.0` and PostgreSQL 17, including concurrent `201/409` races, `pg_stat_activity` lock-wait rereads, forced trigger rollbacks, and fresh app/pool reads with clean `git diff --check`.
 Changed: N/A
 Rejected: N/A
+
+## 2026-12-14 — Implement verified payment callback and atomic settlement per contract 06 (`server/`, `BACKEND.md`, `AI-LOG.md`)
+
+Tool: Claude
+Asked for: Implement `POST /api/payments/callback` per contract 06 via sequential test-first HTTP tests on Node 22 and real PostgreSQL without sub-agents or out-of-scope changes (frontend, schema/seed, dependencies, other APIs), covering raw-query HMAC-SHA512 verification, durable idempotency, atomic deposit/final settlement, resource recheck/reservations/tasks/reminder creation, held deposits, and failure/cancel/incomplete/reconciliation handling.
+Kept: Implemented the callback route, `services/vnpay-return.js`, `services/payment-settlement.js`, and `db/payment-settlement.js` (`0460a8a`: single-pass form decode, HMAC-SHA512 `timingSafeEqual`, merchant/reference/owner/currency/BigInt amount checks, canonical fingerprint idempotency, `owner → booking → session → advisory provider binding → sorted resources` locks, atomic capture/reservations/tasks/reminder/reconciliation persistence, and `APP_NOW` vs. real-time separation) plus `BACKEND.md` updates—passing `150/150` tests (`42.189s`) on Node `v22.24.0` and PostgreSQL 17, including concurrent duplicate/slot-contention callbacks, `pg_stat_activity` lock-wait rereads, post-expiry/app+pool replays, and forced trigger rollbacks with clean `git diff --check`.
+Changed: N/A
+Rejected: N/A
