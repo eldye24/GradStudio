@@ -45,6 +45,9 @@ test('R4 R8 S1 S4 authenticated callback settlement on real PostgreSQL (local re
     if(unchanged) assert.deepEqual(await snapshot(),before); return r;
   };
   const create=async(name='linh')=>{
+    // customer2 already owns an open unbooked seed thread; close it only in this
+    // isolated fixture so the inquiry API creates a separate contention booking.
+    if(name==='customer2') await pool.query("UPDATE gradstudio.conversations SET status='Hoàn thành' WHERE customer_id='usr_customer2'");
     const c=(await api('post','/conversations',{packageId:'pkg_grad_premium',serviceType:'Tốt nghiệp cá nhân',preferredDate:'2026-10-24',preferredStartTime:'14:00',extras:['makeup'],initialMessage:'Đặt lịch chụp chiều.'},name).expect(201)).body.conversation;
     const p=(await api('post',`/conversations/${c.id}/proposals`,{shootDate:'2026-10-24',makeupSlot:{startTime:'13:00',endTime:'14:00',staffId:'usr_mai'},shootSlot:{startTime:'14:00',endTime:'16:00',staffId:'usr_tuan',roomId:'room_b'}},'thao').expect(201)).body.proposal;
     await api('post',`/conversations/${c.id}/proposals/${p.id}/respond`,{decision:'accepted'},name).expect(200);
