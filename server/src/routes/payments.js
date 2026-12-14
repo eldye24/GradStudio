@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { authenticate, requireRoles } from '../middleware/auth.js';
 import { HttpError } from '../middleware/http-error.js';
 import { createCheckout, sessionDetail } from '../services/payments.js';
+import { settleReturn } from '../services/payment-settlement.js';
 
 export function paymentsRouter(dependencies) {
   const router=Router();
@@ -17,6 +18,10 @@ export function paymentsRouter(dependencies) {
     if(ip?.startsWith('::ffff:')) ip=ip.slice(7);
     if(ip==='::1') ip='127.0.0.1';
     res.status(201).json(await createCheckout(dependencies,req.auth.user,req.body,ip));
+  });
+  router.post('/callback',requireRoles(['Customer']),noQuery,async(req,res)=>{
+    const result=await settleReturn(dependencies,req.auth.user,req.body);
+    res.status(result.status).json(result.body);
   });
   router.get('/:sessionId',requireRoles(['Customer','Admin']),noQuery,async(req,res)=>res.json(await sessionDetail(dependencies,req.auth.user,req.params.sessionId)));
   router.use((error,req,res,next)=>next(error instanceof URIError

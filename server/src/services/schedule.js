@@ -134,12 +134,15 @@ function suggestions(input, snapshot, meta) {
   return results;
 }
 
-export async function checkSchedule({ pool }, body) {
+export async function checkSchedule({ pool, preserveBookedHours=false }, body) {
   const input = validateSchedule(body);
   const snapshot = await readSchedule(pool,input.date,input.excludeBookingId);
   assertResources(input,snapshot);
   const meta = context(input.date,snapshot);
-  assertHours(input,meta);
+  // Existing booking plans retain their approved hours when settings change
+  // (09). Only settlement supplies this internal option; HTTP candidate checks
+  // and creation/rescheduling continue enforcing current opening hours.
+  if(!preserveBookedHours) assertHours(input,meta);
   const conflicts = conflictsFor(input,snapshot);
   return { ...meta,hasConflict:conflicts.length>0,conflicts,
     suggestedSlots:conflicts.length ? suggestions(input,snapshot,meta) : [] };
