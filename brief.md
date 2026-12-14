@@ -1002,3 +1002,223 @@ Kết thúc, báo bằng tiếng Việt:
 8. Credentials/bằng chứng sandbox còn thiếu và các phần chưa kiểm chứng.
 
 Dừng sau checkout và GET session. Chưa triển khai callback hoặc xác nhận booking.
+
+## Prompt 14:
+Triển khai POST /api/payments/callback cho GradStudio PA#4 theo contract 06, gồm xác minh kết quả VNPay, xử lý thanh toán đúng một lần và xác nhận booking sau cọc — R4/R8.
+
+Làm tuần tự, test-first, không dùng sub-agent.
+
+1. Đọc và kiểm tra trước khi sửa
+
+- Đọc AGENT.md và các hướng dẫn áp dụng trong repository.
+- Đọc brief sản phẩm, rubric PA#4, docs/api/README.md và toàn bộ docs/api/06-payments.md.
+- Đọc các phần liên quan trong contracts 03, 04, 05, 07, 08 và 09, đặc biệt lifecycle booking, công việc, reminder, đổi lịch và payment reconciliation.
+- Kiểm tra code auth, chat, schedule, booking, checkout/session lookup, cấu hình VNPay, schema/seed và tests hiện có.
+- Kiểm tra git status/history; giữ nguyên thay đổi có sẵn của người dùng.
+- Checkpoint đúng phạm vi theo AGENT.md; không dùng git add . để gom thay đổi.
+- Chạy baseline toàn bộ test bằng Node 22 và ghi kết quả thực tế.
+- Nếu PostgreSQL dừng, kiểm tra và khởi động lại container có sẵn; không tạo lại container hoặc reset database development.
+
+2. Phạm vi
+
+Triển khai:
+- POST /api/payments/callback.
+- Helper phân tích raw query, xác minh chữ ký/binding.
+- Transaction ghi nhận kết quả thanh toán.
+- Xác nhận cọc, giữ tài nguyên, tạo công việc và tạo bản ghi reminder khi đủ điều kiện.
+- Xử lý kết quả final payment theo contract vì callback dùng chung cho cả deposit/final.
+
+Không triển khai:
+- IPN/webhook, querydr, refund API.
+- API chọn ảnh, upload, cập nhật công việc, đổi/hủy hoặc giao/nhận ảnh.
+- Lệnh gửi email/reminder runner.
+- Thay đổi frontend hoặc UI mô phỏng kết quả.
+- Endpoint test-only cho phép tự đánh dấu thanh toán thành công.
+
+3. Tuân thủ chính xác contract callback
+
+- Request/response, status code, error code, thứ tự validation và các trường provider/reconciliation phải theo contract 06.
+- Đây là JSON endpoint nhận browser return, không phải VNPay IPN.
+- Chỉ active Customer sở hữu session/booking được xử lý.
+- Dùng auth hiện có; không tin customerId, bookingId, phase, amount hoặc status do client tự khai.
+- Nhận vnpayReturnQuery nguyên bản, không có dấu ? đầu.
+- Không chuyển raw query thành object theo cách làm mất duplicate keys hoặc thay đổi dữ liệu đã ký.
+- Resolve session từ providerTxnRef đã được kiểm tra theo contract.
+- Không thêm query/body field hoặc thay đổi response shape ngoài contract.
+
+4. Phân tích và xác minh chữ ký
+
+- Đọc kỹ quy tắc incoming trong contract; không tái sử dụng helper outgoing một cách mù quáng.
+- Decode form query đúng một lần: dấu + là space, %2B là dấu cộng.
+- Chặn malformed percent encoding, UTF-8 hỏng và duplicate decoded keys.
+- Chặn field không được phép trên return route theo contract.
+- Giữ nguyên giá trị rỗng của optional return fields khi tính chữ ký.
+- Không trim hoặc đổi chuỗi số thành number trước hashing.
+- Canonicalize đúng thứ tự tên và encodeURIComponent/space→+ của VNPay PAY 2.1.0.
+- Chỉ loại đúng checksum fields được contract quy định.
+- HMAC-SHA512; kiểm tra định dạng/độ dài rồi so sánh digest bằng constant-time comparison.
+- Không cho field từ client lựa chọn thuật toán yếu hơn.
+- Không lộ secret, raw signed query, digest tính lại hoặc lỗi nội bộ.
+
+Kiểm tra binding theo contract:
+- Merchant.
+- Reference/session.
+- Expected amount bằng wire amount integer VND ×100.
+- Currency và các field yêu cầu khác.
+- Provider transaction ID và tính duy nhất theo quy tắc contract.
+- Hai result codes phải được xử lý đúng, không dùng OR để coi một mã 00 là thành công.
+
+Không tự suy diễn tất cả kết quả khác 00 thành thất bại thông thường:
+- Chú ý provider-review/suspicious/reversal và incomplete.
+- Theo đúng bảng outcomes/reconciliation và validation precedence trong contract.
+
+5. Idempotency và transaction
+
+- Dùng dữ liệu PostgreSQL bền vững, không dùng Map/array trong memory để nhớ giao dịch đã xử lý.
+- Tuân thủ lock order hiện có: owner → booking → session; xem kỹ các transaction liên quan để tránh deadlock.
+- Khi cần giữ nhiều resources, khóa theo thứ tự ID cố định.
+- Đọc lại trạng thái cần thiết sau khi chờ khóa.
+- Không giữ khóa database trong lúc người dùng thao tác tại cổng.
+- Không gọi network bên ngoài trong transaction giữ tài nguyên nếu không được thiết kế rõ ràng.
+
+Replay:
+- Kết quả giống hệt đã được xác minh và xử lý phải trả response đã lưu theo contract.
+- Kiểm tra replay đã xử lý trước việc từ chối do thời hạn hiện tại.
+- Replay sau expiry hoặc app/server recreation không tạo thêm evidence, tiền, reservation, task hoặc reminder.
+- Kết quả đã ký nhưng xung đột với processed result/binding phải trả lỗi đúng contract, không 500.
+- Provider transaction được dùng lại cho session khác không được settlement lần hai.
+- Request đồng thời chỉ áp dụng kết quả một lần.
+
+Rollback:
+- Nếu lỗi trong quá trình ghi booking/evidence/reservation/task/reminder, rollback toàn bộ thay đổi của transaction.
+- Không để trạng thái “đã trả tiền” nhưng thiếu các bản ghi cần thiết do ghi nửa chừng.
+
+6. Cọc thành công — R4
+
+Với kết quả cọc hợp lệ, đúng hạn và booking còn đủ điều kiện:
+- Ghi capture/evidence và applied payment theo contract.
+- Kiểm tra lại tất cả người/phòng bằng logic schedule hiện có.
+- Việc kiểm tra cuối cùng phải diễn ra sau khi lấy resource locks phù hợp; không dùng snapshot cũ trước khi chờ khóa.
+- Booking khác chỉ chờ cọc không chặn tài nguyên.
+
+Nếu tài nguyên vẫn trống:
+- Booking chuyển Đã đặt lịch.
+- Tạo đúng reservation theo từng segment makeup/shoot.
+- Tạo đúng công việc và trạng thái khóa theo contract 08.
+- Editing task có ngày chụp, thời gian/địa điểm null theo contract.
+- Tạo đúng một reminder occurrence hiện tại, tính từ milestone sớm nhất và cài đặt nhắc trước trong DB.
+- Không gửi SMTP trong nhiệm vụ này; chỉ lưu dữ liệu để reminder runner sau này sử dụng.
+
+Nếu tài nguyên đã bị chiếm:
+- Booking giữ Chờ cọc 30%.
+- Cọc được ghi nhận/bảo lưu theo contract.
+- Expose đúng depositPaid/depositHeldReason qua các API hiện có.
+- Không giữ slot, tạo task hoặc reminder.
+- Checkout hiện có phải chặn thu cọc lại.
+
+Hai booking khác nhau cùng tranh người/phòng:
+- Chỉ một booking được xác nhận giữ tài nguyên.
+- Booking thua giữ trạng thái và tiền đúng quy tắc bảo lưu cọc.
+- Không có double booking hoặc constraint-error 500.
+
+7. Final payment, failure và reconciliation
+
+Final payment:
+- Áp dụng điều kiện booking/deposit/photography/selection theo contract.
+- Khi callback xử lý, đọc danh sách ảnh mới nhất đã lưu, không dùng snapshot từ lúc checkout.
+- Thành công thì ghi nhận remainingPaid và khóa lựa chọn theo cơ chế contract/schema.
+- Booking vẫn Đã đặt lịch cho đến bước nhận ảnh.
+- Không tự hoàn thành booking hoặc tạo lại reservations/tasks/reminders.
+
+Failure/cancel:
+- Chỉ kết quả đã xác minh mới được đổi payment session.
+- Đóng tab, mất kết nối hoặc chưa có browser return không được coi là verified cancellation.
+- Không thay đổi booking money/resources/jobs/reminders khi failure/cancel thông thường.
+
+Late/ineligible captures:
+- Theo chính xác contract 06 cho tiền nhận sau expiry, booking bị hủy hoặc phase không còn hợp lệ.
+- Lưu bằng chứng và reconciliation phù hợp.
+- Không tự áp tiền vào paid flags, hồi sinh booking hoặc giữ slot.
+- Không tạo API hoàn tiền.
+- Không ghi đè expected amount bằng actual received amount.
+- Không cho thu lại cùng phase khi captured funds/provider-review còn cần đối soát.
+- Kết quả giả hoặc checksum sai không được tạo evidence tài chính.
+- Phân biệt rõ những refusal được phép lưu audit theo contract với refusal phải giữ nguyên mọi dữ liệu.
+
+8. Thời gian và cấu hình
+
+- JWT và payment creation/processing/expiry dùng thời gian thật.
+- APP_NOW chỉ dùng cho timestamps/quy tắc nghiệp vụ booking/task/reminder theo quy tắc dự án.
+- Không dùng provider PayDate để vượt qua deadline.
+- Không kéo dài expiry khi restart hoặc đổi APP_NOW.
+- Dùng cấu hình VNPay qua module env hiện có; mọi biến mới nếu thật sự cần phải được giải thích và khai báo trong .env.example.
+- Không đọc/in secret thật ra terminal, log hoặc chat.
+- Không commit .env, marking.env hoặc credentials.
+- Không dùng public demo merchant credentials làm bằng chứng tích hợp.
+
+9. Test-first bắt buộc
+
+Viết HTTP tests với Express và PostgreSQL thật:
+- Tự chuẩn bị dữ liệu trên database test riêng, chạy trên DB trống, không cần seed thủ công.
+- Tạo booking/session qua API khi endpoint đã có.
+- Fixture có kiểm soát được phép dùng để chuẩn bị tình huống đặc biệt; ghi rõ.
+- Dùng test key riêng và bộ tạo signed return trong tests; không tạo fake-success endpoint.
+- Bộ tạo expected signature/test oracle phải độc lập với production verifier, không dùng chính verifier để chứng minh nó đúng.
+
+Bao phủ ít nhất:
+- R8 valid deposit callback trên session do checkout tạo.
+- R4 tài nguyên trống → xác nhận, đúng reservation/task/reminder.
+- R4 slot bị chiếm sau checkout → bảo lưu cọc, không giữ slot và không thu lại.
+- R4 hai booking tranh cùng tài nguyên đồng thời.
+- Replay cùng kết quả, gồm sau expiry và app/pool recreation.
+- Callback giống nhau đồng thời chỉ có một lần tác động.
+- Provider transaction reuse và conflicting signed result.
+- Missing/wrong signature, tampered amount/merchant/reference.
+- Duplicate decoded keys, bad percent/UTF-8, unknown fields, optional empty fields và encoding +/%2B/%25.
+- Sai/thiếu token, account inactive, foreign customer và role không được phép.
+- Cả hai result codes, verified failure/cancel, incomplete và review/reversal.
+- Late/ineligible capture và việc tách reconciliation khỏi booking paid money.
+- Final callback đủ điều kiện; không đủ điều kiện; dùng selection mới nhất.
+- Forced DB failure rollback toàn bộ.
+- Response allowlist không lộ secret/raw query.
+- Không thay đổi các API cũ ngoài những tác động nghiệp vụ được yêu cầu.
+
+Quy trình:
+1. Chạy baseline.
+2. Viết test, chạy để thấy đỏ đúng nguyên nhân.
+3. Commit test đỏ trước code.
+4. Triển khai.
+5. Không sửa/xóa/skip/làm yếu test, contract hoặc seed để che lỗi.
+6. Nếu test oracle/setup thực sự sai, báo nguyên nhân và sửa trong commit riêng, giữ bằng chứng trung thực.
+7. Chạy toàn bộ npm test bằng Node 22.
+8. Kiểm tra git diff -- server/test, test untracked, git diff --check và không còn .skip/.only/todo.
+9. Commit code riêng sau khi test pass.
+
+10. Giới hạn và contract changes
+
+- Không sửa frontend, mock, dependency, schema/seed hoặc API ngoài phạm vi.
+- Nếu thiếu schema hoặc có mâu thuẫn thật sự, nêu cụ thể; tiếp tục phần độc lập có thể làm, không tự hard-code.
+- Nếu cần sửa contract, giải thích lý do, cập nhật Changes và commit contract riêng trước test/code liên quan.
+- Không push, amend, reset, stash hoặc dựng lại lịch sử.
+
+11. Bằng chứng sandbox và tài liệu
+
+- Test key/local signed return chỉ chứng minh logic, không chứng minh thanh toán VNPay thật.
+- Nếu chưa có sandbox credentials được cấu hình thì vẫn hoàn tất code/tests độc lập và ghi rõ phần chưa kiểm chứng.
+- Nếu có thể kiểm chứng sandbox, dùng đúng môi trường sandbox và hướng dẫn/test account chính thức; không dùng thanh toán thật.
+- Ghi rõ những gì đã quan sát; không gọi một URL được ký bằng test key là giao dịch thành công.
+
+Cập nhật:
+- BACKEND.md: callback, lock order, idempotency, outcomes/reconciliation, R4/R8 checks và giới hạn bằng chứng.
+
+Kết thúc, báo bằng tiếng Việt:
+- Endpoint và file đã triển khai.
+- Cách verify, chống replay và chống double booking.
+- Cách xử lý free slot/held deposit/final/failure/late capture.
+- Kết quả baseline, test đỏ và test cuối.
+- Hash commit contract nếu có, test đỏ, correction nếu có và triển khai.
+- Mọi thay đổi test sau commit đỏ.
+- File chưa commit.
+- Sandbox thật đã kiểm chứng những gì và còn thiếu gì.
+
+Dừng sau callback/settlement; chưa chuyển sang frontend, gửi email hoặc API nghiệp vụ khác.
