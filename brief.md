@@ -1222,3 +1222,53 @@ Kết thúc, báo bằng tiếng Việt:
 - Sandbox thật đã kiểm chứng những gì và còn thiếu gì.
 
 Dừng sau callback/settlement; chưa chuyển sang frontend, gửi email hoặc API nghiệp vụ khác.
+
+## Prompt 15:
+Chỉnh frontend GradStudio chạy mặc định tại cổng 4173 để đồng nhất origin khi thử VNPay sandbox và môi trường chấm PA#4.
+
+Trước khi sửa:
+- Đọc AGENT.md và các hướng dẫn áp dụng.
+- Kiểm tra git status, client/package.json, client/vite.config.js và tài liệu hướng dẫn chạy.
+- Giữ nguyên mọi thay đổi có sẵn của người dùng; không dùng git add . để gom chúng vào commit.
+- Không dùng sub-agent.
+
+Phạm vi:
+1. Cấu hình Vite dev server:
+   - port: 4173
+   - strictPort: true
+2. Cấu hình Vite preview:
+   - port: 4173
+   - strictPort: true
+3. Giữ proxy /api tới backend localhost:3001 và giữ các cấu hình/plugin khác đang có.
+4. Giữ frontend gọi API bằng đường dẫn tương đối /api.
+5. Cập nhật hướng dẫn chạy liên quan để người dùng mở http://localhost:4173.
+
+Yêu cầu:
+- Nếu cổng 4173 đang bận, báo lỗi rõ; không tự chuyển sang cổng khác.
+- Không tự dừng process đang chiếm cổng.
+- Dev và preview dùng cùng cổng nên không chạy đồng thời; ghi rõ điều này trong hướng dẫn.
+- Không sửa backend, contracts, server/.env, server/.env.example, schema/seed hoặc dependencies.
+- Không triển khai thanh toán frontend trong task này: chưa sửa BookingCheckout, chưa thêm route VNPay return hoặc thay luồng /payment/test.
+- Không đổi nơi lưu token hay logic đăng nhập.
+- Ghi chú rằng phiên đăng nhập ở localhost:5173 không được chia sẻ với localhost:4173; người dùng cần đăng nhập lại.
+
+Kiểm tra:
+- Chạy build frontend bằng npm.cmd trên Windows.
+- Kiểm tra cấu hình dev và preview đều dùng 4173/strictPort và giữ đúng proxy.
+- Nếu có thể kiểm tra chạy thực tế mà không xung đột process hiện có, xác nhận URL phục vụ là http://localhost:4173 rồi đóng process do chính task tạo.
+- Không cần thêm test tự động cho thay đổi cấu hình nhỏ này.
+- Chạy git diff --check.
+- Không tuyên bố đã tích hợp hoặc kiểm chứng VNPay chỉ từ việc đổi cổng.
+
+Tài liệu và Git:
+- Cập nhật AI-LOG.md dưới PA#4 theo quy tắc dự án, không ghi trùng.
+- Chỉ commit các thay đổi đúng phạm vi; không gom tài liệu hoặc thay đổi có sẵn chưa được review.
+- Không push, amend hoặc viết lại lịch sử.
+
+Kết thúc, báo bằng tiếng Việt:
+- File đã sửa.
+- Lệnh chạy dev và preview tại cổng 4173.
+- Kết quả build và kiểm tra.
+- Hash commit nếu đã tạo.
+- File còn chưa commit.
+- Nhắc rõ đổi cổng chưa làm luồng VNPay trên frontend hoạt động.
