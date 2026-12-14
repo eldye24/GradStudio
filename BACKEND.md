@@ -16,7 +16,7 @@ Tài liệu vận hành và kiểm chứng trạng thái backend hiện tại. A
 - `server/src/app.js` tạo ứng dụng; `server/src/server.js` kiểm tra kết nối DB và mở cổng trên `0.0.0.0` theo `PORT`.
 - `server/src/config/env.js` tập trung đọc cấu hình; routes, services, middleware và data access nằm trong `server/src/`.
 - Schema nằm trong `server/db/migrations/`; dữ liệu mẫu nằm trong `server/db/fixtures/`; test nằm trong `server/test/`.
-- Endpoint hiện có: auth (contract 01), catalog (02), conversations/chat/proposals (03), schedule (04), và POST/list/detail booking (05). Các API còn thiếu được liệt kê ở mục 10.
+- Endpoint hiện có: auth (contract 01), catalog (02), conversations/chat/proposals (03), schedule (04), POST/list/detail booking (05), POST payment checkout và GET payment session (06). Các API còn thiếu được liệt kê ở mục 10.
 
 ### Cài đặt, seed và khởi động
 
@@ -57,11 +57,11 @@ Test dùng PostgreSQL thật, tự chuẩn bị schema/fixture và không cần 
 | `DATABASE_URL` | Bắt buộc; URL PostgreSQL gồm host và tên database, nguồn duy nhất để kết nối DB. Thay credential placeholder trước khi chạy. |
 | `JWT_SECRET` | Bắt buộc, không rỗng hoặc chỉ khoảng trắng; không có secret mặc định. |
 | `UPLOAD_DIR` | Seed dùng để lưu bytes preview; đường dẫn tương đối tính từ `server/`, phải ngoài `server/src/`. Với `./uploads`, namespace quản lý là `server/uploads/gradstudio-managed/`. |
-| `APP_NOW` | Timestamp ISO có offset, ví dụ `2026-10-23T14:00:00+07:00`; dùng cho timestamp chat/proposal/booking. Bỏ trống dùng thời gian thật. Không điều khiển hạn JWT; schedule không cấm ngày quá khứ/cùng ngày. |
-| `VNP_TMN_CODE` | Merchant sandbox VNPay; hiện là placeholder, chưa được payment service sử dụng. |
-| `VNP_HASH_SECRET` | Khóa ký VNPay, chỉ dùng phía server; hiện là placeholder, chưa tích hợp. |
-| `VNP_URL` | Checkout dự kiến: `https://sandbox.vnpayment.vn/paymentv2/vpcpay.html`; chưa tích hợp. |
-| `VNP_RETURN_URL` | Return URL theo contract: `http://localhost:4173/payment/vnpay-return`; chưa tích hợp. |
+| `APP_NOW` | Timestamp ISO có offset, ví dụ `2026-10-23T14:00:00+07:00`; dùng cho timestamp chat/proposal/booking. Bỏ trống dùng thời gian thật. Không điều khiển JWT hoặc createdAt/expiresAt/processedAt của payment; schedule không cấm ngày quá khứ/cùng ngày. |
+| `VNP_TMN_CODE` | Mã merchant sandbox được cấp, đúng 8 ký tự chữ/số; checkout snapshot vào session. Điền credential thật chỉ trong `.env` cục bộ. |
+| `VNP_HASH_SECRET` | Khóa HMAC-SHA512 server-only, giữ nguyên UTF-8 được cấp, không fallback. Không đưa vào URL, JSON hoặc log. |
+| `VNP_URL` | Bắt buộc chính xác `https://sandbox.vnpayment.vn/paymentv2/vpcpay.html`. |
+| `VNP_RETURN_URL` | Bắt buộc chính xác `http://localhost:4173/payment/vnpay-return`; khác đường dẫn kết quả local của booking. |
 
 Các biến `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` rubric yêu cầu **chưa có trong `.env.example` và chưa được server đọc**; cần bổ sung cùng chức năng nhắc lịch. Không có CORS middleware nên không đọc `CORS_ORIGIN`.
 
@@ -130,7 +130,7 @@ Chạy `npm test` từ `server/`. Các tên test dưới đây là tên có tron
 | R5 — Chọn ảnh | Chưa có endpoint chọn ảnh; FK schema chưa thay thế kiểm tra quyền và giới hạn gói. | Chưa có HTTP test R5. | Chưa thực thi được; contract 05. |
 | R6 — Thứ tự hoàn thành | Chưa có các thao tác thanh toán cuối, giao/nhận ảnh và chuyển trạng thái booking. | Chưa có HTTP test R6. | Chưa thực thi được; contract 05/06/08. |
 | R7 — Đổi/hủy | Có service R1 tái sử dụng; chưa có endpoint đổi/hủy và cập nhật công việc/reminder. | Chưa có HTTP test R7. | Chưa thực thi được; contract 05. |
-| R8 — VNPay sandbox | Chưa tích hợp, chưa xác minh thanh toán thật. | Chưa có test R8. Ràng buộc dữ liệu payment trong `seed.test.js` không phải bằng chứng gateway. | Chưa thực thi được; contract 06 và mục 8. |
+| R8 — VNPay sandbox | Có checkout ký HMAC-SHA512 và GET session; chưa callback hoặc xác minh thanh toán thật. | `payments.test.js`: local key, URL/canonical vector độc lập, deadline, concurrency, rollback, persistence. Chưa chứng minh R8 hoàn tất. | C6 bên dưới; contract 06 và mục 8. |
 | R9 — Nhắc lịch | Chưa có SMTP sender, runner hoặc API reminder. | Chưa có test R9. | Chưa có `npm run reminders`; contract 07 và mục 8. |
 | S1 — Injection | Truy vấn tham số tại `src/db/users.js`, `catalog.js`, `schedule.js`, `chat.js`. Chỉ xác nhận phạm vi API hiện có. | `auth.test.js`: `S1 login uses database bcrypt hashes, case-insensitive email and real-time signed JWTs for all roles`; `catalog.test.js`: `S1 catalog injection-like parameters never widen results, mutate PostgreSQL or cause 500; positive controls succeed`; `schedule.test.js`: `S1 schedule injection-like values neither widen results nor mutate any table; reads are side-effect free`; `chat.test.js`: `S1 parameterized IDs, text and filters never broaden ownership or cause 500`. | C2; request injection và positive controls trong các test tương ứng. |
 | S2 — Secrets | `src/config/env.js` từ chối thiếu/rỗng JWT_SECRET; secrets local không thuộc tài liệu. | `startup.test.js`: `S2 startup requires JWT_SECRET, with a working PostgreSQL and HTTP control`. Test startup không tự chứng minh toàn bộ Git history sạch secret. | C4 gồm kiểm tra lịch sử và startup thiếu secret. |
@@ -247,13 +247,13 @@ Frontend lưu token/profile trong `localStorage` tại khóa `gradstudio_auth` �
 
 ## 8. Thanh toán và nhắc lịch
 
-**Trạng thái: chưa triển khai và chưa có bằng chứng tích hợp.** Thiết kế đã thống nhất trong contract:
+**Trạng thái: đã triển khai checkout và GET session; chưa callback và chưa có bằng chứng thanh toán sandbox thật.** Thiết kế đã thống nhất trong contract:
 
 | Nội dung | Cấu hình / yêu cầu |
 | --- | --- |
 | Gateway | VNPay sandbox PAY 2.1.0; checkout host `sandbox.vnpayment.vn`. Host ngân hàng/test bổ sung chưa được xác minh. |
 | Return URL | `http://localhost:4173/payment/vnpay-return`; client chuyển nguyên query về `POST /api/payments/callback` có Bearer token của chủ booking. |
-| Xác nhận | Server kiểm tra HMAC-SHA512 và binding merchant/reference/amount/transaction theo contract 06; không phụ thuộc IPN/webhook vì máy chấm không nhận callback từ Internet. |
+| Xác nhận | Chưa triển khai. Task sau phải kiểm tra HMAC-SHA512 và binding merchant/reference/amount/transaction theo contract 06; không phụ thuộc IPN/webhook vì máy chấm không nhận callback từ Internet. |
 | Số tiền và thời gian | Lấy số tiền từ booking; 30%/70%. JWT và thời hạn checkout dùng thời gian thật, không dùng APP_NOW. |
 | Thẻ/tài khoản test | Chưa có thông tin merchant/test được xác minh để giảng viên sử dụng. |
 | Credentials nộp bài | Cần `marking.env` hoạt động, đính kèm riêng ngoài ZIP và không commit Git; hiện chưa có bằng chứng sẵn sàng. |
@@ -261,6 +261,26 @@ Frontend lưu token/profile trong `localStorage` tại khóa `gradstudio_auth` �
 | SMTP | Chưa có sender/cấu hình SMTP; khi chấm dùng Mailpit. Cần kiểm tra không gửi trùng, retry lỗi, đổi/hủy lịch và các runner đồng thời. |
 
 Chi tiết kiểm tra provider, replay, sai chữ ký/tiền, reconciliation và retry nằm trong [contract 06](docs/api/06-payments.md) và [contract 07](docs/api/07-reminders.md). Payment evidence và reminder lịch sử trong seed không thay thế những kiểm tra này.
+
+### C6 — Checkout và xem session (2026-12-14)
+
+`POST /api/payments/checkout` chỉ cho active owner Customer. Body gồm `bookingId`, `phase: deposit|final`, tùy chọn `returnUrl` đúng `/booking/{bookingId}/payment-result`. Bỏ qua monetary/owner/status/provider overrides; returnUrl sai trả 400. Deposit đòi booking Chờ cọc 30% và chưa áp dụng cọc; final đòi Đã đặt lịch, deposit evidence đã applied, photography Hoàn thành và selection hợp lệ 1–editedPhotoLimit từ chính preview booking. Phase đã applied trả 409 DUPLICATE_PAYMENT; captured/provider-review evidence chưa áp dụng hoặc session reconciliation chặn thu lại bằng PAYMENT_RECONCILIATION_REQUIRED. Session status đơn lẻ không tạo paid flag.
+
+Số tiền lấy nguyên từ `bookings.deposit_amount`/`remaining_amount`, không đọc lại giá catalog để tính tiền. BigInt nhân VND ×100 và kiểm tra wire amount tối đa 12 chữ số trước insert; không đủ cấu hình hoặc amount/provider field không hợp lệ trả safe 500 INTERNAL_ERROR, không tạo URL giả hoặc session dở. Bốn biến VNP được đọc trong config tập trung; validation gateway chỉ diễn ra khi checkout, nên thiếu gateway không chặn startup, catalog hoặc GET session. Không đọc/in credentials thực trong task này.
+
+`services/vnpay.js` dùng PAY 2.1.0, sort key ASCII, encodeURIComponent một lần, đổi `%20` thành `+` ở value và HMAC-SHA512 UTF-8, hash lowercase hex. URL dùng đúng canonical bytes đã ký. OrderInfo chỉ ASCII letters/digits/spaces, reference mới 32 hex và session UUID mới mỗi lần thử. Tài liệu [PAY chính thức](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html) và [sortObject/2.1.0](https://sandbox.vnpayment.vn/apis/docs/chuyen-doi-thuat-toan/changeTypeHash.html) được đối chiếu qua chỉ mục tìm kiếm ngày 2026-12-14 sau khi mở URL trực tiếp bằng web tool lỗi; phần amount ×100, GMT+7 và encoding khớp contract, không đổi protocol. Chưa kiểm chứng merchant thực tế chấp nhận return URL hoặc `other`.
+
+Creation dùng đồng hồ thật sau khi đợi khóa, làm tròn xuống giây; expiry = createdAt +15 phút. API trả UTC, VNPay CreateDate/ExpireDate cùng hai instant dạng GMT+7 yyyyMMddHHmmss. `APP_NOW` quá khứ/tương lai hoặc restart không kéo dài deadline. Điều kiện hết hạn là real now >= expiresAt. GET chỉ derive pending quá hạn thành Thất bại/failureReason `timeout`, processedAt và provider result vẫn null; không tạo kết quả gateway. Retry retire phiên pending quá hạn trong transaction, giữ row/ref cũ và không sửa booking money. Browser đóng tab/mất kết nối không phải cancellation đã xác minh.
+
+Lock order cho checkout: owner user row → booking row → session row(s), rồi mới ghi payment session. Cùng chiều owner-first với chat/booking; checkout không khóa ngược conversation/proposal. Sau booking lock đọc lại paid evidence, booking status, photography và selection. Callback sau này phải tìm binding bằng read trước, rồi lấy cùng thứ tự owner → booking → session trước các khóa settlement/resource, không khóa session rồi đợi booking. Một active pending còn hạn trên toàn booking (kể cả phase khác) trả 409 PENDING_PAYMENT_BLOCK, `error.message` chứa expiresAt; không cấp ID/row mới. Unique index schema vẫn bảo vệ một pending row. Ký/validate URL trước ghi; retire old + insert new cùng transaction, commit trước trả response. Không giữ transaction khi khách ở trang gateway.
+
+IP ký lấy từ socket, chuẩn hóa IPv4-mapped IPv6/loopback. Express giữ `trust proxy=false`, không tin X-Forwarded-For. Với proxy hiện tại server chỉ có địa chỉ peer/proxy; việc xác nhận IP khách phía sau proxy thật cần cấu hình trust đúng topology ở task triển khai sau, không tự tin mọi forwarded header.
+
+`GET /api/payments/{sessionId}` cho active owner Customer hoặc active Admin; Staff/Superadmin bị 403. ID trống/NUL hoặc URL encoding hỏng trả 400; không tồn tại 404; foreign owner 403. Query bị 400, không dùng browser status. Transaction read-only repeatable-read trả allowlist session/provider/reconciliation fields cùng bookingStatus/depositHeldReason từ dữ liệu thật. Không trả checkout URL, signed raw return, hash secret hay audit fields nội bộ. Processed/reconciliation results giữ sau expiry; không sửa booking, paid evidence, selection, resource, task hoặc reminder.
+
+Kiểm tra độc lập từ fresh seed: chạy đầy đủ login/inquiry/proposal/acceptance/booking prerequisite trong contract 06, rồi POST checkout bằng Linh `{ "bookingId":"GS-1024", "phase":"deposit", "amount":1 }` phải trả 201 amount 540000, wire 54000000. GET ID vừa nhận bằng Linh/Thảo trả pending; customer2 bị 403; thiếu token 401. POST lại trước expiry trả 409 có deadline. Cấu hình merchant phải hợp lệ; không mở URL checkout tự động. Final positive local test dùng fixture test riêng có deposit applied + photography complete + selection; chưa triển khai API chọn ảnh để thực thi toàn bộ final qua HTTP trong ứng dụng.
+
+`server/test/payments.test.js` tự tạo schema/fixtures trên DB test qua resolver hiện có, không seed DB development, không gọi Internet. Test kiểm tra positive/denial HTTP, canonical string và checksum độc lập, Unicode/space/plus/percent, APP_NOW, race 201/409, stale eligibility sau lock, forced AFTER INSERT/UPDATE rollback, timeout retry giữ lịch sử, money/business-state snapshots và pool/app mới đọc session cũ. Đây là bằng chứng local với test key, không chứng minh capture VNPay. Chưa kiểm tra restart process thủ công, browser return/login recovery, callback signature/binding/settlement/replay hoặc giao dịch sandbox cho cả hai phase; không tuyên bố hoàn tất R4/R8.
 
 ## 9. Quyết định của product owner
 
@@ -271,7 +291,7 @@ Nếu dựa vào quyết định PO sau này, bổ sung link bài trả lời v�
 ## 10. Chưa hoàn thành
 
 - API contract 05 còn thiếu đổi/hủy booking, chọn ảnh và giao/nhận ảnh. POST/list/detail đã có HTTP proof R2/R3/S1/S4; chưa có ghi chú hoàn tiền ngoài hệ thống.
-- API contract 06: checkout, xác nhận kết quả và xem payment; chưa có sandbox credentials/test card được kiểm chứng, R4/R8 và thanh toán 70% chưa hoàn tất.
+- API contract 06: đã có checkout deposit/final và xem session; còn callback/xác nhận kết quả. Chưa có sandbox credentials/test card được kiểm chứng, R4/R8 và toàn luồng thanh toán 70% chưa hoàn tất.
 - API contract 07: xem nhắc lịch, SMTP và `npm run reminders`; thiếu các biến SMTP trong `.env.example`, chưa có bằng chứng Mailpit/R9.
 - API contract 08: công việc Staff, upload và mở preview được phân quyền; chưa có HTTP proof S5.
 - API contract 09: quản lý Admin và system settings. Schedule đã đọc settings từ DB nhưng chưa có API để Superadmin thay đổi.
