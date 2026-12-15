@@ -395,3 +395,11 @@ Asked for: Implement `POST /api/payments/callback` per contract 06 via sequentia
 Kept: Implemented the callback route, `services/vnpay-return.js`, `services/payment-settlement.js`, and `db/payment-settlement.js` (`0460a8a`: single-pass form decode, HMAC-SHA512 `timingSafeEqual`, merchant/reference/owner/currency/BigInt amount checks, canonical fingerprint idempotency, `owner → booking → session → advisory provider binding → sorted resources` locks, atomic capture/reservations/tasks/reminder/reconciliation persistence, and `APP_NOW` vs. real-time separation) plus `BACKEND.md` updates—passing `150/150` tests (`42.189s`) on Node `v22.24.0` and PostgreSQL 17, including concurrent duplicate/slot-contention callbacks, `pg_stat_activity` lock-wait rereads, post-expiry/app+pool replays, and forced trigger rollbacks with clean `git diff --check`.
 Changed: N/A
 Rejected: N/A
+
+## 2026-12-14 — Pin frontend dev and preview to port 4173 (`client/vite.config.js`, `client/README.md`, `FRONTEND.md`, `BACKEND.md`)
+
+Tool: Claude
+Asked for: Configure Vite `dev` and `preview` servers on port `4173` with `strictPort`, preserve existing proxies, plugins, and relative `/api` calls, update run and origin/re-login docs (`client/README.md`, `FRONTEND.md`, `BACKEND.md`), build and verify runtime without stopping existing processes, commit only scoped files, and leave `AI-LOG.md` uncommitted without duplicating the prompt in `brief.md`.
+Kept: Set `port: 4173` and `strictPort: true` for both Vite modes in `client/vite.config.js` (preserving `/api` and `/assets/previews` proxies to `http://localhost:3001` and React/Tailwind plugins) and updated `client/README.md`, `FRONTEND.md`, and `BACKEND.md` with `http://localhost:4173` setup, Windows commands, port-conflict behavior, and post-`5173` re-login notes. Verified `npm.cmd run build` (`67` modules), resolved Vite config assertions, sequential HTTP `200` checks on `4173` (plus occupied-port rejection on a second instance, closing all test servers cleanly), and clean `git diff --check` / `server/test` diffs—committed only those four files at `d81b6be`.
+Changed: N/A
+Rejected: N/A
