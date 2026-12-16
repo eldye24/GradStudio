@@ -1272,3 +1272,241 @@ Kết thúc, báo bằng tiếng Việt:
 - Hash commit nếu đã tạo.
 - File còn chưa commit.
 - Nhắc rõ đổi cổng chưa làm luồng VNPay trên frontend hoạt động.
+
+## Prompt 16:
+Nhiệm vụ: nối phần thanh toán frontend React hiện có với backend Express/VNPay Sandbox đã triển khai. Hoàn thiện luồng thanh toán cọc 30% và phần còn lại 70%, thay thế luồng thanh toán mô phỏng PA#3 trong luồng sử dụng thật.
+
+Chỉ xử lý phạm vi tích hợp thanh toán frontend–backend và tài liệu/test liên quan. Không triển khai thay các API nghiệp vụ còn thiếu. Không dùng sub-agent.
+
+1. ĐỌC VÀ KIỂM TRA TRƯỚC KHI SỬA
+
+Đọc:
+- AGENT.md và các file quy tắc áp dụng.
+- GradStudio-final-project-brief.md.
+- PA4-rubric-express-back-end.md.
+- docs/api/README.md.
+- docs/api/06-payments.md.
+- Các phần liên quan trong docs/api/05-bookings.md.
+- BACKEND.md, FRONTEND.md, client/README.md.
+- Luồng authentication, protected routes và API helper của client.
+- Backend checkout, payment callback, session lookup và settlement.
+- Các test payment hiện có.
+
+Kiểm tra git status trước khi làm. Giữ nguyên mọi thay đổi có sẵn của người dùng; không reset, clean, checkout đè hoặc sửa file ngoài phạm vi.
+
+Phân biệt tài liệu yêu cầu với hiện trạng code. Không mặc định tài liệu tiến độ luôn mới nhất. Xác minh tên trường, response và mã lỗi từ contract/code.
+
+Các vị trí đã quan sát trước đây, cần kiểm tra lại:
+- client/src/pages/customer/BookingCheckout.jsx đang chuyển đến /payment/test sau khi tạo checkout.
+- client/src/pages/customer/TestPaymentPage.jsx đang gửi { sessionId, outcome } theo mock cũ.
+- Chưa thấy route xử lý /payment/vnpay-return.
+- Backend callback nhận:
+  POST /api/payments/callback
+  Authorization: Bearer <token>
+  JSON: { "vnpayReturnQuery": "<raw query, không có dấu ? đầu>" }
+
+Đây là thông tin định hướng, không thay thế việc đọc mã nguồn hiện tại.
+
+Sau khi đọc, nêu ngắn gọn các điểm cần sửa rồi tiếp tục thực hiện, không dừng chỉ để trình bày kế hoạch.
+
+2. GIỮ CONTRACT VÀ BACKEND ĐÃ CÓ
+
+Ưu tiên sửa frontend để tuân thủ contract hiện hành.
+
+Không:
+- Tạo endpoint giả thành công.
+- Gửi outcome: success/failed để quyết định thanh toán.
+- Tin status=success, số tiền hoặc bookingId trong URL là bằng chứng thanh toán.
+- Đưa VNP_HASH_SECRET hoặc cấu hình bí mật vào frontend.
+- Thêm QueryDR, IPN/webhook hoặc đổi provider.
+- Đổi schema, seed, logic settlement hoặc các test backend để làm tích hợp chạy qua.
+- Hard-code dữ liệu đã thanh toán.
+- Dùng mock làm bằng chứng hoàn thành.
+
+Nếu phát hiện lỗi backend thật sự cản trở tích hợp:
+- Chỉ ra request/response tái hiện và yêu cầu bị vi phạm.
+- Nếu sửa được trong contract hiện tại, thêm regression test trước, commit test đỏ, rồi sửa tối thiểu.
+- Nếu cần thay đổi contract, giải thích lý do, cập nhật ## Changes và commit contract trước code.
+- Không tự quyết định quy tắc sản phẩm còn mơ hồ.
+
+3. TẠO CHECKOUT VÀ CHUYỂN SANG VNPAY
+
+Dùng POST /api/payments/checkout theo contract:
+- bookingId lấy từ booking đang xem.
+- phase là deposit hoặc final.
+- Token lấy từ cơ chế authentication hiện có.
+- Không gửi số tiền để điều khiển giá thanh toán.
+
+Sau khi backend trả session.checkoutUrl:
+- Điều hướng toàn trang đến URL đó, không dùng React Router để biến nó thành /payment/test.
+- Kiểm tra URL hợp lệ, dùng HTTPS và đúng host sandbox VNPay được dự án cho phép trước khi chuyển.
+- Không dựng lại URL hoặc thay đổi các tham số đã ký.
+- Khóa nút khi request đang chạy để tránh bấm lặp.
+- Hiển thị lỗi theo thông báo/mã lỗi backend, không chỉ báo “Có lỗi xảy ra”.
+
+Với PENDING_PAYMENT_BLOCK:
+- Không tự tạo lại giao dịch.
+- Hiển thị thời hạn nếu backend trả thông tin đó.
+- Cho tiếp tục giao dịch còn hạn nếu API/dữ liệu hiện tại hỗ trợ hợp lệ.
+- Không phát minh endpoint hoặc lưu checkout URL lâu dài vào localStorage để bù thiếu contract.
+- Nếu không thể khôi phục URL từ API hiện có, báo rõ giới hạn và triển khai thông báo trung thực.
+
+Không coi đóng tab hoặc mất kết nối là thanh toán thất bại.
+
+4. TRANG RETURN /payment/vnpay-return
+
+Thêm route đúng với:
+VNP_RETURN_URL=http://localhost:4173/payment/vnpay-return
+
+Trang phải:
+- Đọc raw query bằng window.location.search.slice(1).
+- Không parse rồi serialize lại query trước khi gửi.
+- Không loại bỏ, trim, đổi encoding hoặc sửa tham số VNPay.
+- Gửi raw query đến POST /api/payments/callback bằng token của khách.
+- Để backend quyết định tính hợp lệ và kết quả.
+- Có trạng thái đang xác minh, thành công, thất bại và chưa xác minh được.
+- Khi thiếu query hoặc query không hợp lệ, hiển thị lỗi rõ ràng, không crash.
+- Lấy booking/session/result từ phản hồi backend theo contract để cập nhật và điều hướng; không tin bookingId do người dùng tự thêm vào URL.
+
+Xử lý reload, back/forward, React StrictMode và request lặp:
+- Hạn chế gửi lặp không cần thiết ở frontend.
+- Vẫn dựa vào idempotency backend để bảo đảm chỉ áp dụng kết quả một lần.
+- Không đánh giá giao dịch đã thành công thành thất bại chỉ vì trang được mở lại sau hạn.
+- Khi callback trả 409, phân biệt theo error.code; không mặc định mọi 409 là thất bại thanh toán.
+- Khi mất mạng/timeout/5xx, hiển thị “chưa xác minh được”, cho thử lại; không tuyên bố tiền chưa bị thu.
+
+5. ĐĂNG NHẬP LẠI KHI TOKEN HẾT HẠN
+
+Kiểm tra cơ chế xử lý 401 và ProtectedRoute hiện tại.
+
+Nếu khách về từ VNPay mà token mất/hết hạn:
+- Chuyển đến đăng nhập kèm thông báo.
+- Giữ đủ thông tin để trở lại xử lý kết quả sau đăng nhập trong cùng luồng.
+- Chọn cơ chế tạm thời tối thiểu phù hợp kiến trúc hiện tại, ví dụ sessionStorage nếu cần.
+- Không ghi raw query vào log/analytics hoặc nơi lưu lâu dài.
+- Xóa dữ liệu tạm khi đã xử lý xong hoặc người dùng kết thúc luồng.
+- Không tạo vòng lặp đăng nhập/callback.
+- Không tự tạo checkout mới sau đăng nhập.
+- Nếu đăng nhập tài khoản khác chủ booking, hiển thị lỗi quyền từ backend, không cố vượt kiểm tra.
+
+Kiểm tra API helper có tự redirect trước khi trang return kịp lưu thông tin hay không.
+
+6. HIỂN THỊ ĐÚNG KẾT QUẢ NGHIỆP VỤ
+
+Frontend phải hiển thị theo dữ liệu backend:
+
+a) Cọc thành công, lịch còn trống:
+- Đã đặt lịch.
+- Đã nhận cọc.
+- Số tiền và thông tin booking đúng dữ liệu server.
+
+b) Đã nhận cọc nhưng lịch bị chiếm:
+- Booking vẫn Chờ cọc 30%.
+- Hiển thị rõ đã nhận cọc, số tiền, studio sẽ liên hệ đổi giờ.
+- Không cho trả cọc lại.
+- Không suy luận chưa trả tiền chỉ từ trạng thái booking.
+
+c) Thanh toán thất bại/hủy đã được backend xác minh:
+- Hiển thị lý do.
+- Không tự đổi booking thành Đã đặt lịch/Hoàn thành.
+- Chỉ cho tạo lần mới khi backend cho phép.
+
+d) Giao dịch hết hạn/nhận sau hạn/cần đối soát:
+- Hiển thị theo response và quyền truy cập hiện tại.
+- Không cộng tiền nhận sau hạn vào phần đã thanh toán hợp lệ.
+- Không tuyên bố hoàn tiền tự động.
+- Không hiển thị dữ liệu đối soát nội bộ mà API không cấp cho Customer.
+
+e) Trả 70%:
+- Chỉ mở thanh toán theo điều kiện contract và dữ liệu backend.
+- Backend vẫn là nơi kiểm tra cuối cùng.
+- Sau thành công, tải lại booking/gallery để phản ánh trạng thái mới.
+- Không tự đánh dấu booking Hoàn thành chỉ vì trả đủ tiền; bước Nhận ảnh vẫn theo nghiệp vụ.
+
+Không sao chép toàn bộ logic nghiệp vụ backend sang frontend.
+
+7. LOẠI LUỒNG MOCK KHỎI LUỒNG THẬT
+
+- Không cho nút thanh toán thật đi qua /payment/test.
+- Không để người dùng chọn “Thanh toán thành công/thất bại” để thay kết quả cổng.
+- Có thể giữ mock cũ trong repository nếu phục vụ PA#3, nhưng phải tách khỏi đường đi thật.
+- Không sửa mock để giả vờ tích hợp thành công.
+
+8. CẤU HÌNH VÀ CHẠY
+
+- Giữ API tương đối /api.
+- Giữ Vite dev/preview ở localhost:4173 với strictPort.
+- Kiểm tra proxy /api đến Express thực tế, không vô tình dùng mock.
+- Giữ stack React/Vite và thư viện hiện có.
+- Không thêm dependency nếu chưa cần; nếu cần thì giải thích và tuân thủ AGENT.md.
+- Không đọc/in giá trị secret ra terminal, chat, log hoặc báo cáo.
+- Có thể kiểm tra sự hiện diện của biến cấu hình mà không in giá trị.
+- Không seed database development hoặc sửa dữ liệu thật để tạo bằng chứng.
+- Không dừng tiến trình đang chạy nếu chưa xác định đó là tiến trình do mình tạo.
+
+9. KIỂM TRA
+
+Tuân thủ quy trình test-first và commit trong AGENT.md.
+Viết kiểm tra có ý nghĩa cho tích hợp, không thêm test chỉ lặp lại implementation.
+
+Tối thiểu kiểm tra:
+- Checkout chuyển đến nguyên URL sandbox hợp lệ.
+- URL không hợp lệ/host không được phép bị chặn.
+- Raw return query được giữ nguyên.
+- Callback gửi đúng body và token.
+- Thành công cập nhật dữ liệu đúng.
+- Cọc bảo lưu không hiển thị nút cọc lại.
+- Hủy/thất bại, sai chữ ký, hết hạn, lỗi mạng và replay được hiển thị đúng.
+- 401 có luồng đăng nhập lại và khôi phục return.
+- Reload/StrictMode không gây cập nhật tiền nhiều lần.
+- Cả deposit và final được nối với đúng phase.
+
+Chạy các lệnh kiểm tra phù hợp:
+- Lint frontend.
+- Build frontend và cập nhật client/dist/ theo quy tắc repository.
+- Test liên quan; nếu sửa backend thì chạy cả npm test trong server trên database test riêng.
+- git diff --check.
+- git diff -- server/test để phát hiện sửa test ngoài yêu cầu.
+
+Không thêm framework test nặng chỉ để kiểm tra một thay đổi nhỏ. Nếu thiếu hạ tầng test frontend, chọn cách kiểm tra phù hợp với dự án và ghi rõ giới hạn.
+
+Nếu có khả năng dùng trình duyệt:
+- Kiểm tra giao diện và Network trên local.
+- Chỉ mở checkout sandbox được backend tạo.
+- Dùng thông tin thẻ thử từ tài liệu VNPay chính thức hiện hành, không dùng thẻ thật.
+- Có thể thực hiện giao dịch thử sandbox nếu có credential hợp lệ và công cụ hỗ trợ.
+- Không tuyên bố sandbox thành công dựa trên mock hoặc chữ ký tự sinh.
+- Nếu gặp CAPTCHA, OTP cần người dùng xử lý, thiếu credential hoặc không có công cụ trình duyệt, hoàn tất phần code/kiểm tra độc lập trước rồi báo chính xác bước còn cần thao tác.
+
+10. TÀI LIỆU VÀ GIT
+
+Cập nhật đúng phạm vi:
+- BACKEND.md: phần kết nối client và bằng chứng/giới hạn sandbox.
+- FRONTEND.md hoặc client/README.md: cách chạy và thử luồng VNPay.
+- AI-LOG.md dưới ## PA#4: yêu cầu, thay đổi, kiểm tra, lỗi thực tế và cách xử lý.
+- brief.md: lưu đúng prompt được giao theo quy tắc dự án.
+
+Không bịa kết quả test, giao dịch, lỗi hoặc lịch sử.
+Không ghi đè nội dung đang có của người dùng.
+Commit theo workflow dự án; không gộp thay đổi có sẵn vào commit của nhiệm vụ này.
+Không push hoặc sửa lịch sử Git.
+
+11. TIÊU CHÍ HOÀN THÀNH
+
+- Nút thanh toán mở VNPay Sandbox thật.
+- Return URL được frontend tiếp nhận.
+- Backend nhận raw query có chữ ký và token hợp lệ.
+- Frontend hiển thị kết quả backend, không tự quyết định thành công.
+- Cả cọc và trả 70% đã được nối; điều kiện chưa có API hỗ trợ phải ghi rõ.
+- Luồng mock không còn nằm trên đường thanh toán thật.
+- Build/lint/test phù hợp thành công.
+- Tài liệu phản ánh đúng phần đã xác minh và phần chưa xác minh.
+
+Báo cáo cuối:
+1. Những gì đã sửa, kèm file.
+2. Các kiểm tra đã chạy và kết quả thật.
+3. Đã thử giao dịch sandbox thực tế hay chưa, cho phase nào.
+4. Hướng dẫn từng bước để tôi thử trên máy.
+5. Vướng mắc hoặc giới hạn còn lại.
+
+Không dừng ở phân tích hay đề xuất; thực hiện phần được giao đến khi hoàn tất hoặc gặp trở ngại cụ thể.
