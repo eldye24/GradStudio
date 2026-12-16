@@ -63,7 +63,7 @@ test('R6 S1 S4 staff tasks on isolated PostgreSQL', {timeout:120000}, async t=>{
       await patch('task_1025_edit','Đang làm').expect(200);
       await pool.query("UPDATE gradstudio.bookings SET final_file_url='https://example.test/final' WHERE id='GS-1025'");
       await patch('task_1025_edit','Đang làm').expect(409);
-      await pool.query("UPDATE gradstudio.bookings SET status='Đã hủy' WHERE id='GS-1027'");
+      await pool.query("UPDATE gradstudio.bookings SET status='Đã hủy',cancel_reason='Test cancellation' WHERE id='GS-1027'");
       await patch('task_1027_shoot','Đang làm').expect(409);
       const task=(await call('get','?date=2026-10-25').expect(200)).body.tasks[0];
       assert.equal(task.isBookingCancelled,true); assert.equal(task.statusNote,'Booking đã hủy');
