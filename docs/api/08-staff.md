@@ -126,6 +126,7 @@ Use the independently seeded GS-1027/tasks (25/10, make-up 09:00–10:00, shoot 
     2. **Lock 2 (`"Chỉnh ảnh"`):** Hard-locked once `Admin` has attached `finalFileUrl` (`PATCH /api/bookings/{bookingId}/final-delivery`).
     3. **Cancelled booking:** All of its tasks are locked.
     4. **Editing prerequisites:** `"Chỉnh ảnh"` cannot start or complete until the customer has a non-empty saved selection and has paid the remaining 70%. Before then, it stays `"Chưa bắt đầu"` and reports `isLocked: true` with a `lockReason`. The task unlocks when both prerequisites are satisfied.
+  - **Pending final payment (user clarification, 2026-12-16; no public citation supplied):** While a final session has status `"Chờ thanh toán"` and its `expiresAt` is still in the future by real time, neither `"Trang điểm"` nor `"Chụp ảnh"` may move away from `"Hoàn thành"`. Return `409 PENDING_PAYMENT_BLOCK` with the UTC expiry timestamp in `error.message`. Repeating `"Hoàn thành"` remains allowed unless permanently locked. Expired/failed sessions release this temporary guard; APP_NOW does not control payment expiry.
 - **Editing task date (team decision 2026-12-12):** `task_1027_edit.date` is `2026-10-25`, the same as the shoot; startTime/endTime/location are null. A date-filtered list includes this task even while locked. Rescheduling moves its date with the shoot, without inventing a retouching resource time interval.
 - **Non-Propagation to Booking Status:** Updating a task's status never automatically transitions the parent booking's `status` (e.g., to `"Hoàn thành"`).
 - **Cancelled Booking Tasks:** When `Admin` cancels a booking (`POST /api/bookings/{bookingId}/cancel`), its tasks carry `isBookingCancelled: true` and `statusNote: "Booking đã hủy"`.
@@ -305,6 +306,7 @@ None
 - **`401 Unauthorized`** — Missing or invalid Bearer token.
 - **`403 Forbidden`** — Caller is not assigned to `taskId` or role is not `Staff`.
 - **`404 Not Found`** — Task `taskId` does not exist.
+- **`409 Conflict` (`PENDING_PAYMENT_BLOCK`)** — A completed make-up or photography task cannot regress while a final payment session is pending and unexpired. `error.message` includes `expiresAt`; `details` is `[]`, consistent with payment checkout in 06.
 - **`409 Conflict`** — Task is locked (`TASK_LOCKED`) after final payment for make-up or photography, after the final file link is attached for editing, when the parent booking is cancelled, or when editing prerequisites are unmet:
   ```json
   {
@@ -694,6 +696,8 @@ Content-Type: application/json
 The two earlier accepted previews remain; the refused upload adds nothing.
 
 ## Changes
+
+- 2026-12-16 — User-provided clarification (no public citation supplied): while a final (70%) session is pending and unexpired by real time, neither completed make-up nor completed photography may move away from Hoàn thành. Return 409 PENDING_PAYMENT_BLOCK with expiresAt in the message. Expired/failed sessions no longer impose this temporary guard; permanent TASK_LOCKED rules still apply.
 
 - 2026-12-12 — Fix GS-1027 retouching to the shoot date 2026-10-25 with null time/location, and include the locked editing task alongside photography in both date-filtered list responses. Specify that rescheduling moves the editing date with the shoot, preserving existing payment/selection locks.
 
