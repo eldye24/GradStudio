@@ -1,12 +1,10 @@
 import { useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { apiFetch } from '../../api/apiFetch.js'
+import { startPayment } from '../../payments/vnpay.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { BookingDataError } from './CustomerBookingUi.jsx'
 
 export default function BookingCheckout({ bookingId, phase, disabled = false, children }) {
   const { token } = useAuth()
-  const navigate = useNavigate()
   const sending = useRef(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -17,17 +15,11 @@ export default function BookingCheckout({ bookingId, phase, disabled = false, ch
     setPending(true)
     setError('')
     try {
-      const { session } = await apiFetch('/api/payments/checkout', {
-        method: 'POST',
-        token,
-        body: { bookingId, phase },
-      })
-      const checkout = new URL(session.checkoutUrl, window.location.origin)
-      navigate({ pathname: '/payment/test', search: checkout.search })
+      window.location.assign(await startPayment(bookingId, phase, token))
     } catch (error) {
       setError(error.code === 'PENDING_PAYMENT_BLOCK'
-        ? 'Booking đang có một phiên thanh toán. Hãy quay lại phiên đó hoặc thử lại sau khi phiên hết hạn.'
-        : phase === 'deposit' ? 'Không thể mở phiên thanh toán cọc.' : 'Không thể mở phiên thanh toán phần còn lại.')
+        ? `${error.code}: ${error.message} Không thể khôi phục URL qua API hiện tại. Nếu trang VNPay vẫn mở, tiếp tục ở đó; nếu đã đóng, chờ hết hạn rồi thử lại. Đóng trang không có nghĩa giao dịch thất bại.`
+        : `${error.code ? error.code + ': ' : ''}${error.message || 'Không thể mở phiên thanh toán.'}`)
     } finally {
       sending.current = false
       setPending(false)

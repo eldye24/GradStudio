@@ -97,6 +97,7 @@ export default function Login() {
         <section className="box-border w-full max-w-md rounded-2xl border border-solid border-slate-200 bg-white p-5 shadow-sm sm:p-8" aria-labelledby="login-heading">
           <h1 id="login-heading" className="mt-0 mb-2 text-3xl leading-tight font-bold tracking-tight text-slate-950">Đăng nhập</h1>
           <p className="text-sm text-slate-600">Sử dụng tài khoản GradStudio của bạn.</p>
+          <p role="status">{location.state?.message}</p>
           <form className="mt-6 grid gap-4" onSubmit={handleSubmit} noValidate>
             {error && <p className={`${errorText} rounded-lg border border-solid border-rose-200 bg-rose-50 p-3`} role="alert">{error}</p>}
             <div className="grid gap-1.5">

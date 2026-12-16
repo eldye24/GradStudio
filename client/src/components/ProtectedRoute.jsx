@@ -11,7 +11,7 @@ export default function ProtectedRoute({ children, allowedRoles }) {
 
   if (!user) {
     const { pathname, search, hash } = location
-    return <Navigate to="/login" replace state={{ from: { pathname, search, hash } }} />
+    return <Navigate to="/login" replace state={{ from: { pathname, search, hash }, message: "Please sign in again to continue and verify the payment result." }} />
   }
 
   if (!allowedRoles.includes(user.role.toLowerCase())) {

@@ -9,7 +9,7 @@ import CustomerChatPage from './pages/customer/CustomerChatPage.jsx'
 import CustomerBookingsPage from './pages/customer/CustomerBookingsPage.jsx'
 import CustomerBookingDetailPage from './pages/customer/CustomerBookingDetailPage.jsx'
 import CustomerGalleryPage from './pages/customer/CustomerGalleryPage.jsx'
-import TestPaymentPage from './pages/customer/TestPaymentPage.jsx'
+import VnpayReturnPage from './pages/customer/VnpayReturnPage.jsx'
 import HomePage from './pages/public/HomePage.jsx'
 import Login from './pages/public/Login.jsx'
 import NotFoundPage from './pages/public/NotFoundPage.jsx'
@@ -36,7 +36,7 @@ const pagesByPath = {
   '/admin/settings': AdminSettingsPage,
   '/my-bookings': CustomerBookingsPage,
   '/my-bookings/:id': CustomerBookingDetailPage,
-  '/payment/test': TestPaymentPage,
+  '/payment/vnpay-return': VnpayReturnPage,
   '/gallery/:bookingId': CustomerGalleryPage,
   '/staff/jobs': StaffJobsPage,
   '/staff/jobs/:id': StaffJobDetailPage,

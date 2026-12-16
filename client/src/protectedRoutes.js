@@ -7,7 +7,7 @@ export const protectedGroups = [
   },
   {
     roles: ['customer'],
-    paths: ['/my-bookings', '/my-bookings/:id', '/payment/test', '/gallery/:bookingId'],
+    paths: ['/my-bookings', '/my-bookings/:id', '/payment/vnpay-return', '/gallery/:bookingId'],
   },
   {
     roles: ['admin'],
