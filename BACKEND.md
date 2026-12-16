@@ -31,7 +31,7 @@ npm.cmd run seed
 npm.cmd start
 ```
 
-Máy có npm thông thường dùng `npm` thay `npm.cmd`. Trên máy phát triển này, có thể chọn Node 22 cho phiên PowerShell bằng `$env:PATH = 'D:\tools\node22;' + $env:PATH`.
+Trên hệ điều hành khác dùng `npm` thay `npm.cmd` và lệnh chuyển thư mục tương ứng. Dùng Node 22 theo môi trường chấm; đường dẫn cài Node trên máy phát triển không phải điều kiện của dự án.
 
 `npm run seed` áp dụng migrations 001/002 và khôi phục cùng trạng thái demo trên database trống hoặc đã seed. **Dừng server trước khi seed; seed sẽ thay dữ liệu ứng dụng**, không dùng lệnh này để nâng cấp một database cần giữ các booking mới. Startup không tự seed/reset. Thay đổi migration đã áp dụng bị từ chối theo checksum; nâng cấp schema phải thêm migration mới.
 
@@ -69,7 +69,7 @@ Các biến `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` rubr
 
 Lỗi dùng chung envelope `{ "error": { "code": "...", "message": "...", "details": [] } }`; lỗi theo field có `{field,message}` trong `details`. JSON hỏng trả 400, JSON vượt 100 KiB trả 413, route không tồn tại trả 404; lỗi nội bộ không trả stack trace. Startup kiểm tra DB trước khi listen; SIGINT/SIGTERM đóng HTTP và pool có thời hạn.
 
-Client gọi `/api` tương đối. Vite dev/preview hiện proxy tới `http://localhost:3001`; chạy Express ở cổng này và không chạy mock chiếm cùng cổng. Từ `client/`, chạy dev bằng `npm.cmd run dev`, hoặc build/preview bằng `npm.cmd run build` rồi `npm.cmd run preview`; mở `http://localhost:4173`. Cả dev và preview dùng cổng 4173 với `strictPort: true`, không chạy đồng thời; nếu cổng bận, Vite báo lỗi và không tự chuyển cổng. Không tự dừng process khác đang chiếm cổng. Phiên đăng nhập ở localhost:5173 không được chia sẻ với localhost:4173; cần đăng nhập lại. Đổi cổng chưa triển khai hoặc kiểm chứng luồng VNPay frontend. Chưa có bằng chứng toàn bộ G1–G11 chạy với Express hoặc bản `client/dist/` mới cho toàn bộ PA#4.
+Client gọi `/api` tương đối. Vite dev/preview hiện proxy tới `http://localhost:3001`; chạy Express ở cổng này và không chạy mock chiếm cùng cổng. Từ `client/`, chạy dev bằng `npm.cmd run dev`, hoặc build/preview bằng `npm.cmd run build` rồi `npm.cmd run preview`; mở `http://localhost:4173`. Cả dev và preview dùng cổng 4173 với `strictPort: true`, không chạy đồng thời; nếu cổng bận, Vite báo lỗi và không tự chuyển cổng. Không tự dừng process khác đang chiếm cổng. Phiên đăng nhập ở localhost:5173 không được chia sẻ với localhost:4173; cần đăng nhập lại. Luồng thanh toán frontend được mô tả trong FRONTEND.md; các API nghiệp vụ chưa có được liệt kê ở mục 10.
 
 ## 3. Tài khoản demo
 
@@ -119,7 +119,7 @@ Tiền lưu số nguyên VND; ngày/giờ lịch theo `Asia/Ho_Chi_Minh`, giờ 
 
 ## 5. Quy tắc và cách kiểm chứng
 
-Chạy `npm test` từ `server/`. Các tên test dưới đây là tên có trong repository. Ký hiệu C1–C5 chỉ các request/lệnh độc lập ngay sau bảng. Mỗi lần kiểm tra thủ công bắt đầu bằng seed mới rồi khởi động server; không giả định dữ liệu do lần kiểm tra khác tạo ra.
+Chạy `npm test` từ `server/`. Các tên test dưới đây là tên có trong repository. Ký hiệu C1–C7 chỉ các request/lệnh độc lập trong mục 5 và mục 8. Mỗi lần kiểm tra thủ công bắt đầu bằng seed mới rồi khởi động server; không giả định dữ liệu do lần kiểm tra khác tạo ra.
 
 | Quy tắc | Nơi thực thi / trạng thái hiện tại | Test chứng minh | Request hoặc kiểm tra |
 | --- | --- | --- | --- |
@@ -128,7 +128,7 @@ Chạy `npm test` từ `server/`. Các tên test dưới đây là tên có tron
 | R3 — Server tính tiền | Booking snapshot gói/giá đọc từ PostgreSQL; BigInt tính tổng/cọc làm tròn VND/còn lại, từ chối vượt safe integer. Không có payment mutation. | `bookings.test.js`: giá mẫu 1800000/540000/1260000, bỏ qua overrides, kỷ yếu/count/rounding, catalog đổi không sửa lịch sử, held/late payment evidence và lỗi thanh toán mới nhất. | C5; POST/list/detail contract 05. |
 | R4 — Cọc mới giữ lịch | Callback xác nhận cọc trong transaction; khóa tài nguyên rồi đọc lại lịch; slot bị chiếm thì bảo lưu cọc, không giữ lịch/giao việc/tạo reminder. | `payment-callback.test.js`: free/held deposit, hai owner tranh slot, quan sát resource-lock wait, replay và rollback. | C7 bên dưới; proof local PostgreSQL, chưa có capture sandbox thật. |
 | R5 — Chọn ảnh | Chưa có endpoint chọn ảnh; FK schema chưa thay thế kiểm tra quyền và giới hạn gói. | Chưa có HTTP test R5. | Chưa thực thi được; contract 05. |
-| R6 — Thứ tự hoàn thành | Chưa có các thao tác thanh toán cuối, giao/nhận ảnh và chuyển trạng thái booking. | Chưa có HTTP test R6. | Chưa thực thi được; contract 05/06/08. |
+| R6 — Thứ tự hoàn thành | Đã có kiểm tra điều kiện checkout/settlement 70%; chưa có API cập nhật công việc, chọn ảnh và giao/nhận ảnh để hoàn tất quy trình. | Chưa có HTTP test R6. | Chưa thực thi được; contract 05/06/08. |
 | R7 — Đổi/hủy | Có service R1 tái sử dụng; chưa có endpoint đổi/hủy và cập nhật công việc/reminder. | Chưa có HTTP test R7. | Chưa thực thi được; contract 05. |
 | R8 — VNPay sandbox | Checkout ký HMAC-SHA512; callback verify raw return/binding, settlement/reconciliation và replay bền vững; GET session. | `payments.test.js`, `payment-callback.test.js`: local key, oracle độc lập, malformed/tampered returns, outcomes, concurrency, rollback, app/pool recreation. | C6/C7 bên dưới; vẫn thiếu giao dịch sandbox thật cho R8. |
 | R9 — Nhắc lịch | Chưa có SMTP sender, runner hoặc API reminder. | Chưa có test R9. | Chưa có `npm run reminders`; contract 07 và mục 8. |
@@ -218,9 +218,7 @@ Chạy độc lập từ fresh seed theo phần prerequisite đầy đủ trong 
 
 GET `/api/bookings?paymentStage=unpaid_deposit` bằng Linh chứa GS-1024; GET detail bằng Linh/Thảo trả dữ liệu đã lưu. Customer2 không thấy booking Linh trong list và bị 403 khi đọc detail. Staff được giao trong booking đọc được detail nhưng không có quyền list. staff3 bị 403. ID không tồn tại trả 404; URL encoding hỏng và filter scalar sai/repeated/object trả 400. Test S1 dùng injection-like ID/filter với snapshot dữ liệu, không mở rộng quyền hoặc gây 500.
 
-`bookings.test.js` tự tạo prerequisites qua HTTP, reset chỉ DB test do resolver lựa chọn. Fixture DB có kiểm soát dùng riêng để kiểm tra giá lẻ/overflow, payment evidence, task/selection gates, và trigger AFTER INSERT lỗi cưỡng bức. Không có API giả thanh toán thành công. GET chỉ tính paid flags từ evidence đã applied, tách tiền thu sau hạn vào `paymentReconciliation` chỉ Admin; cọc đã applied nhưng lịch bị chiếm vẫn waiting với depositPaid true và held reason. Lỗi thanh toán lấy từ session processed mới nhất, kể cả null khi thành công; pending không giả kết quả mới.
-
-Hai request tạo đồng thời trả 201/409; hai thứ tự race với thay proposal đều hợp lệ theo thứ tự khóa. Trigger lỗi rollback toàn bộ dữ liệu/counter, lần thử lại vẫn GS-1024. App và pool mới trên cùng PostgreSQL đọc nguyên booking, không reseed. Đây là bằng chứng app/pool recreation, chưa phải restart PostgreSQL hoặc kiểm tra browser/manual restart process. Chưa có field ghi chú hoàn tiền ngoài hệ thống; cần quyết định sản phẩm/schema riêng.
+Bằng chứng bổ sung trong `bookings.test.js`: kiểm tra quyền, dữ liệu tiền do server quyết định, tạo đồng thời, rollback và đọc lại booking qua app/pool mới. Test tự tạo prerequisites; fixture DB chỉ dùng cho trạng thái chưa có API. Việc tạo lại app/pool không thay thế nghiệm thu restart process và trình duyệt.
 
 ## 6. Uploads
 
@@ -262,59 +260,74 @@ Frontend lưu token/profile trong `localStorage` tại khóa `gradstudio_auth` �
 
 Chi tiết kiểm tra provider, replay, sai chữ ký/tiền, reconciliation và retry nằm trong [contract 06](docs/api/06-payments.md) và [contract 07](docs/api/07-reminders.md). Payment evidence và reminder lịch sử trong seed không thay thế những kiểm tra này.
 
-### C6 — Checkout và xem session (2026-12-14)
+### Quy tắc nghiệp vụ thanh toán
 
-`POST /api/payments/checkout` chỉ cho active owner Customer. Body gồm `bookingId`, `phase: deposit|final`, tùy chọn `returnUrl` đúng `/booking/{bookingId}/payment-result`. Bỏ qua monetary/owner/status/provider overrides; returnUrl sai trả 400. Deposit đòi booking Chờ cọc 30% và chưa áp dụng cọc; final đòi Đã đặt lịch, deposit evidence đã applied, photography Hoàn thành và selection hợp lệ 1–editedPhotoLimit từ chính preview booking. Phase đã applied trả 409 DUPLICATE_PAYMENT; captured/provider-review evidence chưa áp dụng hoặc session reconciliation chặn thu lại bằng PAYMENT_RECONCILIATION_REQUIRED. Session status đơn lẻ không tạo paid flag.
+- Giá và số tiền thanh toán do server lấy từ booking; client không được quyết định số tiền.
+- Cọc thành công chỉ giữ lịch khi server kiểm tra lại nhân viên/phòng và thấy còn trống. Khi đó booking thành **Đã đặt lịch**, tạo công việc và bản ghi nhắc lịch.
+- Nếu lịch đã bị chiếm, cọc được bảo lưu, booking vẫn **Chờ cọc 30%** và không cho đóng cọc lại; chưa giữ tài nguyên hoặc tạo công việc/nhắc lịch.
+- Trả 70% đòi hỏi cọc đã áp dụng, việc chụp hoàn thành và lựa chọn ảnh hợp lệ. Thanh toán không tự hoàn thành booking.
+- Có phiên chờ còn hạn thì checkout mới bị từ chối với deadline. Hạn thanh toán dùng thời gian thật; APP_NOW chỉ phục vụ lịch nghiệp vụ.
+- Server xác minh chữ ký và ràng buộc giao dịch/số tiền trước khi áp dụng. Cùng kết quả gửi lại không được thu nhận hoặc tạo công việc/nhắc lịch lần nữa.
+- Hủy/thất bại đã xác minh không làm thay đổi booking. Đóng tab hoặc mất mạng không chứng minh giao dịch thất bại.
+- Tiền thu sau hạn hoặc cần đối soát được tách khỏi tiền đã áp dụng vào booking và không tự giữ lịch. Cách hiển thị ghi chú hoàn tiền còn thiếu, xem mục 10.
 
-Số tiền lấy nguyên từ `bookings.deposit_amount`/`remaining_amount`, không đọc lại giá catalog để tính tiền. BigInt nhân VND ×100 và kiểm tra wire amount tối đa 12 chữ số trước insert; không đủ cấu hình hoặc amount/provider field không hợp lệ trả safe 500 INTERNAL_ERROR, không tạo URL giả hoặc session dở. Bốn biến VNP được đọc trong config tập trung; validation gateway chỉ diễn ra khi checkout, nên thiếu gateway không chặn startup, catalog hoặc GET session. Không đọc/in credentials thực trong task này.
+Frontend và luồng đăng nhập lại khi quay về cổng nằm trong [FRONTEND.md](FRONTEND.md#luồng-thanh-toán). Chi tiết validation, mã lỗi và xử lý kết quả nằm trong [contract 06](docs/api/06-payments.md).
 
-`services/vnpay.js` dùng PAY 2.1.0, sort key ASCII, encodeURIComponent một lần, đổi `%20` thành `+` ở value và HMAC-SHA512 UTF-8, hash lowercase hex. URL dùng đúng canonical bytes đã ký. OrderInfo chỉ ASCII letters/digits/spaces, reference mới 32 hex và session UUID mới mỗi lần thử. Tài liệu [PAY chính thức](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html) và [sortObject/2.1.0](https://sandbox.vnpayment.vn/apis/docs/chuyen-doi-thuat-toan/changeTypeHash.html) được đối chiếu qua chỉ mục tìm kiếm ngày 2026-12-14 sau khi mở URL trực tiếp bằng web tool lỗi; phần amount ×100, GMT+7 và encoding khớp contract, không đổi protocol. Chưa kiểm chứng merchant thực tế chấp nhận return URL hoặc `other`.
+### C6 — Kiểm tra checkout và xem giao dịch
 
-Creation dùng đồng hồ thật sau khi đợi khóa, làm tròn xuống giây; expiry = createdAt +15 phút. API trả UTC, VNPay CreateDate/ExpireDate cùng hai instant dạng GMT+7 yyyyMMddHHmmss. `APP_NOW` quá khứ/tương lai hoặc restart không kéo dài deadline. Điều kiện hết hạn là real now >= expiresAt. GET chỉ derive pending quá hạn thành Thất bại/failureReason `timeout`, processedAt và provider result vẫn null; không tạo kết quả gateway. Retry retire phiên pending quá hạn trong transaction, giữ row/ref cũ và không sửa booking money. Browser đóng tab/mất kết nối không phải cancellation đã xác minh.
+Bắt đầu từ seed mới. Chạy các request prerequisite của [contract 06](docs/api/06-payments.md) để đăng nhập Linh/Thảo/customer2, tạo hội thoại, đề xuất, đồng ý và booking GS-1024. Cấu hình sandbox hợp lệ trong .env cục bộ.
 
-Lock order cho checkout: owner user row → booking row → session row(s), rồi mới ghi payment session. Cùng chiều owner-first với chat/booking; checkout không khóa ngược conversation/proposal. Sau booking lock đọc lại paid evidence, booking status, photography và selection. Callback sau này phải tìm binding bằng read trước, rồi lấy cùng thứ tự owner → booking → session trước các khóa settlement/resource, không khóa session rồi đợi booking. Một active pending còn hạn trên toàn booking (kể cả phase khác) trả 409 PENDING_PAYMENT_BLOCK, `error.message` chứa expiresAt; không cấp ID/row mới. Unique index schema vẫn bảo vệ một pending row. Ký/validate URL trước ghi; retire old + insert new cùng transaction, commit trước trả response. Không giữ transaction khi khách ở trang gateway.
+```http
+POST /api/payments/checkout HTTP/1.1
+Authorization: Bearer {{token:linh}}
+Content-Type: application/json
 
-IP ký lấy từ socket, chuẩn hóa IPv4-mapped IPv6/loopback. Express giữ `trust proxy=false`, không tin X-Forwarded-For. Với proxy hiện tại server chỉ có địa chỉ peer/proxy; việc xác nhận IP khách phía sau proxy thật cần cấu hình trust đúng topology ở task triển khai sau, không tự tin mọi forwarded header.
+{"bookingId":"GS-1024","phase":"deposit","amount":1}
+```
 
-`GET /api/payments/{sessionId}` cho active owner Customer hoặc active Admin; Staff/Superadmin bị 403. ID trống/NUL hoặc URL encoding hỏng trả 400; không tồn tại 404; foreign owner 403. Query bị 400, không dùng browser status. Transaction read-only repeatable-read trả allowlist session/provider/reconciliation fields cùng bookingStatus/depositHeldReason từ dữ liệu thật. Không trả checkout URL, signed raw return, hash secret hay audit fields nội bộ. Processed/reconciliation results giữ sau expiry; không sửa booking, paid evidence, selection, resource, task hoặc reminder.
+Kỳ vọng 201, session có amount 540000 và URL VNPay sandbox; giá trị amount do client gửi không được dùng để đổi tiền cọc. Lưu sessionId từ response.
 
-Kiểm tra độc lập từ fresh seed: chạy đầy đủ login/inquiry/proposal/acceptance/booking prerequisite trong contract 06, rồi POST checkout bằng Linh `{ "bookingId":"GS-1024", "phase":"deposit", "amount":1 }` phải trả 201 amount 540000, wire 54000000. GET ID vừa nhận bằng Linh/Thảo trả pending; customer2 bị 403; thiếu token 401. POST lại trước expiry trả 409 có deadline. Cấu hình merchant phải hợp lệ; không mở URL checkout tự động. Final positive local test dùng fixture test riêng có deposit applied + photography complete + selection; chưa triển khai API chọn ảnh để thực thi toàn bộ final qua HTTP trong ứng dụng.
+```http
+GET /api/payments/{{sessionId}} HTTP/1.1
+Authorization: Bearer {{token:linh}}
+```
 
-`server/test/payments.test.js` tự tạo schema/fixtures trên DB test qua resolver hiện có, không seed DB development, không gọi Internet. Test kiểm tra positive/denial HTTP, canonical string và checksum độc lập, Unicode/space/plus/percent, APP_NOW, race 201/409, stale eligibility sau lock, forced AFTER INSERT/UPDATE rollback, timeout retry giữ lịch sử, money/business-state snapshots và pool/app mới đọc session cũ. Đây là bằng chứng local với test key, không chứng minh capture VNPay. Callback có bộ test riêng tại C7. Chưa kiểm tra restart process thủ công, browser return/login recovery hoặc giao dịch sandbox cho cả hai phase; không tuyên bố R8 đã được kiểm chứng sandbox.
+Kỳ vọng 200 với giao dịch đang chờ và giờ hết hạn; API không cấp lại checkout URL. Cùng GET bằng Thảo được phép; customer2 nhận 403; không token nhận 401. Gửi lại POST checkout trong hạn nhận 409 PENDING_PAYMENT_BLOCK có deadline, không tạo giao dịch mới.
 
-### C7 — Callback và settlement R4/R8 (2026-12-14)
+`payments.test.js` kiểm tra các request hợp lệ/từ chối, tiền từ server, chữ ký với test key, thời hạn, yêu cầu đồng thời và rollback. Đây là kiểm chứng local, không thay thế thanh toán sandbox thật. Để kiểm tra final qua giao diện cần hoàn thiện API công việc/chọn ảnh.
 
-`POST /api/payments/callback` nhận JSON `{ "vnpayReturnQuery": "<raw query không có dấu ? đầu>" }`, không nhận query parameters. Auth hiện có kiểm tra JWT bằng đồng hồ thật, active account và Customer role trước callback validation; session owner được xác định từ reference đã verify. `outcome` bị từ chối. Không có endpoint fake-success, IPN/webhook, querydr hoặc refund API.
+### C7 — Kiểm tra xác minh kết quả và giữ lịch
 
-`services/vnpay-return.js` giới hạn raw query 1–8192 UTF-8 bytes; form-decode từng key/value đúng một lần, `+` thành space, `%2B` thành literal plus. Malformed percent/UTF-8, duplicate decoded keys, non-vnp_ fields, HTML/fragment/URL và field format lỗi trả 400 VALIDATION_ERROR theo field path. Unknown vnp_ extensions tham gia checksum. Incoming canonicalizer riêng giữ empty optional pairs, không trim/đổi chuỗi số trước hash, sort tên ASCII và encodeURIComponent/space→`+`; chỉ loại SecureHash/SecureHashType. HMAC-SHA512 cố định, SecureHashType nếu có chỉ nhận HmacSHA512; digest phải 128 hex rồi so sánh bytes bằng timingSafeEqual. Sai signature không đọc binding hoặc tạo evidence.
+C7 chạy độc lập: seed mới, thực hiện đầy đủ prerequisite và checkout trong contract 06 như C6. Thanh toán trên VNPay sandbox rồi lấy nguyên query từ Return URL, bỏ dấu ? đầu; dùng token của Linh gửi:
 
-Sau verify: merchant phải khớp config và session snapshot; reference không tồn tại trả 404, foreign owner 403. Currency VND, OrderInfo và phase/session binding phải nhất quán; amount so bằng BigInt với expected VND ×100. Expected amount không bị sửa bởi actual amount. Binding conflict/provider transaction reuse trả 409 PAYMENT_REFERENCE_MISMATCH. Linked verified amount mismatch là ngoại lệ được phép ghi audit: transaction commit evidence `amount mismatch`, actual wire amount và reconciliation rồi trả 400 PAYMENT_AMOUNT_MISMATCH. Refusal này replay cùng 400, không nhân đôi evidence; sai merchant/order/signature không tạo financial audit.
+```http
+POST /api/payments/callback HTTP/1.1
+Authorization: Bearer {{token:linh}}
+Content-Type: application/json
 
-Lock order: owner user → booking → session → advisory transaction binding theo merchant/transaction number → resources theo ID tăng dần. Sau owner/booking/session waits đọc lại booking, paid evidence, photography và selection. Advisory transaction lock bảo vệ cả trường hợp chưa có evidence row; unique evidence indexes bảo vệ transaction/phase. Sau khi lấy resource locks, gọi lại schedule reader bằng statement mới, dùng half-open makeup/shoot intervals và bỏ các booking chưa xác nhận khỏi tập chặn. Chỉ callback dùng tùy chọn nội bộ giữ approved hours của booking đã tạo, đúng quy tắc settings không hồi tố của 09; HTTP candidate checks/booking creation vẫn kiểm tra giờ mở cửa hiện tại. Không giữ transaction trong lúc khách thao tác tại VNPay; callback không gọi network ngoài DB.
+{"vnpayReturnQuery":"{{rawQueryFromSandbox}}"}
+```
 
-Một fingerprint SHA-256 của canonical result và toàn bộ response/status được lưu trên session trong cùng transaction với evidence và business writes. Callback verify/auth lại mỗi lần, so fingerprint của processed result trước kiểm tra expiry hiện tại; giống nhau trả stored response/processedAt, kể cả sau expiry hoặc app/pool recreation. Result khác trên processed session bị 409. Incomplete evidence có unique `(session_id, canonical_result_hash)`, không đóng session hoặc gán kết quả đã trả tiền. Không dùng memory Map để nhớ settlement.
+Query phải là kết quả thật có chữ ký của cổng, không dùng chuỗi placeholder làm dữ liệu chạy thử. Kỳ vọng với cọc thành công đúng hạn và lịch còn trống: depositPaid true, booking **Đã đặt lịch**, có công việc và bản ghi nhắc lịch. Email chưa được gửi vì SMTP chưa triển khai.
 
-Outcomes theo 06:
+Các tình huống cần đối chiếu với response trong contract 06:
 
-- Hai mã 00 và transaction number khác zero mới đủ điều kiện capture. Deposit đúng hạn/đủ điều kiện ghi một applied capture: slot trống thì Đã đặt lịch, tạo ba reservations khi có makeup (makeup staff + photography staff + room), makeup/photography/editing tasks ở Chưa bắt đầu và một current reminder. Không makeup thì chỉ photography/room reservations và photography/editing tasks. Editing dated shoot day, start/end/location null; lock nghiệp vụ dựa vào selection/remaining paid như schema/08, không thêm cột lock. Reminder lấy lead hours trong DB, anchor makeup hoặc shoot sớm nhất, lưu UTC và nội dung booking/time/place, chưa gửi SMTP.
-- Slot bị chiếm: applied deposit vẫn được ghi, booking Chờ cọc 30%, `depositHeldReason: schedule-taken-by-other-booking`; không reservation/task/reminder. Booking/session APIs hiện có đọc paid flags từ applied evidence; checkout chặn thu lại cọc bằng DUPLICATE_PAYMENT.
-- Final đúng hạn: đọc selection mới nhất sau booking lock, yêu cầu booking Đã đặt lịch, deposit applied, photography Hoàn thành và selection hợp lệ. Applied final evidence làm remainingPaid true, xóa lastPaymentError qua projection của processed success; paid flag là cơ chế khóa selection/task của contract/schema. Không chụp snapshot selection từ checkout, không tự hoàn thành booking hoặc tạo lại resources/tasks/reminders. API sửa selection/task chưa nằm trong task này.
-- Verified failure/cancel chỉ ghi session/evidence và lastPaymentError; không thay đổi booking/paid money/resources/tasks/reminders. 51/02 có reason thiếu số dư, 24/definitive unsuccessful có reason hủy trên VNPay. Missing browser return vẫn chỉ timeout. Incomplete/status 01/only-one-00 hoặc 00/00 với zero transaction trả 409 INVALID_STATE_TRANSITION và giữ evidence chưa applied; session vẫn hết hạn theo đồng hồ thật.
-- ResponseCode/status 07 hoặc reversal status 04 được xét trước success/failure: Thất bại với review reason, `reconciliationRequired: true`, reason `provider-review-required`; không áp tiền vào booking. Capture hợp lệ sau expiry, booking hủy hoặc phase ineligible trả 200 Đã thanh toán nhưng evidence chưa applied, lần lượt reason `captured-after-expiry`, `captured-for-cancelled-booking`, `captured-for-ineligible-phase`. Giữ nguyên paid flags/booking và không giữ slot. Checkout chặn phase có captured/review/mismatch risk bằng PAYMENT_RECONCILIATION_REQUIRED. Ordinary failure sau expiry trả 409 PAYMENT_WINDOW_EXPIRED, không financial evidence. Provider PayDate không vượt deadline.
+| Thử nghiệm | Kết quả cần có |
+| --- | --- |
+| Gửi lại cùng kết quả, kể cả sau khi tạo lại app/pool | Kết quả đã xử lý được giữ nguyên; không nhân đôi tiền, công việc hoặc nhắc lịch. |
+| Sửa/bỏ chữ ký hoặc sửa số tiền | Bị từ chối theo mã lỗi hợp đồng; không áp dụng khoản tiền sai vào booking. |
+| Hủy/thất bại đã xác minh | Booking, tài nguyên và tiền đã áp dụng không đổi. |
+| Lịch bị chiếm trước lúc xác minh cọc | Bảo lưu cọc, giữ trạng thái chờ và nêu lý do; không tạo reservation/công việc/nhắc lịch. |
+| Tiền xác minh sau hạn | Ghi nhận riêng để đối soát, không tính vào phần đã thanh toán của booking. |
+| Trả 70% hợp lệ | Cập nhật remainingPaid, không tự hoàn thành booking. |
 
-Evidence/session creation, processing và expiry dùng real time; booking/task/reminder business timestamps dùng APP_NOW. Các bước owner/resource wait đều tiêu tốn thời hạn thật. Bất kỳ lỗi DB ở booking, evidence, reservation, task, reminder hoặc session update rollback toàn bộ. API chỉ trả allowlist contract, không trả secret/raw signed query/recomputed digest/internal errors. Admin booking detail vẫn có reconciliation projection exact wire amount; Customer không nhận audit metadata.
-
-Kiểm tra độc lập: chạy prerequisites của 06 từ fresh seed, tạo checkout deposit qua API; lấy raw return thật từ sandbox rồi submit bằng owner. Slot còn trống phải có paid flag + confirmed + đúng segment/task/reminder; replay giữ processedAt và số row. Với local tests, `payment-callback.test.js` tự migrate/fixtures trên database test riêng, tạo inquiry/proposal/agreement/booking/session qua API; chỉ dùng controlled DB fixtures cho settings, conflict interval, expired/ineligible/cancelled state, final selection và forced-failure triggers vì API tương ứng ngoài scope. Oracle ký return dùng test key riêng, không import production verifier/canonicalizer.
-
-Verification Node v22.24.0/PostgreSQL 17: baseline 114/114 (32.648 s); initial red 0/32 (9.176 s), correction fixture red 0/32 (8.814 s); callback pass 32/32 (13.758 s); regression nonretroactive-hours đỏ 34/36 (12.550 s, một subtest lỗi và parent suite); cuối cùng `npm test` 150/150 (42.189 s). Không skip/only/todo, không sửa assertion cũ để pass. Coverage gồm owner/role/auth, strict parsing/signature/binding, empty/extension encodings, code combinations, mismatch audit/replay, expiry/ineligible capture, final latest selection, concurrent replay/two-owner contention, quan sát pg_stat_activity resource-lock wait, pool/app recreation và forced rollback ở cả sáu loại ghi. Đây chưa phải kiểm tra restart process thủ công.
-
-Sandbox evidence: chỉ kiểm tra boolean presence của local merchant/secret qua config, không in hoặc đọc giá trị ra terminal/chat, không kiểm tra tính hợp lệ credential. Không thực hiện giao dịch sandbox, không quan sát actual browser success/failure/cancel cho deposit/final, chưa xác nhận field variations, merchant `other`, localhost return hoặc tài khoản test chính thức dành cho merchant này. Local signed returns không chứng minh VNPay đã nhận tiền. Browser-only flow vẫn không phát hiện capture khi khách không quay lại. Code/tests hoàn tất trong scope; R8 sandbox acceptance còn thiếu bằng chứng thực tế. Không thêm biến môi trường/dependency/schema/seed/frontend hoặc SMTP runner. Implementation: `0460a8a`; tài liệu này để ngoài implementation commit để review riêng.
+`payment-callback.test.js` kiểm tra các nhánh trên bằng HTTP/PostgreSQL với test key cục bộ, cùng tranh chấp tài nguyên và rollback khi DB lỗi. Fixture có kiểm soát chuẩn bị các trạng thái chưa có API. Các test này không chứng minh giao dịch sandbox thật hoặc toàn luồng browser; phần đó chưa ghi nhận nghiệm thu trong repository.
 
 ## 9. Quyết định của product owner
 
-Chưa ghi nhận bài trả lời công khai của product owner mà repository viện dẫn; chưa có link quyết định PO để liệt kê. Các lựa chọn kỹ thuật/clarification do nhóm thống nhất, gồm VNPay browser return, APP_NOW, logout, thread routing và quy tắc từ chối mở lại hội thoại, được ghi trong `docs/api/README.md` và contract tương ứng; không coi chúng là quyết định PO.
+[FRONTEND.md](FRONTEND.md#quyết-định-của-product-owner) đang dẫn [bài trao đổi trong nhóm lớp](https://www.facebook.com/groups/wad.fit.hcmus/permalink/28572365245795609/), nhưng chưa ghi nội dung quyết định và ngày áp dụng. Chưa coi liên kết đơn lẻ này là bằng chứng của một quy tắc cụ thể.
 
-Nếu dựa vào quyết định PO sau này, bổ sung link bài trả lời và nội dung áp dụng tại đây.
+Khi áp dụng giải đáp, ghi rõ: liên kết bài trả lời, ngày, quyết định, quy tắc/API bị ảnh hưởng và milestone áp dụng. Các lựa chọn kỹ thuật của nhóm đã ghi trong contract không tự trở thành quyết định product owner. Không ghi một quyết định đã được xác nhận nếu chưa đối chiếu nguồn.
 
 ## 10. Chưa hoàn thành
 
@@ -324,6 +337,6 @@ Nếu dựa vào quyết định PO sau này, bổ sung link bài trả lời v�
 - API contract 08: công việc Staff, upload và mở preview được phân quyền; chưa có HTTP proof S5.
 - API contract 09: quản lý Admin và system settings. Schedule đã đọc settings từ DB nhưng chưa có API để Superadmin thay đổi.
 - R4 có HTTP proof local; R8 có verification/settlement proof local nhưng thiếu sandbox acceptance. R5–R7/R9 và S1/S4 trên các API còn thiếu, test S3 với positive control thành công vẫn chưa hoàn tất. Constraints schema/fixture không thay thế kiểm tra nghiệp vụ qua HTTP.
-- Chưa kiểm chứng toàn bộ G1–G11, restart process giữ dữ liệu mới, browser payment/login recovery hoặc bản client/dist cho PA#4. Việc tạo lại Express app trong test không được coi là kiểm tra restart process thủ công.
+- Chưa kiểm chứng toàn bộ G1–G11, restart process giữ dữ liệu mới hoặc browser payment/login recovery với VNPay Sandbox. Việc tạo lại Express app trong test không được coi là kiểm tra restart process thủ công.
 - Chưa có file giao ảnh mẫu `client/public/assets/deliveries/gs-1025-final.zip` theo ghi chú contract; chưa chứng minh đường dẫn giao ảnh mở được offline.
 - Các bằng chứng/check request cho phần chưa triển khai trong bảng mục 5 cần bổ sung khi chức năng hoàn thành. Không tuyên bố hoàn thành PA#4 từ kết quả các nhóm test hiện có.
