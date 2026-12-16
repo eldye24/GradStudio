@@ -403,3 +403,11 @@ Asked for: Configure Vite `dev` and `preview` servers on port `4173` with `stric
 Kept: Set `port: 4173` and `strictPort: true` for both Vite modes in `client/vite.config.js` (preserving `/api` and `/assets/previews` proxies to `http://localhost:3001` and React/Tailwind plugins) and updated `client/README.md`, `FRONTEND.md`, and `BACKEND.md` with `http://localhost:4173` setup, Windows commands, port-conflict behavior, and post-`5173` re-login notes. Verified `npm.cmd run build` (`67` modules), resolved Vite config assertions, sequential HTTP `200` checks on `4173` (plus occupied-port rejection on a second instance, closing all test servers cleanly), and clean `git diff --check` / `server/test` diffs—committed only those four files at `d81b6be`.
 Changed: N/A
 Rejected: N/A
+
+## 2026-12-16 — Connect React checkout and VNPay return flow to Express backend (`client/`, `FRONTEND.md`, `BACKEND.md`, `AI-LOG.md`)
+
+Tool: Claude
+Asked for: Integrate the React deposit/final checkout and signed VNPay return flow with the Express backend—supporting login recovery, backend-driven outcomes, scoped tests, and updated docs (including relocating backend verification notes from `BACKEND.md`).
+Kept: Replaced local mock checkout redirects with allowlisted full-page VNPay sandbox navigation, added the `/payment/vnpay-return` route with in-flight request coalescing, preserved raw query parameters across Router login recovery state, displayed server-driven paid/held/reconciliation outcomes with fresh booking/gallery links, and removed the mock route from production routing without touching backend settlement, schema, seeds, or dependencies. Verified with initial failing Node tests followed by `4/4` passing checks (3 pure logic + 1 controlled HTTP transport check), and backend callback verification/sandbox boundary notes (`150/150` tests).
+Changed: N/A
+Rejected: N/A
