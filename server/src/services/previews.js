@@ -1,12 +1,12 @@
 import multer from 'multer';
 import { randomUUID } from 'node:crypto';
-import { rm } from 'node:fs/promises';
+import { rm, readFile } from 'node:fs/promises';
 import { transaction } from '../db/chat.js';
 import { readBooking } from '../db/bookings.js';
 import { HttpError } from '../middleware/http-error.js';
 import { validateId, lockedBooking } from './staff.js';
-import { batchDirectory, fileType } from './preview-storage.js';
-import { insertPreview, previewCount } from '../db/previews.js';
+import { batchDirectory, fileType, privateFile, detectImage } from './preview-storage.js';
+import { insertPreview, previewCount, findPreview } from '../db/previews.js';
 
 const forbidden=()=>new HttpError(403,'FORBIDDEN','You are not assigned to this booking.');
 export function authorizePreview(user,b) {
@@ -49,4 +49,24 @@ export async function uploadPreviews({pool,config},user,bookingId,req,res) {
       return {bookingId,addedCount:photos.length,totalPreviewCount:count+photos.length,previewPhotos:photos};
     }).then(result=>{success=true;return result;});
   } finally {if(batch && !success) await rm(batch.path,{recursive:true,force:true});}
+}
+
+export async function readPreview({pool,config},user,bookingId,photoId) {
+  validateId(bookingId,'bookingId'); validateId(photoId,'photoId');
+  const photo=await transaction(pool,async client=>{
+    const b=await readBooking(client,bookingId);
+    if(!b) throw new HttpError(404,'NOT_FOUND','Booking was not found.');
+    authorizePreview(user,b);
+    const p=await findPreview(client,bookingId,photoId);
+    if(!p) throw new HttpError(404,'NOT_FOUND','Preview was not found.');
+    return p;
+  },{readOnly:true});
+  try {
+    const bytes=await readFile(await privateFile(config,photo.storage_key));
+    const mime=detectImage(bytes);
+    if(bytes.length!==photo.byte_size || mime!==photo.mime_type) throw new Error('Invalid image file');
+    return {bytes,mime};
+  } catch {
+    throw new HttpError(404,'NOT_FOUND','Preview file is unavailable.');
+  }
 }
