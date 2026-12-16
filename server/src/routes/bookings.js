@@ -16,8 +16,19 @@ export function bookingsRouter(dependencies) {
   router.get('/',requireRoles(['Customer','Admin']),async (req,res)=>res.json(await bookingList(dependencies,req.auth.user,new URLSearchParams(req.originalUrl.split('?').slice(1).join('?')))));
   router.get('/:bookingId',requireRoles(['Customer','Admin','Staff']),async (req,res)=>res.json(await bookingDetail(dependencies,req.auth.user,req.params.bookingId)));
   router.use((error,req,res,next)=>{
-    if(error instanceof URIError) return next(new HttpError(400,'VALIDATION_ERROR','Invalid path parameters.',[{field:req.path.includes('/previews/')?'photoId':'bookingId',message:'Path parameters must use valid URL encoding.'}]));
-    next(error);
+    if(!(error instanceof URIError)) return next(error);
+    // Express may fail decoding either parameter before req.params is populated.
+    // Inspect the raw segments independently, preserving auth-first handling.
+    const parts=req.path.split('/');
+    const identifiers=[['bookingId',parts[1]]];
+    if(parts[2]==='previews') identifiers.push(['photoId',parts[3]]);
+    const details=[];
+    for(const [field,value] of identifiers) {
+      if(value===undefined) continue;
+      try {decodeURIComponent(value);}
+      catch {details.push({field,message:`${field} must use valid URL encoding.`});}
+    }
+    next(details.length?new HttpError(400,'VALIDATION_ERROR','Invalid path parameters.',details):error);
   });
   return router;
 }
