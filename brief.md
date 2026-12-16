@@ -1510,3 +1510,232 @@ Báo cáo cuối:
 5. Vướng mắc hoặc giới hạn còn lại.
 
 Không dừng ở phân tích hay đề xuất; thực hiện phần được giao đến khi hoàn tất hoặc gặp trở ngại cụ thể.
+
+## Prompt 17:
+NHIỆM VỤ
+Hoàn thiện backend phần G8 theo docs/api/08-staff.md:
+1. GET /api/staff/tasks
+2. PATCH /api/staff/tasks/{taskId}
+3. POST /api/bookings/{bookingId}/previews
+4. GET /api/bookings/{bookingId}/previews/{photoId}
+
+Backend hiện có Express, PostgreSQL, migrations/seed, JWT, catalog, schedule, chat, booking create/read và VNPay settlement.
+
+Hoàn thành việc triển khai, kiểm thử, tài liệu và commit trong phạm vi nhiệm vụ này; không chỉ dừng ở đề xuất kế hoạch.
+
+A. ĐỌC VÀ KIỂM TRA TRƯỚC KHI LÀM
+
+Đọc:
+- AGENT.md và các instructions áp dụng trong repository.
+- GradStudio-final-project-brief.md.
+- PA4-rubric-express-back-end.md.
+- docs/api/README.md.
+- docs/api/08-staff.md.
+- Các phần liên quan trong 05-bookings.md và 06-payments.md.
+- BACKEND.md.
+- Schema, seed, auth middleware, booking projections, payment checkout/settlement và các test hiện có.
+
+Kiểm tra git status. Giữ nguyên thay đổi của người dùng.
+Không stage/commit nhầm các thay đổi có sẵn hoặc secrets.
+Tuân thủ quy trình checkpoint trong AGENT.md bằng các file thuộc nhiệm vụ và danh tính Git đã cấu hình; không tự đổi tác giả.
+
+Không in nội dung .env, thông tin kết nối có mật khẩu, JWT_SECRET hoặc khóa VNPay ra output.
+
+B. PHẠM VI
+
+Triển khai bốn endpoint trên bằng backend thật và PostgreSQL.
+Tái sử dụng kiến trúc routes/middleware/services/data access.
+
+Được cập nhật:
+- Backend và test liên quan.
+- Cấu hình UPLOAD_DIR trong module cấu hình tập trung.
+- Tài liệu và contract khi có thay đổi hợp lệ.
+- Migration bổ sung nếu thật sự cần, không sửa migration cũ đã áp dụng.
+
+Chưa triển khai trong nhiệm vụ:
+- API chọn ảnh.
+- Đổi/hủy booking.
+- Giao/nhận ảnh.
+- SMTP/reminder runner.
+- Quản trị Admin/settings.
+- Thay đổi frontend.
+- Webhook/IPN/QueryDR.
+
+Không dùng mock để chứng minh backend hoạt động.
+Không thay toàn bộ module payment hoặc refactor ngoài phạm vi.
+Không thêm package ngoài stack đã được cho phép nếu chưa giải thích và có sự thống nhất theo AGENT.md.
+
+C. API CÔNG VIỆC NHÂN VIÊN
+
+GET /api/staff/tasks:
+- Chỉ Staff được gọi.
+- Chỉ trả công việc của người đăng nhập.
+- Hỗ trợ date và status theo contract.
+- Validate ngày lịch thật, enum, query scalar, giá trị lặp và malformed input theo quy ước chung của repository.
+- Đúng field, kiểu dữ liệu, null và error envelope.
+- Công việc chỉnh ảnh có date cùng ngày chụp; thời gian và địa điểm null theo contract.
+- Không ẩn công việc chỉnh ảnh chỉ vì nó đang bị khóa.
+- Trả đúng isLocked, lockReason, isBookingCancelled, statusNote.
+
+PATCH /api/staff/tasks/{taskId}:
+- Chỉ Staff được giao công việc đó được cập nhật.
+- Trạng thái hợp lệ: "Chưa bắt đầu", "Đang làm", "Hoàn thành".
+- Cho phép chuyển trực tiếp và chuyển ngược khi không bị khóa.
+- Không tự thay đổi trạng thái booking khi cập nhật công việc.
+- Không nhận owner, assignee, bookingId hoặc quyền từ body.
+
+Thực hiện các khóa:
+1. Booking đã hủy: khóa mọi công việc.
+2. Đã trả đủ 70%: khóa Trang điểm và Chụp ảnh.
+3. Đã có finalFileUrl: khóa Chỉnh ảnh.
+4. Chỉnh ảnh chưa có lựa chọn ảnh không rỗng và chưa trả đủ 70%: giữ khóa theo contract.
+5. Khi có phiên thanh toán 70% đang chờ và còn hạn: không cho chuyển Trang điểm hoặc Chụp ảnh khỏi Hoàn thành. Trả 409 và thông báo kèm thời điểm hết hạn.
+
+Lưu ý mục 5 là clarification người dùng cung cấp: khóa cả Trang điểm lẫn Chụp ảnh trong phiên trả 70% còn hạn.
+Không bịa link hoặc ngày quyết định product owner.
+Nếu contract chưa có quy tắc này, cập nhật contract và ## Changes, ghi rõ nguồn là clarification do người dùng cung cấp, chưa có
+public citation; commit trước test/implementation liên quan.
+Đối chiếu 05/06 để giữ error code và shape nhất quán.
+
+Payment expiry dùng thời gian thực, không dùng APP_NOW.
+Tái sử dụng logic payment state hiện có; không tự coi khoản tiền nhận sau hạn/chưa applied là đã trả đủ booking.
+
+D. UPLOAD PREVIEW THẬT
+
+POST /api/bookings/{bookingId}/previews:
+- Chỉ Staff được giao booking.
+- Chỉ booking "Đã đặt lịch" được upload.
+- Các trạng thái không cho phép trả 409 theo contract.
+- Xác thực và kiểm tra quyền trước khi lưu file.
+- Dùng Multer.
+- Field photos, 1–10 file/request.
+- JPEG, PNG hoặc WebP.
+- Mỗi file từ 1 byte đến 5 MiB = 5,242,880 bytes.
+- Filename 1–120 ký tự theo contract.
+- Kiểm tra signature/byte đầu; không tin đuôi file hoặc MIME client.
+- Tự sinh tên file lưu trên server.
+- Chỉ lưu trong UPLOAD_DIR, ngoài server/src.
+- Filename client chỉ là display metadata, không được dùng làm path.
+- Lưu đúng bytes đã nhận, không thay bằng ảnh mẫu.
+- Response 201 chỉ chứa các ảnh mới thêm.
+- Booking GET sau đó trả toàn bộ gallery.
+
+Một batch bị từ chối không được để lại:
+- File mới.
+- Metadata mới.
+- Thay đổi gallery một phần.
+
+Xử lý cleanup khi validate thất bại, multipart lỗi hoặc DB lỗi.
+Giữ nguyên các file đã tồn tại trước request.
+Giới hạn cả tài nguyên parsing phù hợp; tránh tích toàn bộ batch tối đa trong memory nếu không cần thiết.
+
+E. ĐỌC ẢNH RIÊNG TƯ
+
+GET /api/bookings/{bookingId}/previews/{photoId}:
+- Cho Customer chủ booking, Admin và Staff được giao booking.
+- Superadmin không tự có quyền xem booking cá nhân.
+- Thiếu/sai/hết hạn token: 401.
+- Sai role/ownership/assignment: 403 theo contract.
+- Ảnh không thuộc booking hoặc không tồn tại: 404 theo contract.
+- Validate path và malformed URL encoding.
+- Trả đúng bytes và Content-Type image/jpeg, image/png hoặc image/webp.
+- Cache-Control: private, no-store.
+- Không đưa token vào URL.
+- Không expose UPLOAD_DIR bằng express.static.
+- Không mở lại đường dẫn /assets/previews không có xác thực.
+- Áp dụng cả với ảnh preview do seed tạo.
+- Không lộ đường dẫn ổ đĩa hoặc stack trace khi file bị thiếu/lỗi.
+
+Frontend fetch ảnh bằng Bearer/blob sẽ làm ở task sau.
+Không sửa frontend trong nhiệm vụ này.
+
+F. NHẤT QUÁN DỮ LIỆU VÀ CONCURRENCY
+
+- Mọi truy vấn dùng parameters, không nối input vào SQL.
+- Tái sử dụng transaction/lock conventions hiện có.
+- Kiểm tra trạng thái booking/task/payment bên trong transaction phù hợp, không chỉ kiểm tra trước khi ghi.
+- Chú ý race giữa cập nhật task và checkout/callback 70%.
+- Giữ lock order tương thích với payment hiện tại để tránh deadlock.
+- Không để callback trả tiền thành công đồng thời task bị chuyển về trạng thái làm mất điều kiện thanh toán.
+- Test rollback và cleanup khi DB write thất bại.
+- Không thay seed hoặc payment behavior chỉ để test pass.
+
+G. TEST TRƯỚC, COMMIT THẬT
+
+Làm theo từng nhóm:
+1. Staff list/update và task locks.
+2. Upload/storage/security.
+3. Protected image reads và integration/concurrency.
+
+Mỗi nhóm:
+- Viết HTTP test trước.
+- Chạy và xác nhận fail vì thiếu hành vi cần triển khai.
+- Commit test đang đỏ.
+- Sau đó mới viết code và commit phần implementation.
+- Không gom toàn bộ test và implementation vào cùng commit.
+- Không dựng lại lịch sử test-first sau khi hoàn thành.
+
+Test cần có mã R6/S1/S4/S5 phù hợp ở đầu tên.
+Mọi denial test quan trọng phải có success control.
+Không dùng 404 của endpoint chưa tồn tại làm bằng chứng phân quyền.
+
+Bao phủ ít nhất:
+- Staff chỉ thấy/sửa task của mình; staff3 bị từ chối.
+- Customer/Admin/Superadmin không được gọi API chỉ dành cho Staff.
+- Token thiếu, sai, hết hạn; account không active.
+- Filter date/status đúng và sai, injection-like input, malformed identifiers và body không hợp lệ.
+- Chuyển tiến/lùi hợp lệ; từng loại khóa task.
+- Phiên 70% còn hạn chặn chuyển ngược; hết hạn/thất bại thì áp dụng lại điều kiện bình thường.
+- Task update không tự hoàn thành booking.
+- Upload PNG/JPEG/WebP thật và đọc lại đúng bytes.
+- File 5,242,881 bytes bị từ chối.
+- HTML tên photo.jpg, khai image/jpeg vẫn bị từ chối.
+- JPEG thật tên ../../index.js được lưu tên server an toàn.
+- Batch có file hợp lệ và không hợp lệ không lưu một phần.
+- Sai số lượng/field/file rỗng theo contract.
+- Upload sai role/assignment/state không tạo file hoặc metadata.
+- Customer owner/Admin/Staff assigned mở ảnh được.
+- customer2/staff3/no token không mở được.
+- photoId của booking khác không truy cập được.
+- Header bảo vệ ảnh và không tồn tại đường public bypass.
+- DB failure rollback/cleanup.
+- Persistence qua app/pool recreation mà không reseed.
+
+Dùng database test riêng và thư mục upload tạm biệt lập.
+Không reset database phát triển.
+Test tự tạo dữ liệu, không cần seed thủ công trước.
+Nếu cần state mà API ngoài phạm vi chưa hỗ trợ, dùng fixture DB có kiểm soát, ghi rõ giới hạn; không tạo fake payment-success API.
+
+Không sửa/weaken assertion cũ, không .skip/.only/todo.
+Sau mỗi phần kiểm tra git diff -- server/test và test mới untracked.
+
+H. TÀI LIỆU VÀ NGHIỆM THU
+
+Cập nhật trung thực:
+- BACKEND.md: trạng thái G8, bảng rules/checks, upload limits, quyền đọc ảnh, lệnh kiểm tra và phần còn thiếu.
+- AI-LOG.md dưới PA#4: việc thực hiện, lỗi thực sự phát hiện, cách kiểm tra và commit liên quan.
+- .env.example nếu thay đổi biến, không ghi secret thật.
+
+Chạy:
+- Test mới từng nhóm.
+- Toàn bộ npm test trong server/.
+- Kiểm tra seed trên database test biệt lập và thư mục tạm.
+- Ví dụ độc lập trong docs/api/08-staff.md từ fresh seed.
+- Kiểm tra tương thích Node 22 nếu môi trường có sẵn.
+- Kiểm tra git diff --check và git status cuối.
+
+Không chạy seed phá dữ liệu development.
+Không claim kiểm chứng điều chưa chạy.
+Nếu môi trường chặn kiểm tra, ghi rõ command và nguyên nhân.
+
+BÁO CÁO CUỐI
+Nêu:
+1. Những endpoint/hành vi đã hoàn thành.
+2. File chính đã thay đổi.
+3. Kết quả test thực tế.
+4. Commit test đỏ và commit implementation tương ứng.
+5. Contract thay đổi gì và vì sao.
+6. Hạn chế hoặc việc còn lại.
+
+Chỉ tuyên bố hoàn thành phạm vi G8 của nhiệm vụ.
+Không tuyên bố hoàn thành toàn bộ R6, S4 hoặc PA#4.
