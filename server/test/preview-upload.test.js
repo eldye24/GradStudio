@@ -42,7 +42,7 @@ test('S1 S4 S5 real preview upload batches on PostgreSQL', {timeout:120000},asyn
     for(const name of ['linh','thao','superadmin','staff3']) await c.upload([{bytes:c.png}],name).expect(403);
     for(const name of [null,'invalid']) await c.upload([{bytes:c.png}],name).expect(401);
     assert.deepEqual(await c.snapshot(),before);
-    for(const [status,extra] of [['Chờ cọc 30%',''],['Hoàn thành',",completed_at=now()"],['Đã hủy',",cancel_reason='test cancellation'"]]) {
+    for(const [status,extra] of [['Chờ cọc 30%',''],['Hoàn thành',",completed_at=now(),final_file_url='https://example.test/final'"],['Đã hủy',",cancel_reason='test cancellation'"]]) {
       await c.pool.query('UPDATE gradstudio.bookings SET status=$1'+extra+" WHERE id='GS-1027'",[status]);
       await c.upload([{bytes:c.png}]).expect(409); assert.deepEqual(await c.snapshot(),before);
     }

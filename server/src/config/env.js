@@ -49,7 +49,8 @@ export function loadConfig(options) {
   // does not prevent unrelated APIs or persisted-session reads from starting.
   const vnpay=Object.freeze({tmnCode:env.VNP_TMN_CODE,hashSecret:env.VNP_HASH_SECRET,
     url:env.VNP_URL,returnUrl:env.VNP_RETURN_URL});
-  return Object.freeze({ port: Number(portText), databaseUrl: env.DATABASE_URL, jwtSecret: env.JWT_SECRET, appNow, vnpay });
+  const uploadDir=env.UPLOAD_DIR?.trim() || 'uploads';
+  return Object.freeze({ port: Number(portText), databaseUrl: env.DATABASE_URL, jwtSecret: env.JWT_SECRET, appNow, vnpay, uploadDir });
 }
 
 // Seed does not issue tokens or start HTTP, and therefore does not need JWT_SECRET.
