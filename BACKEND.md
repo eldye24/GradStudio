@@ -16,7 +16,7 @@ Tài liệu vận hành và kiểm chứng trạng thái backend hiện tại. A
 - `server/src/app.js` tạo ứng dụng; `server/src/server.js` kiểm tra kết nối DB và mở cổng trên `0.0.0.0` theo `PORT`.
 - `server/src/config/env.js` tập trung đọc cấu hình; routes, services, middleware và data access nằm trong `server/src/`.
 - Schema nằm trong `server/db/migrations/`; dữ liệu mẫu nằm trong `server/db/fixtures/`; test nằm trong `server/test/`.
-- Endpoint hiện có: auth (contract 01), catalog (02), conversations/chat/proposals (03), schedule (04), POST/list/detail booking (05), POST payment checkout/callback và GET payment session (06). Các API còn thiếu được liệt kê ở mục 10.
+- Endpoint hiện có: auth (01), catalog (02), chat/proposals (03), schedule (04), POST/list/detail booking (05), payment checkout/callback/session (06), Staff list/update và upload/đọc preview riêng tư G8 (08). Các API còn thiếu được liệt kê ở mục 10.
 
 ### Cài đặt, seed và khởi động
 
@@ -56,7 +56,7 @@ Test dùng PostgreSQL thật, tự chuẩn bị schema/fixture và không cần 
 | `PORT` | Cổng HTTP, số nguyên 1–65535; mặc định 3001 nếu thiếu. API dưới `/api`. |
 | `DATABASE_URL` | Bắt buộc; URL PostgreSQL gồm host và tên database, nguồn duy nhất để kết nối DB. Thay credential placeholder trước khi chạy. |
 | `JWT_SECRET` | Bắt buộc, không rỗng hoặc chỉ khoảng trắng; không có secret mặc định. |
-| `UPLOAD_DIR` | Seed dùng để lưu bytes preview; đường dẫn tương đối tính từ `server/`, phải ngoài `server/src/`. Với `./uploads`, namespace quản lý là `server/uploads/gradstudio-managed/`. |
+| `UPLOAD_DIR` | Seed và API dùng chung thư mục private; đường dẫn tương đối tính từ `server/`, mặc định runtime `uploads`, phải ngoài `server/src/` (kiểm tra cả realpath). Seed yêu cầu khai báo biến, dùng namespace `gradstudio-managed/`; API dùng `batch-<random>/` và tên file UUID. Không expose static. |
 | `APP_NOW` | Timestamp ISO có offset, ví dụ `2026-10-23T14:00:00+07:00`; dùng cho timestamp chat/proposal/booking. Bỏ trống dùng thời gian thật. Không điều khiển JWT hoặc createdAt/expiresAt/processedAt của payment; schedule không cấm ngày quá khứ/cùng ngày. |
 | `VNP_TMN_CODE` | Mã merchant sandbox được cấp, đúng 8 ký tự chữ/số; checkout snapshot vào session. Điền credential thật chỉ trong `.env` cục bộ. |
 | `VNP_HASH_SECRET` | Khóa HMAC-SHA512 server-only, giữ nguyên UTF-8 được cấp, không fallback. Không đưa vào URL, JSON hoặc log. |
@@ -119,7 +119,7 @@ Tiền lưu số nguyên VND; ngày/giờ lịch theo `Asia/Ho_Chi_Minh`, giờ 
 
 ## 5. Quy tắc và cách kiểm chứng
 
-Chạy `npm test` từ `server/`. Các tên test dưới đây là tên có trong repository. Ký hiệu C1–C7 chỉ các request/lệnh độc lập trong mục 5 và mục 8. Mỗi lần kiểm tra thủ công bắt đầu bằng seed mới rồi khởi động server; không giả định dữ liệu do lần kiểm tra khác tạo ra.
+Chạy `npm test` từ `server/`. Các bước C1–C8 nằm trong mục 5 và mục 8. Mỗi lần kiểm tra thủ công bắt đầu bằng seed mới rồi khởi động server.
 
 | Quy tắc | Nơi thực thi / trạng thái hiện tại | Test chứng minh | Request hoặc kiểm tra |
 | --- | --- | --- | --- |
@@ -128,15 +128,15 @@ Chạy `npm test` từ `server/`. Các tên test dưới đây là tên có tron
 | R3 — Server tính tiền | Booking snapshot gói/giá đọc từ PostgreSQL; BigInt tính tổng/cọc làm tròn VND/còn lại, từ chối vượt safe integer. Không có payment mutation. | `bookings.test.js`: giá mẫu 1800000/540000/1260000, bỏ qua overrides, kỷ yếu/count/rounding, catalog đổi không sửa lịch sử, held/late payment evidence và lỗi thanh toán mới nhất. | C5; POST/list/detail contract 05. |
 | R4 — Cọc mới giữ lịch | Callback xác nhận cọc trong transaction; khóa tài nguyên rồi đọc lại lịch; slot bị chiếm thì bảo lưu cọc, không giữ lịch/giao việc/tạo reminder. | `payment-callback.test.js`: free/held deposit, hai owner tranh slot, quan sát resource-lock wait, replay và rollback. | C7 bên dưới; proof local PostgreSQL, chưa có capture sandbox thật. |
 | R5 — Chọn ảnh | Chưa có endpoint chọn ảnh; FK schema chưa thay thế kiểm tra quyền và giới hạn gói. | Chưa có HTTP test R5. | Chưa thực thi được; contract 05. |
-| R6 — Thứ tự hoàn thành | Đã có kiểm tra điều kiện checkout/settlement 70%; chưa có API cập nhật công việc, chọn ảnh và giao/nhận ảnh để hoàn tất quy trình. | Chưa có HTTP test R6. | Chưa thực thi được; contract 05/06/08. |
+| R6 — Thứ tự hoàn thành | `server/src/services/staff.js` kiểm tra điều kiện cập nhật task, gồm booking đã hủy, thanh toán 70%, `finalFileUrl` và điều kiện chỉnh ảnh. Phiên thanh toán 70% còn hạn khóa việc lùi trạng thái của task trang điểm và chụp ảnh đã hoàn thành. | `staff.test.js` — `R6 each permanent task lock and editing prerequisites`, `R6 pending final payment blocks both completed jobs only while unexpired`. `preview-read.test.js` — `R6 signed final settlement and completed task regression serialize with preserved eligibility`. | [C8](#c8--kiểm-tra-g8-từ-seed-mới) kiểm chứng phần cập nhật công việc. API chọn ảnh và giao/nhận ảnh còn thiếu. |
 | R7 — Đổi/hủy | Có service R1 tái sử dụng; chưa có endpoint đổi/hủy và cập nhật công việc/reminder. | Chưa có HTTP test R7. | Chưa thực thi được; contract 05. |
 | R8 — VNPay sandbox | Checkout ký HMAC-SHA512; callback verify raw return/binding, settlement/reconciliation và replay bền vững; GET session. | `payments.test.js`, `payment-callback.test.js`: local key, oracle độc lập, malformed/tampered returns, outcomes, concurrency, rollback, app/pool recreation. | C6/C7 bên dưới; vẫn thiếu giao dịch sandbox thật cho R8. |
 | R9 — Nhắc lịch | Chưa có SMTP sender, runner hoặc API reminder. | Chưa có test R9. | Chưa có `npm run reminders`; contract 07 và mục 8. |
 | S1 — Injection | Truy vấn tham số tại `src/db/users.js`, `catalog.js`, `schedule.js`, `chat.js`. Chỉ xác nhận phạm vi API hiện có. | `auth.test.js`: `S1 login uses database bcrypt hashes, case-insensitive email and real-time signed JWTs for all roles`; `catalog.test.js`: `S1 catalog injection-like parameters never widen results, mutate PostgreSQL or cause 500; positive controls succeed`; `schedule.test.js`: `S1 schedule injection-like values neither widen results nor mutate any table; reads are side-effect free`; `chat.test.js`: `S1 parameterized IDs, text and filters never broaden ownership or cause 500`. | C2; request injection và positive controls trong các test tương ứng. |
 | S2 — Secrets | `src/config/env.js` từ chối thiếu/rỗng JWT_SECRET; secrets local không thuộc tài liệu. | `startup.test.js`: `S2 startup requires JWT_SECRET, with a working PostgreSQL and HTTP control`. Test startup không tự chứng minh toàn bộ Git history sạch secret. | C4 gồm kiểm tra lịch sử và startup thiếu secret. |
 | S3 — CORS | `src/app.js` không gắn CORS middleware; dùng proxy cùng origin. | `http.test.js`: `production app exposes no test routes or CORS origin`; test này chưa có HTTP positive control 200 cho S3 trên endpoint thật. | C3 có positive control 200; cần bổ sung test S3 đầy đủ trước khi nhận hoàn thành tiêu chí. |
-| S4 — Quyền truy cập | Auth chung; booking POST chỉ Admin, list Customer/Admin, detail thêm Staff được giao theo planned assignments; Customer chỉ booking mình. Chưa có quyền task/ảnh bytes. | `bookings.test.js`: role/ownership/assignment có positive controls, staff3/customer2/Superadmin bị chặn, thiếu/sai token hoặc account khóa bị 401; chat/schedule/auth giữ test hiện có. | C2, C5. |
-| S5 — Upload | Chưa có endpoint Multer/đọc ảnh riêng tư; CHECK metadata trong DB chưa đủ kiểm tra bytes/file. | Chưa có HTTP test S5. | Chưa thực thi được; contract 08. |
+| S4 — Quyền truy cập | `server/src/routes/staff.js`, `server/src/services/staff.js` giới hạn task cho Staff được giao. `server/src/routes/bookings.js`, `server/src/services/previews.js` giới hạn upload cho Staff được giao và quyền đọc ảnh cho Customer chủ booking, Admin hoặc Staff được giao. | `staff.test.js` — `R6 S4 list includes locked editing with exact dates, nulls and assignee scope`. `preview-upload.test.js` — `S4 authorization and booking state are checked before upload storage`. `preview-read.test.js` — `S1 S4 wrong role/ownership, tokens, cross-booking IDs and malformed paths are denied`. | C2, C5 và [C8](#c8--kiểm-tra-g8-từ-seed-mới). |
+| S5 — Upload | `server/src/services/preview-storage.js`, `server/src/services/previews.js` giới hạn multipart, kiểm tra chữ ký JPEG/PNG/WebP, sinh tên lưu UUID và dọn batch lỗi. `server/src/routes/bookings.js` bảo vệ đường đọc ảnh và trả `Cache-Control: private, no-store`. | `preview-upload.test.js` — `S5 PNG/JPEG/WebP bytes persist with safe generated paths and incremental galleries`, `S5 invalid batches leave existing files and metadata untouched`, `S5 multipart truncation and DB failure roll back full batches and clean disk`. `preview-read.test.js` — `S4 S5 each allowed reader receives exact uploaded and seeded bytes, private headers and no public bypass`. | [C8](#c8--kiểm-tra-g8-từ-seed-mới). |
 
 ### C1 — Kiểm tra R1
 
@@ -220,18 +220,63 @@ GET `/api/bookings?paymentStage=unpaid_deposit` bằng Linh chứa GS-1024; GET 
 
 Bằng chứng bổ sung trong `bookings.test.js`: kiểm tra quyền, dữ liệu tiền do server quyết định, tạo đồng thời, rollback và đọc lại booking qua app/pool mới. Test tự tạo prerequisites; fixture DB chỉ dùng cho trạng thái chưa có API. Việc tạo lại app/pool không thay thế nghiệm thu restart process và trình duyệt.
 
+### C8 — Kiểm tra G8 từ seed mới
+
+Sau khi seed và khởi động server, đăng nhập Tuấn, Linh, `customer2` và `staff3` theo request C1 với email tương ứng trong mục 3. Dùng token Tuấn để hoàn thành task chụp ảnh của GS-1027.
+
+```http
+PATCH /api/staff/tasks/task_1027_shoot HTTP/1.1
+Authorization: Bearer {{token:tuan}}
+Content-Type: application/json
+
+{"status":"Hoàn thành"}
+```
+
+Kỳ vọng `200 OK`, `task.status` là `Hoàn thành` và `task.isLocked` là `false`. Đổi ID thành `task_1025_shoot` và gửi `{"status":"Đang làm"}` để kiểm tra công việc đã khóa. Kỳ vọng `409 Conflict` với `error.code` là `TASK_LOCKED`, vì GS-1025 đã trả phần 70%. Gửi `{"status":"Đang làm"}` cho `task_1027_edit` cũng trả `409 TASK_LOCKED` khi chưa chọn ảnh và chưa trả phần 70%.
+
+Từ gốc repo, thay các placeholder bằng token và gửi ảnh mẫu. Trên Windows, dùng `curl.exe`.
+
+```sh
+curl -i 'http://localhost:3001/api/bookings/GS-1027/previews' -H 'Authorization: Bearer {{token:tuan}}' -F 'photos=@mock/data/preview-sample.png;type=image/png'
+```
+
+Kỳ vọng `201 Created`, `addedCount: 1` và `totalPreviewCount: 1`. Lấy `previewPhotos[0].id` làm `{{photo:uploaded}}`.
+
+```http
+GET /api/bookings/GS-1027/previews/{{photo:uploaded}} HTTP/1.1
+Authorization: Bearer {{token:linh}}
+```
+
+Kỳ vọng `200 OK`, `Content-Type: image/png`, `Cache-Control: private, no-store` và bytes trùng ảnh mẫu. Gửi lại GET với `customer2` hoặc `staff3` sẽ trả `403 Forbidden`. Bỏ header `Authorization` sẽ trả `401 Unauthorized`. Lặp lại lệnh upload với token `staff3` cũng trả `403 Forbidden`.
+
+Gửi thử nội dung Markdown với tên file và MIME của JPEG.
+
+```sh
+curl -i 'http://localhost:3001/api/bookings/GS-1027/previews' -H 'Authorization: Bearer {{token:tuan}}' -F 'photos=@client/README.md;filename=photo.jpg;type=image/jpeg'
+```
+
+Kỳ vọng `400 Bad Request` với `error.code` là `VALIDATION_ERROR` và `error.details[0].field` là `photos[0]`. Sau các request bị từ chối, chi tiết GS-1027 đọc bằng token Linh vẫn chỉ có ảnh mẫu vừa upload. Xem ví dụ file quá 5 MiB và tên file `../../index.js` trong [contract 08](docs/api/08-staff.md#s5-rejection-cases-same-fresh-seed-file-after-the-successful-upload).
+
+Từ `server/`, chạy nhóm test sau. Test tự seed database test biệt lập và dùng thư mục tạm.
+
+```sh
+node --test --test-concurrency=1 test/staff.test.js test/preview-upload.test.js test/preview-read.test.js test/preview-regressions.test.js
+```
+
+Kết quả ghi nhận ngày 2026-12-16: nhóm G8 ban đầu pass 18/18 và chuỗi request contract 08 pass qua HTTP/Supertest từ seed mới. Sau khi sửa lỗi khóa khi upload chậm và lỗi phản hồi path sai encoding, nhóm upload/read/regression pass 16/16 và toàn suite pass 172/172 trên Node 22.24.0, PostgreSQL 17 (41,646 giây). Phạm vi gồm HTTP local và callback ký bằng khóa test. Nghiệm thu browser và VNPay Sandbox theo dõi ở mục 10. Xem [nhật ký G8](AI-LOG.md#2026-12-16--g8-staff-tasks-and-private-preview-storageread-apis) để đối chiếu lần chạy và lịch sử commit.
+
 ## 6. Uploads
 
-Chưa có endpoint upload hoặc endpoint mở preview riêng tư. Seed đã lưu metadata và bytes PNG mẫu dưới `UPLOAD_DIR/gradstudio-managed/`; không có public static route để mở chúng qua Express.
+Đã triển khai upload và mở ảnh riêng tư theo contract 08, gồm cả preview seed trong `UPLOAD_DIR/gradstudio-managed/`. Không có public static route.
 
-Yêu cầu sẽ phải thực thi theo [contract 08](docs/api/08-staff.md):
+Đã thực thi theo [contract 08](docs/api/08-staff.md):
 
 - Multipart field `photos`, 1–10 file; JPEG/PNG/WebP; mỗi file 1 byte đến 5 MiB (5.242.880 byte), tên gốc dài 1–120 ký tự.
 - Dùng Multer, kiểm tra chữ ký bytes của file; không chỉ tin tên hoặc MIME do client khai báo. Từ chối file quá lớn/HTML giả ảnh và dọn file tạm.
 - Server tự sinh tên lưu an toàn trong UPLOAD_DIR, ngoài src; không dùng tên client làm đường dẫn.
 - Staff phải được giao booking mới được tải ảnh. Preview chỉ được đọc bởi Customer chủ booking, Admin hoặc Staff được giao; trả image content type.
 
-Các dòng trên mô tả contract, chưa phải chức năng đã được kiểm chứng. Lệnh curl và HTTP proof S5 sẽ được bổ sung khi endpoint hoạt động.
+Multer ghi từng file xuống đĩa trong thư mục batch riêng sau kiểm tra quyền/trạng thái ban đầu; nhận multipart và kiểm tra signature hoàn toàn ngoài transaction, không giữ DB client hoặc khóa owner/booking trong lúc chờ file. Sau đó transaction ngắn khóa owner → booking, kiểm tra lại assignment/state rồi ghi metadata; thứ tự khóa tương thích checkout/settlement. Batch bị từ chối (kể cả quyền/trạng thái đổi trong lúc nhận file) hoặc DB lỗi xóa toàn bộ file mới, rollback metadata, giữ ảnh cũ. Filesystem và PostgreSQL không có distributed transaction: process crash đúng giữa file write/DB commit có thể để lại orphan cần dọn thủ công; không có crash-recovery runner trong G8.
 
 ## 7. Đăng nhập
 
@@ -334,7 +379,7 @@ Khi áp dụng giải đáp, ghi rõ: liên kết bài trả lời, ngày, quy�
 - API contract 05 còn thiếu đổi/hủy booking, chọn ảnh và giao/nhận ảnh. POST/list/detail đã có HTTP proof R2/R3/S1/S4; chưa có ghi chú hoàn tiền ngoài hệ thống.
 - API contract 06: checkout deposit/final, callback/settlement và xem session đã có code/HTTP tests. Local merchant/secret có cấu hình nhưng chưa xác minh tính hợp lệ; chưa có sandbox transaction/test account được kiểm chứng hoặc toàn luồng browser thanh toán 70%.
 - API contract 07: xem nhắc lịch, SMTP và `npm run reminders`; thiếu các biến SMTP trong `.env.example`, chưa có bằng chứng Mailpit/R9.
-- API contract 08: công việc Staff, upload và mở preview được phân quyền; chưa có HTTP proof S5.
+- Frontend còn thiếu bước tải ảnh preview qua Bearer token và hiển thị bằng blob URL. Kiểm chứng HTTP của API nằm ở C8.
 - API contract 09: quản lý Admin và system settings. Schedule đã đọc settings từ DB nhưng chưa có API để Superadmin thay đổi.
 - R4 có HTTP proof local; R8 có verification/settlement proof local nhưng thiếu sandbox acceptance. R5–R7/R9 và S1/S4 trên các API còn thiếu, test S3 với positive control thành công vẫn chưa hoàn tất. Constraints schema/fixture không thay thế kiểm tra nghiệp vụ qua HTTP.
 - Chưa kiểm chứng toàn bộ G1–G11, restart process giữ dữ liệu mới hoặc browser payment/login recovery với VNPay Sandbox. Việc tạo lại Express app trong test không được coi là kiểm tra restart process thủ công.
