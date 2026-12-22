@@ -692,6 +692,7 @@ Content-Type: application/json
 Retrieve full booking details including package limits, confirmed slots, payment breakdown, 70% payment lock flags (`remainingPaymentLocked`, `remainingPaymentLockReason`), deposit conflict reason (`depositHeldReason`), preview photos, customer photo selections, and final delivery link.
 
 - **Photography completion:** The detail response always includes `booking.photographyCompleted` (boolean). It is `true` when the booking has a `"Chụp ảnh"` task with status `"Hoàn thành"` and `false` when that task is absent or in any other status. The field is independent of saved selections and payment. Use it for the photography prerequisite to select previews. The booking status and applied final payment still determine whether selection is allowed. `remainingPaymentLockReason` is display text and may change.
+- **Editing completion:** The detail response always includes `booking.editingCompleted` (boolean). It is `true` when the booking has a `"Chỉnh ảnh"` task with status `"Hoàn thành"` and `false` when that task is absent or in any other status. Admin uses it with booking status and applied final payment to determine whether to show the final delivery form. The delivery PATCH checks the prerequisites again when saving.
 - **Delivery note:** The detail response includes `booking.deliveryNote` (string or null) so Admin and Customer can read the saved note after reloading.
 - **Allowed Roles:** `Customer` (own booking), `Admin`, `Staff` (assigned to booking)
 
@@ -768,6 +769,7 @@ None
       ...
     ],
     "photographyCompleted": true,
+    "editingCompleted": false,
     "selectedPhotoIds": ["prv_01", ...],
     "finalFileUrl": null,
     "deliveryNote": null,
@@ -1595,6 +1597,8 @@ Booking status is not an editable field. Server-controlled status supplied along
 ---
 
 ## Changes
+
+- 2026-12-22 — Add `editingCompleted` to booking detail GET so the Admin form can explain the final delivery lock before submission. PATCH and POST delivery responses stay the same.
 
 - 2026-12-22 — Provide the offline GS-1025 ZIP used in the delivery examples and document both request fields covered by validation.
 
