@@ -21,6 +21,7 @@ function signedReturn(session) {
   const checkout = new URL(session.checkoutUrl).searchParams;
   const fields = {
     vnp_Amount: String(session.amount * 100),
+    vnp_BankCode: 'NCB',
     vnp_OrderInfo: checkout.get('vnp_OrderInfo'),
     vnp_ResponseCode: '00',
     vnp_TmnCode: 'TEST1234',
