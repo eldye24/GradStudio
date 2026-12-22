@@ -957,7 +957,7 @@ None
 
 ### Example 0 (Reschedule Clash Refused — R7)
 
-GS-1027 is still confirmed at its original seeded time. Refusing this change leaves that reservation and its tasks/reminder unchanged.
+GS-1027 is still confirmed at its original seeded time. Refusing this change leaves that reservation and its tasks/reminder unchanged. For a PATCH `SCHEDULE_CONFLICT`, the first field detail also carries `suggestedSlots`, an array of up to three alternatives (possibly empty), using the same shape as `POST /api/schedule/check` in 04. Each detail retains its `field` and `message` keys.
 
 ```http
 PATCH /api/bookings/GS-1027 HTTP/1.1
@@ -991,7 +991,14 @@ Content-Type: application/json
     "details": [
       {
         "field": "makeupSlot",
-        "message": "Mai bận 08:00–12:00"
+        "message": "Mai bận 08:00–12:00",
+        "suggestedSlots": [
+          {
+            "date": "2026-10-24",
+            "makeupSlot": { "startTime": "12:00", "endTime": "13:00", "staffId": "usr_mai", "staffName": "Mai" },
+            "shootSlot": { "startTime": "13:00", "endTime": "15:00", "staffId": "usr_tuan", "staffName": "Tuấn", "roomId": "room_b", "roomName": "Phòng B" }
+          }
+        ]
       }
     ]
   }
@@ -1599,6 +1606,8 @@ Booking status is not an editable field. Server-controlled status supplied along
 ---
 
 ## Changes
+
+- 2026-12-22 — Document 04's structured slot suggestions on the first PATCH schedule-conflict detail so Admin can choose a new slot if availability changes after the preview.
 
 - 2026-12-22 — Add `editingCompleted` to booking detail GET so the Admin form can explain the final delivery lock before submission. PATCH and POST delivery responses stay the same.
 
