@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import request from 'supertest';
+import { setup } from '../test-support/g8.js';
+test('S1 S4 G11 accounts HTTP lifecycle', async t=>{
+ const {app,auth}=await setup(t);
+ const api=(m,p,b,r='superadmin')=>{const q=auth(request(app)[m]('/api'+p),r);return b===undefined?q:q.send(b);};
+ await api('get','/admin/accounts').expect(200);
+ for(const r of ['thao','linh','tuan',null,'invalid']) await api('get','/admin/accounts',undefined,r).expect(r===null||r==='invalid'?401:403);
+ const payload={fullName:'New Admin',email:'new@gradstudio.test',password:'password123',role:'Superadmin'};
+ const account=(await api('post','/admin/accounts',payload).expect(201)).body.account;
+ assert.equal(account.id,'usr_admin_02');assert.equal(account.role,'Admin');assert.equal(account.active,true);
+ assert.doesNotMatch(JSON.stringify(account),/password|hash/);
+ const token=(await request(app).post('/api/auth/login').send(payload).expect(200)).body.token;
+ const duplicate=await api('post','/admin/accounts',{...payload,email:payload.email.toUpperCase()}).expect(409);assert.equal(duplicate.body.error.code,'EMAIL_ALREADY_EXISTS');
+ const race=await Promise.all([1,2].map(()=>api('post','/admin/accounts',{...payload,email:'race@gradstudio.test'})));assert.deepEqual(race.map(r=>r.status).sort(),[201,409]);
+ const invalid=await api('post','/admin/accounts',{fullName:'x',email:'bad',password:'x'}).expect(400);assert.equal(invalid.body.error.details.length,3);
+ for(const active of ['false',0,null]) await api('patch',`/admin/accounts/${account.id}/status`,{active}).expect(400);
+ for(const id of ['usr_linh','missing']) await api('patch',`/admin/accounts/${id}/status`,{active:false}).expect(404);
+ await api('patch',`/admin/accounts/${account.id}/status`,{active:false,email:'changed'}).expect(200);
+ await request(app).post('/api/auth/login').send(payload).expect(401);
+ await api('get','/auth/me',undefined,token).expect(401);
+ await api('patch',`/admin/accounts/${account.id}/status`,{active:true}).expect(200);
+ await api('get','/auth/me',undefined,token).expect(200);
+ const list=(await api('get','/admin/accounts').expect(200)).body.accounts;assert.ok(list.every(a=>a.role==='Admin'));assert.doesNotMatch(JSON.stringify(list),/password|hash/);
+});
