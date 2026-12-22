@@ -2016,3 +2016,86 @@ Cập nhật BACKEND.md, FRONTEND.md và các ghi chú contract về ZIP mẫu t
 và yêu cầu hiện hành của người dùng.
 
 Báo cáo hai endpoint, kết quả test và browser, hash commit test đỏ và implementation. Ghi rõ lỗi thật đã phát hiện, test bắt lỗi, yêu cầu sửa và cách kiểm tra assertion được giữ nguyên.
+
+## Prompt 21:
+Hoàn thiện R7 và phần đổi/hủy booking của G10:
+- PATCH /api/bookings/{bookingId}
+- POST /api/bookings/{bookingId}/cancel
+
+Nối hai API vào màn Admin hiện có. Triển khai cập nhật dữ liệu nhắc lịch khi đổi/hủy. GET /api/reminders, gửi SMTP và lệnh npm run reminders thuộc task R9 tiếp theo. Phạm vi này cũng không bao gồm quản lý Admin, thay đổi VNPay hoặc hoàn tiền trong app.
+
+1. KIỂM TRA CODE VÀ CONTRACT
+
+Đọc AGENT.md, rubric PA#4, docs/api/README.md và các phần liên quan trong 04-schedule.md, 05-bookings.md, 06-payments.md, 07-reminders.md và 08-staff.md.
+
+Đọc booking routes/services/db, kiểm tra lịch, resource intervals, payment checkout/settlement, công việc Staff, schema reminders và seed. Đọc AdminBookingDetailPage.jsx, AdminRescheduleForm.jsx và component CancelBooking.
+
+Kiểm tra git status và giữ thay đổi đang có của người dùng. Tuân thủ checkpoint, test-first và commit theo AGENT.md. Chỉ dùng database test riêng và không commit secret. Nếu contract cần đổi, giải thích và commit thay đổi contract trước implementation.
+
+2. PATCH ĐỔI GIỜ HOẶC SỐ NGƯỜI
+
+- Chỉ Admin. Chỉ cho đổi booking Chờ cọc 30% hoặc Đã đặt lịch.
+- Nếu task Chụp ảnh đang Đang làm hoặc Hoàn thành, từ chối đổi bằng 409 INVALID_STATE_TRANSITION.
+- Giữ schema contract: bắt buộc shootDate và shootSlot, kể cả khi đổi soLuongNguoi. makeupSlot bắt buộc nếu booking có trang điểm. Validate reason và các field lồng nhau. Count-only PATCH phải trả lỗi cho cả shootDate và shootSlot thiếu.
+- Kiểm tra nhân viên/phòng, giờ mở cửa và trùng từng tài nguyên. Dùng lại logic R1 và loại reservation của chính booking khỏi phép kiểm tra. Trùng lịch trả SCHEDULE_CONFLICT, kèm lý do và dữ liệu gợi ý theo contract.
+- soLuongNguoi chỉ áp dụng cho gói Kỷ yếu lớp, số nguyên 1–1000, khi booking đang Chờ cọc 30% và chưa nhận cọc. Tính lại giá từ thông tin giá đã lưu của booking, theo cùng quy tắc R3. Bỏ qua override giá, package, chủ booking và trạng thái từ client.
+- Giữ nguyên originalRequest và các dữ liệu ngoài phạm vi đổi lịch.
+
+Phân biệt ba nhánh:
+A. Chờ cọc, chưa nhận tiền: cập nhật kế hoạch. Booking vẫn chờ cọc. Không giữ tài nguyên, tạo task hoặc tạo reminder.
+B. Đã đặt lịch: chuyển reservation sang lịch mới, cập nhật nhiệm vụ, ngày, giờ, địa điểm và người được giao theo lịch. Chỉnh ảnh chuyển ngày theo ngày chụp, giữ giờ/địa điểm null và các khóa hiện có. Vô hiệu reminder cũ và tạo đúng một reminder mới.
+C. Chờ cọc nhưng đã nhận cọc bảo lưu do trùng lịch: nếu slot mới trống, chuyển sang Đã đặt lịch, xóa lý do giữ cọc trong projection, giữ cọc đã áp dụng và tạo reservation, task, reminder đúng một lần. Không tạo giao dịch cọc mới. Nếu vẫn trùng, giữ nguyên dữ liệu.
+
+3. POST HỦY BOOKING
+
+- Chỉ Admin. cancelReason không rỗng, 3–300 ký tự theo contract.
+- Chỉ hủy Chờ cọc 30% hoặc Đã đặt lịch. Hủy lần nữa hoặc hủy booking Hoàn thành trả 409 INVALID_STATE_TRANSITION.
+- Chuyển booking thành Đã hủy và lưu lý do/timestamp theo contract.
+- Giải phóng reservation để API kiểm tra lịch thấy slot trống.
+- Giữ task để Staff xem lịch sử. GET task phải thể hiện Booking đã hủy và task bị khóa.
+- Vô hiệu các reminder mà không tạo reminder thay thế.
+- Giữ hội thoại Đã chốt lịch, giữ dữ liệu thanh toán và đối soát. Không tự hoàn tiền hoặc đánh dấu đã hoàn tiền.
+
+4. KHÓA THANH TOÁN VÀ TÍNH NHẤT QUÁN
+
+Cả đổi và hủy phải trả 409 PENDING_PAYMENT_BLOCK nếu có phiên Chờ thanh toán còn hạn, kể cả phiên 30% hoặc 70%. Message có đúng
+thời điểm hết hạn. Dùng thời gian thực cho expiry, kể cả khi APP_NOW cố định; phiên thất bại hoặc hết hạn không còn khóa.
+
+Thực hiện mỗi thay đổi trong một transaction. Tái sử dụng thứ tự khóa owner → booking → session/resources của luồng hiện tại. Khi đổi reservation, kiểm tra các tài nguyên cũ/mới cần khóa và dùng thứ tự nhất quán với settlement. Sau khi chờ khóa, đọc lại trạng thái, thanh toán và tài nguyên trước khi ghi.
+
+Hai lần đổi giờ, hoặc đổi giờ và deposit settlement, không được cùng chiếm một slot. Nếu bước cập nhật task/reservation/reminder
+lỗi thì rollback toàn bộ. Dùng truy vấn tham số hóa và chung error envelope. Không thay quy tắc thanh toán để test pass.
+
+5. VÒNG ĐỜI REMINDER
+
+Theo contract 07:
+- Đổi giờ đã xác nhận: mọi reminder cũ thành isCurrent=false.
+- Giữ lúc gửi dự kiến cũ, lịch sử lần gửi và lỗi. Với Đã gửi, giữ nguyên trạng thái và sentAt. Đổi Chưa gửi hoặc Gửi lỗi sang Đã hủy, sentAt null.
+- Tạo một occurrence mới Chưa gửi từ mốc sớm nhất của lịch mới, theo lead hours trong settings. Có trang điểm thì xét mốc trang điểm. Giữ thời gian tính được nếu reminder đã đến hạn.
+- Hủy booking cũng vô hiệu lịch sử theo cách trên và không tạo mới.
+- Booking chưa nhận cọc chỉ có reminder khi được xác nhận.
+
+6. TÍCH HỢP GIAO DIỆN
+
+Kiểm tra form Admin gửi đúng payload. Giữ bước xem trước xung đột, nhưng PATCH phải tự kiểm tra lại lịch. Hiện lỗi trường, lý do trùng, lý do không được đổi/hủy và thời điểm khóa do thanh toán. Giữ nội dung nhập khi lỗi và chặn gửi lặp. Sau thành công, cập nhật dữ liệu booking từ response hoặc GET. Reload phải hiển thị lịch mới hoặc trạng thái Đã hủy.
+
+Đối chiếu form hiện có với các khả năng PATCH. Hỗ trợ đổi nhân viên, phòng và số người phù hợp với các lựa chọn API/UI đang có. Nếu contract hoặc nguồn dữ liệu chưa hỗ trợ một điều khiển, báo rõ phần đó trong bàn giao thay vì lấy dữ liệu giả.
+
+7. TEST, TÀI LIỆU VÀ NGHIỆM THU
+
+Viết test HTTP tên bắt đầu R7. Chạy và commit test đỏ trước code.
+Bao phủ ít nhất:
+- Admin đổi/hủy thành công; Customer/Staff/Superadmin bị từ chối.
+- Đổi booking chưa cọc không tạo giữ lịch, task hay reminder.
+- Đổi booking đã xác nhận cập nhật lịch, công việc, reservation, reminder mới và giữ lịch sử gửi. Slot cũ trống, slot mới bị giữ.
+- Cọc bảo lưu đổi sang slot trống được xác nhận đúng một lần.
+- Trùng người/phòng, sai giờ, sai trạng thái không thay dữ liệu.
+- Phiên 30%/70% còn hạn chặn đổi và hủy; hết hạn thì không chặn.
+- Tính lại tiền Kỷ yếu lớp đúng và từ chối count-only hoặc đổi số người sau khi nhận cọc.
+- Hủy giải phóng tài nguyên, khóa task, tắt reminder, giữ payment evidence và hội thoại.
+- Cạnh tranh slot và lỗi ghi giữa transaction không để lại reservation/task/reminder sai hoặc thay đổi một phần.
+
+Chạy toàn bộ npm test trong server, test frontend liên quan, lint, production build và git diff --check. Nghiệm thu trên trình duyệt với Express và database test nếu có môi trường. Thử đổi sang giờ bận, đổi sang giờ trống, rồi hủy và reload.
+
+Cập nhật BACKEND.md, FRONTEND.md và AI-LOG PA#4 theo quy ước repo và yêu cầu hiện hành. Ghi hash test đỏ/implementation, kết quả kiểm tra thật và bằng chứng assertion cũ được giữ nguyên.
+Nêu rõ các bước browser chưa chạy. Không tính việc cập nhật bản ghi reminder là đã gửi mail qua SMTP.
