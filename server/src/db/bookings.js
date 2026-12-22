@@ -53,3 +53,10 @@ export async function insertBooking(client,id,c,p,pkg,input,money,now) {
     input.extras.makeup,input.extras.costume,p.date,p.shoot_start,p.shoot_end,p.photographer_id,p.room_id,
     input.staffAssignments.retoucherStaffId,p.makeup_staff_id,p.makeup_start,p.makeup_end,input.notes ?? null,original,now]);
 }
+
+export async function replaceSelection(client,bookingId,photoIds,now) {
+  await client.query('DELETE FROM gradstudio.photo_selections WHERE booking_id=$1',[bookingId]);
+  await client.query('INSERT INTO gradstudio.photo_selections (booking_id,photo_id,position)\n'+
+    'SELECT $1, photo_id, position FROM unnest($2::text[]) WITH ORDINALITY AS selection(photo_id,position)',[bookingId,photoIds]);
+  await client.query('UPDATE gradstudio.bookings SET updated_at=$2 WHERE id=$1',[bookingId,now]);
+}

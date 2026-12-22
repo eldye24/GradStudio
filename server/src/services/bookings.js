@@ -1,6 +1,7 @@
 import { HttpError } from '../middleware/http-error.js';
 import { transaction, conversationById } from '../db/chat.js';
 import { findPackage } from '../db/catalog.js';
+import { lockBooking } from '../db/payments.js';
 import * as db from '../db/bookings.js';
 import { checkSchedule } from './schedule.js';
 
@@ -34,11 +35,14 @@ function inputBody(body) {
     soLuongNguoi:body.soLuongNguoi,notes:body.notes,extras:body.extras===undefined ? undefined : {makeup:body.extras.makeup,costume:body.extras.costume},
     staffAssignments:{makeupStaffId:body.staffAssignments.makeupStaffId,photographerStaffId:body.staffAssignments.photographerStaffId,retoucherStaffId:body.staffAssignments.retoucherStaffId}};
 }
-function serialize(row,{list=false}={}) {
+function remainingPaymentLock(row) {
   const shootDone=row.photography_done, selected=row.selected_ids.length>0;
   const lockReason=shootDone && selected ? null : !shootDone && !selected
     ? 'Công việc Chụp ảnh chưa Hoàn thành và khách chưa lưu danh sách ảnh chọn.'
     : !shootDone ? 'Công việc Chụp ảnh chưa Hoàn thành.' : 'Khách chưa lưu danh sách ảnh chọn.';
+  return {remainingPaymentLocked:lockReason!==null,remainingPaymentLockReason:lockReason};
+}
+function serialize(row,{list=false}={}) {
   const slot=(makeup=false)=>makeup && !row.makeup_staff_id ? null : {
     startTime:(makeup?row.makeup_start:row.shoot_start).slice(0,5),endTime:(makeup?row.makeup_end:row.shoot_end).slice(0,5),
     staffId:makeup?row.makeup_staff_id:row.photographer_id,staffName:makeup?row.makeup_name:row.photographer_name,
@@ -51,7 +55,7 @@ function serialize(row,{list=false}={}) {
     soLuongNguoi:row.so_luong_nguoi,extras:{makeup:row.makeup_enabled,costume:row.costume_enabled},status:row.status,
     paymentSummary:{totalAmount:Number(row.total_amount),depositPercent:row.deposit_percent,depositAmount:Number(row.deposit_amount),
       depositPaid:row.deposit_paid,remainingAmount:Number(row.remaining_amount),remainingPaid:row.remaining_paid,
-      remainingPaymentLocked:lockReason!==null,remainingPaymentLockReason:lockReason,
+      ...remainingPaymentLock(row),
       depositHeldReason:row.status==='Chờ cọc 30%' && row.deposit_paid?'schedule-taken-by-other-booking':null,lastPaymentError:row.last_payment_error ?? null},
     schedule:{shootDate:row.date,makeupSlot:slot(true),shootSlot:slot(),...(!list?{retoucherStaffId:row.retoucher_id,retoucherStaffName:row.retoucher_name}:{})},
     ...(!list?{originalRequest:row.original_request,previewPhotos:row.previews.map(p=>({id:p.id,url:`/api/bookings/${encodeURIComponent(row.id)}/previews/${encodeURIComponent(p.id)}`,filename:p.filename})),selectedPhotoIds:row.selected_ids,finalFileUrl:row.final_file_url,createdAt:iso(row.created_at),updatedAt:iso(row.updated_at)}:{})};
@@ -107,6 +111,50 @@ export async function createBooking({pool,config},user,body) {
     return full(client,await db.readBooking(client,bookingId),user);
   });
 }
+export async function selectPhotos({pool,config},user,bookingId,body) {
+  if(!id(bookingId)) throw invalid([field('bookingId','Must be a non-empty string without NUL characters.')]);
+  if(!object(body)) throw invalid([field('body','Must be an object.')]);
+  const {selectedPhotoIds}=body;
+  if(!Array.isArray(selectedPhotoIds) || !selectedPhotoIds.every(id) || new Set(selectedPhotoIds).size!==selectedPhotoIds.length) {
+    throw invalid([field('selectedPhotoIds','Must be an array of unique, non-empty preview IDs without NUL characters.')]);
+  }
+
+  return transaction(pool,async client=>{
+    const initial=await db.readBooking(client,bookingId);
+    if(!initial) throw missing('Booking was not found.');
+    if(initial.customer_id!==user.id) throw new HttpError(403,'FORBIDDEN','You do not own this booking.');
+
+    // Checkout, settlement and staff mutations all lock the owner before the booking.
+    const {rows:[owner]}=await client.query('SELECT active FROM gradstudio.users WHERE id=$1 FOR UPDATE',[user.id]);
+    if(!owner?.active) throw new HttpError(401,'UNAUTHORIZED','Account is missing or inactive.');
+    if(!await lockBooking(client,bookingId)) throw missing('Booking was not found.');
+    const booking=await db.readBooking(client,bookingId);
+    if(booking.customer_id!==user.id) throw new HttpError(403,'FORBIDDEN','You do not own this booking.');
+    if(booking.remaining_paid) {
+      throw conflict('PHOTO_SELECTION_LOCKED','Selected photos are locked after the remaining 70% payment is completed.',
+        [field('selectedPhotoIds','Booking '+bookingId+' has already completed final payment.')]);
+    }
+    if(booking.status!=='Đã đặt lịch' || !booking.photography_done) {
+      throw conflict('INVALID_STATE_TRANSITION','Photo selection requires a confirmed booking and a completed photography task.');
+    }
+
+    const limit=booking.edited_photo_limit;
+    const count=selectedPhotoIds.length;
+    const range=[field('selectedPhotoIds','selectedPhotoIds must contain between 1 and '+limit+' items.')];
+    if(!count) throw new HttpError(400,'PHOTO_SELECTION_EMPTY','Customer must select at least 1 photo for retouching.',range);
+    if(count>limit) throw new HttpError(400,'PHOTO_LIMIT_EXCEEDED','Selection exceeds the booking’s edited photo limit.',range);
+    const previewIds=new Set(booking.previews.map(photo=>photo.id));
+    if(!selectedPhotoIds.every(photoId=>previewIds.has(photoId))) {
+      throw invalid([field('selectedPhotoIds','Every selected photo must belong to this booking’s preview gallery.')]);
+    }
+
+    await db.replaceSelection(client,bookingId,selectedPhotoIds,config.appNow || new Date());
+    const saved=await db.readBooking(client,bookingId);
+    return {bookingId,selectedCount:saved.selected_ids.length,editedPhotoLimit:saved.edited_photo_limit,
+      selectedPhotoIds:saved.selected_ids,...remainingPaymentLock(saved),updatedAt:iso(saved.updated_at)};
+  });
+}
+
 export async function bookingDetail({pool},user,bookingId) {
   if(!id(bookingId)) throw invalid([field('bookingId','Must be a non-empty string without NUL characters.')]);
   return transaction(pool,async client=>{

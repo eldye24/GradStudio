@@ -65,9 +65,10 @@ Bảng màn hình trên mô tả các API giao diện gọi, không khẳng đ�
 | Nghiệp vụ | Trạng thái tích hợp |
 | --- | --- |
 | Xem dịch vụ, đăng nhập, tư vấn, chốt giờ, kiểm tra lịch, tạo/xem booking | Đã có API Express tương ứng; cần kiểm tra hành trình người dùng trên trình duyệt trước nghiệm thu. |
-| Cọc 30%, trả 70% và nhận kết quả VNPay | Đã nối checkout/return với Express. Chưa ghi nhận nghiệm thu thanh toán sandbox thật cho cả hai đợt. Điều kiện trả 70% còn phụ thuộc API chọn ảnh. |
+| Cọc 30%, trả 70% và nhận kết quả VNPay | Đã nối checkout/return với Express. Checkout 70% dùng lựa chọn đã lưu từ API. Chưa ghi nhận nghiệm thu giao dịch sandbox thật cho cả hai đợt. |
 | Công việc Staff và upload/xem preview | Đã nối Express cho danh sách, cập nhật trạng thái, upload và xem preview của Staff được giao và Customer sở hữu booking. |
-| Chọn ảnh và giao/nhận ảnh | Giao diện có sẵn. Tích hợp API thuộc nhiệm vụ tiếp theo. |
+| Chọn ảnh | Đã nối Express để lưu, thay lựa chọn và khôi phục sau khi tải lại. |
+| Giao/nhận ảnh | Có giao diện. API giao/nhận ảnh đang chờ triển khai. |
 | Đổi/hủy booking, xem nhắc lịch, quản lý Admin và settings | Có giao diện; API tương ứng chưa hoàn tất. |
 
 ## G8 — Công việc Staff và ảnh preview
@@ -83,6 +84,14 @@ Kiểm tra quyền cấp ảnh bằng cách thay header riêng của request pre
 Từ `client/`, chạy `node --test test/*.test.mjs`, `npm run lint` và `npm run build`. Lần kiểm tra này đạt 8/8 test, lint và build đều thành công.
 
 Đo trên Edge headless với cửa sổ 1280 × 800 và fixture 100 ảnh cho mỗi vai trò. Trước bản sửa, cả hai gallery gửi 100 request khi mở. Sau bản sửa, Customer gửi 12 request và Staff gửi 8 request khi mở. Ảnh cuối được tải và hiển thị khi cuộn tới cuối. Cuộn lại đầu trang dùng lại ảnh đã tải.
+
+## G9 — Chọn ảnh để chỉnh sửa
+
+Mở `/gallery/GS-1023` với tài khoản Linh. Chọn preview rồi bấm **Xác nhận chọn ảnh**. Giao diện hiển thị số ảnh đã lưu và mở nút **Thanh toán 70% còn lại** khi booking đủ điều kiện. Tải lại trang lấy lựa chọn từ booking GET. Khách có thể thay lựa chọn trong lúc phiên thanh toán còn chờ.
+
+Nếu lưu lỗi, gallery hiển thị thông báo và giữ lựa chọn đang sửa để thử lại. Khi API trả `PHOTO_SELECTION_LOCKED`, gallery khóa thao tác và đọc lại danh sách đã lưu. Trạng thái booking, công việc Chụp ảnh và việc khoản 70% đã được áp dụng quyết định khi nào khách được chọn ảnh.
+
+Đã kiểm tra trên Edge với Vite preview, Express và PostgreSQL test. Linh lưu 2 ảnh ở GS-1023 và thấy cả hai sau tải lại. Khi bỏ chọn `IMG_1001.PNG`, nút 70% khóa cho đến khi lưu. Tải lại lần nữa chỉ còn `IMG_1002.PNG` được chọn và nút 70% sẵn sàng. GS-1025 hiển thị ảnh đã lưu ở trạng thái khóa. GS-1027 hiển thị lý do công việc Chụp ảnh chưa hoàn thành. HTTP test kiểm tra mở phiên checkout từ lựa chọn vừa lưu bằng API.
 
 ## Luồng thanh toán
 

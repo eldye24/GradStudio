@@ -63,10 +63,17 @@ function GalleryContent({ initialBooking, endpoint, token }) {
   const saving = useRef(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
+  const [refreshFailed, setRefreshFailed] = useState(false)
   const { editedPhotoLimit, previewPhotos, selectedPhotoIds, paymentSummary: payment } = booking
   const atLimit = draft.length >= editedPhotoLimit
-  const editable = booking.status === 'Đã đặt lịch' && !payment.remainingPaid
-  const changed = draft.length !== selectedPhotoIds.length || draft.some((id) => !selectedPhotoIds.includes(id))
+  // The booking contract gives the photography prerequisite through its payment lock reason.
+  const photographyDone = !payment.remainingPaymentLocked ||
+    payment.remainingPaymentLockReason === 'Khách chưa lưu danh sách ảnh chọn.'
+  const selectionLockReason = payment.remainingPaid ? 'Lựa chọn ảnh đã khóa sau khi thanh toán phần còn lại.'
+    : booking.status !== 'Đã đặt lịch' ? 'Chỉ có thể chọn ảnh khi lịch chụp đã được xác nhận.'
+      : photographyDone ? null : 'Công việc Chụp ảnh chưa Hoàn thành.'
+  const editable = selectionLockReason === null
+  const changed = draft.length !== selectedPhotoIds.length || draft.some((id, index) => id !== selectedPhotoIds[index])
   const canSave = editable && changed && draft.length > 0 && draft.length <= editedPhotoLimit
 
   function togglePhoto(id) {
@@ -76,6 +83,17 @@ function GalleryContent({ initialBooking, endpoint, token }) {
       if (current.includes(id)) return current.filter((selectedId) => selectedId !== id)
       return current.length < editedPhotoLimit ? [...current, id] : current
     })
+  }
+
+  async function refreshLockedSelection() {
+    setRefreshFailed(false)
+    try {
+      const { booking: latest } = await apiFetch(endpoint, { token })
+      setBooking(latest)
+      setDraft(latest.selectedPhotoIds)
+    } catch (error) {
+      if (error.status !== 401) setRefreshFailed(true)
+    }
   }
 
   async function saveSelection() {
@@ -100,7 +118,14 @@ function GalleryContent({ initialBooking, endpoint, token }) {
       }))
       setDraft(saved.selectedPhotoIds)
     } catch (error) {
-      setError(error.code ? error.message : 'Không thể lưu ảnh đã chọn.')
+      if (error.status !== 401) setError(error.code ? error.message : 'Không thể lưu ảnh đã chọn.')
+      if (error.code === 'PHOTO_SELECTION_LOCKED') {
+        setBooking((current) => ({
+          ...current,
+          paymentSummary: { ...current.paymentSummary, remainingPaid: true },
+        }))
+        await refreshLockedSelection()
+      }
     } finally {
       saving.current = false
       setPending(false)
@@ -115,6 +140,7 @@ function GalleryContent({ initialBooking, endpoint, token }) {
       </div>
       <section className="booking-card grid gap-4" aria-labelledby="gallery-previews">
         <h2 id="gallery-previews">Chọn ảnh để chỉnh sửa</h2>
+        {selectionLockReason && <p>{selectionLockReason}</p>}
         {previewPhotos.length === 0 ? <p>Studio chưa thêm ảnh preview</p> : (
           <>
             <p id="gallery-limit" role="status" className="font-semibold text-indigo-900">
@@ -145,11 +171,11 @@ function GalleryContent({ initialBooking, endpoint, token }) {
                 onClick={saveSelection}>Xác nhận chọn ảnh</button>
             )}
             {pending && <p role="status">Đang lưu ảnh đã chọn…</p>}
-            {error && <BookingDataError message={error} onRetry={saveSelection} />}
+            {error && (canSave ? <BookingDataError message={error} onRetry={saveSelection} /> : <p role="alert">{error}</p>)}
+            {refreshFailed && <BookingDataError message="Không thể tải lại lựa chọn đã lưu." onRetry={refreshLockedSelection} />}
             {!changed && selectedPhotoIds.length > 0 && (
               <p role="status">Đã lưu {selectedPhotoIds.length} ảnh để chỉnh sửa.</p>
             )}
-            {payment.remainingPaid && <p>Lựa chọn ảnh đã khóa sau khi thanh toán phần còn lại.</p>}
           </>
         )}
       </section>
@@ -168,7 +194,7 @@ function GalleryContent({ initialBooking, endpoint, token }) {
                   Thanh toán 70% còn lại
                 </BookingCheckout>
                 {payment.remainingPaymentLockReason && <p>{payment.remainingPaymentLockReason}</p>}
-                {changed && <p>Hãy xác nhận lựa chọn mới hoặc khôi phục lựa chọn đã lưu để tiếp tục thanh toán.</p>}
+                {editable && changed && <p>Hãy xác nhận lựa chọn mới hoặc khôi phục lựa chọn đã lưu để tiếp tục thanh toán.</p>}
               </>
             )}
       </section>

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { authenticate, requireRoles } from '../middleware/auth.js';
 import { HttpError } from '../middleware/http-error.js';
-import { createBooking, bookingList, bookingDetail } from '../services/bookings.js';
+import { createBooking, bookingList, bookingDetail, selectPhotos } from '../services/bookings.js';
 import { uploadPreviews, readPreview } from '../services/previews.js';
 
 export function bookingsRouter(dependencies) {
@@ -14,6 +14,9 @@ export function bookingsRouter(dependencies) {
   });
   router.post('/',requireRoles(['Admin']),async (req,res)=>res.status(201).json(await createBooking(dependencies,req.auth.user,req.body)));
   router.get('/',requireRoles(['Customer','Admin']),async (req,res)=>res.json(await bookingList(dependencies,req.auth.user,new URLSearchParams(req.originalUrl.split('?').slice(1).join('?')))));
+  router.put('/:bookingId/selected-photos',requireRoles(['Customer']),async (req,res)=>{
+    res.json(await selectPhotos(dependencies,req.auth.user,req.params.bookingId,req.body));
+  });
   router.get('/:bookingId',requireRoles(['Customer','Admin','Staff']),async (req,res)=>res.json(await bookingDetail(dependencies,req.auth.user,req.params.bookingId)));
   router.use((error,req,res,next)=>{
     if(!(error instanceof URIError)) return next(error);
