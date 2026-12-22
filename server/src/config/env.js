@@ -50,7 +50,8 @@ export function loadConfig(options) {
   const vnpay=Object.freeze({tmnCode:env.VNP_TMN_CODE,hashSecret:env.VNP_HASH_SECRET,
     url:env.VNP_URL,returnUrl:env.VNP_RETURN_URL});
   const uploadDir=env.UPLOAD_DIR?.trim() || 'uploads';
-  return Object.freeze({ port: Number(portText), databaseUrl: env.DATABASE_URL, jwtSecret: env.JWT_SECRET, appNow, vnpay, uploadDir });
+  const smtp=Object.freeze({host:env.SMTP_HOST,port:env.SMTP_PORT,user:env.SMTP_USER,pass:env.SMTP_PASS,from:env.MAIL_FROM});
+  return Object.freeze({ port: Number(portText), databaseUrl: env.DATABASE_URL, jwtSecret: env.JWT_SECRET, appNow, vnpay, uploadDir, smtp });
 }
 
 // Seed does not issue tokens or start HTTP, and therefore does not need JWT_SECRET.

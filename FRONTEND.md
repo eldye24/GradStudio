@@ -70,7 +70,8 @@ Bảng màn hình trên mô tả các API giao diện gọi, không khẳng đ�
 | Chọn ảnh | Đã nối Express để lưu, thay lựa chọn và khôi phục sau khi tải lại. |
 | Giao/nhận ảnh | Đã nối Express và nghiệm thu riêng tại mục G9 và G10 — Giao và nhận ảnh. |
 | Đổi/hủy booking | Đã nối Express, xem trước xung đột, chọn nhân viên/phòng, đổi số người Kỷ yếu lớp trước cọc và giữ dữ liệu nhập khi API từ chối. |
-| Xem nhắc lịch, quản lý Admin và settings | Có giao diện; API tương ứng chưa hoàn tất. |
+| Xem nhắc lịch | API Express R9 thật; hiển thị current/history, subject/content, channels, emailStatus và sentAt; xem nghiệm thu G7 dưới đây. |
+| Quản lý Admin và settings | Có giao diện; API tương ứng chưa hoàn tất. |
 
 ## G8 — Công việc Staff và ảnh preview
 
@@ -179,3 +180,11 @@ Repository đang dẫn [bài trao đổi trong nhóm lớp](https://www.facebook
 - Các nghiệp vụ còn thiếu API thật theo bảng trạng thái và [BACKEND.md mục 10](BACKEND.md#10-chưa-hoàn-thành).
 - Nghiệm thu toàn bộ hành trình G1–G11 trên Express. Kết quả kiểm tra riêng G8 nằm ở [mục G8](#g8--công-việc-staff-và-ảnh-preview).
 - Nghiệm thu VNPay sandbox cho cả 30%/70%, khôi phục đăng nhập khi quay về cổng và kiểm tra dữ liệu sau restart server.
+
+## G7 — R9 reminders acceptance (2026-12-22)
+
+CustomerBookingDetailPage gọi GET /api/reminders?bookingId={id} bằng Bearer hiện có, giữ loading, error/thử lại và danh sách trống. Mỗi occurrence hiển thị subject/content giống email, nhãn Lịch hiện hành hoặc Lịch sử — lịch cũ đã ngừng hiệu lực, lịch gửi, kênh, trạng thái email và sentAt. Thời điểm dùng Asia/Ho_Chi_Minh; không đưa SMTP config hoặc lỗi nội bộ lên màn hình.
+
+Edge với production build, preview 4174 → Express 3002 → PostgreSQL test, Mailpit 1025/8025: Linh mở GS-1027 sau nghiệm thu gửi/retry/đổi/hủy, thấy hai lịch sử Đã gửi, nội dung đúng booking/thời gian/Phòng B và giờ địa phương 09:00 24/10/26, 13:00 25/10/26; reload giữ nguyên. Mailpit UI cho đúng recipient Linh và nội dung tương ứng. GS-1025/1023 hiển thị Lịch hiện hành cho sent fixtures sẵn có. Chi tiết command/run IDs và giới hạn crash trong BACKEND.md C12.
+
+Chưa fault-inject loading/error/retry trong browser vì quyền CDP bị từ chối. Empty/loading/error branches được giữ nguyên, không coi kiểm tra mã nguồn là browser acceptance. Frontend Node 22 tests 13/13, ESLint và production build pass.

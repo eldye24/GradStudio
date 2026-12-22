@@ -16,7 +16,7 @@ Tài liệu vận hành và kiểm chứng trạng thái backend hiện tại. A
 - `server/src/app.js` tạo ứng dụng; `server/src/server.js` kiểm tra kết nối DB và mở cổng trên `0.0.0.0` theo `PORT`.
 - `server/src/config/env.js` tập trung đọc cấu hình; routes, services, middleware và data access nằm trong `server/src/`.
 - Schema nằm trong `server/db/migrations/`; dữ liệu mẫu nằm trong `server/db/fixtures/`; test nằm trong `server/test/`.
-- Endpoint hiện có: auth (01), catalog (02), chat/proposals (03), schedule (04), POST/list/detail booking (05), payment checkout/callback/session (06), Staff list/update và upload/đọc preview riêng tư G8 (08). Các API còn thiếu được liệt kê ở mục 10.
+- Endpoint hiện có: auth (01), catalog (02), chat/proposals (03), schedule (04), booking (05), payment checkout/callback/session (06), GET reminders và SMTP command (07), Staff list/update và upload/đọc preview riêng tư G8 (08). Các API còn thiếu được liệt kê ở mục 10.
 
 ### Cài đặt, seed và khởi động
 
@@ -57,13 +57,19 @@ Test dùng PostgreSQL thật, tự chuẩn bị schema/fixture và không cần 
 | `DATABASE_URL` | Bắt buộc; URL PostgreSQL gồm host và tên database, nguồn duy nhất để kết nối DB. Thay credential placeholder trước khi chạy. |
 | `JWT_SECRET` | Bắt buộc, không rỗng hoặc chỉ khoảng trắng; không có secret mặc định. |
 | `UPLOAD_DIR` | Seed và API dùng chung thư mục private; đường dẫn tương đối tính từ `server/`, mặc định runtime `uploads`, phải ngoài `server/src/` (kiểm tra cả realpath). Seed yêu cầu khai báo biến, dùng namespace `gradstudio-managed/`; API dùng `batch-<random>/` và tên file UUID. Không expose static. |
-| `APP_NOW` | Timestamp ISO có offset, ví dụ `2026-10-23T14:00:00+07:00`; dùng cho timestamp chat/proposal/booking. Bỏ trống dùng thời gian thật. Không điều khiển JWT hoặc createdAt/expiresAt/processedAt của payment; schedule không cấm ngày quá khứ/cùng ngày. |
+| `APP_NOW` | Timestamp ISO có offset, ví dụ `2026-10-23T14:00:00+07:00`; dùng cho timestamp chat/proposal/booking và due/sentAt reminder. Bỏ trống dùng thời gian thật. Attempt audit dùng clock_timestamp thực; JWT và createdAt/expiresAt/processedAt của payment dùng thời gian thực; schedule không cấm ngày quá khứ/cùng ngày. |
 | `VNP_TMN_CODE` | Mã merchant sandbox được cấp, đúng 8 ký tự chữ/số; checkout snapshot vào session. Điền credential thật chỉ trong `.env` cục bộ. |
 | `VNP_HASH_SECRET` | Khóa HMAC-SHA512 server-only, giữ nguyên UTF-8 được cấp, không fallback. Không đưa vào URL, JSON hoặc log. |
 | `VNP_URL` | Bắt buộc chính xác `https://sandbox.vnpayment.vn/paymentv2/vpcpay.html`. |
 | `VNP_RETURN_URL` | Bắt buộc chính xác `http://localhost:4173/payment/vnpay-return`; khác đường dẫn kết quả local của booking. |
 
-Các biến `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` rubric yêu cầu **chưa có trong `.env.example` và chưa được server đọc**; cần bổ sung cùng chức năng nhắc lịch. Không có CORS middleware nên không đọc `CORS_ORIGIN`.
+| `SMTP_HOST` | SMTP host; ví dụ Mailpit local `127.0.0.1`. Chỉ runner yêu cầu; thiếu SMTP không chặn các API khác. |
+| `SMTP_PORT` | Cổng SMTP 1–65535; Mailpit `1025`. Cổng 465 dùng TLS ngay; các cổng khác dùng STARTTLS khi server hỗ trợ. |
+| `SMTP_USER` | Tài khoản SMTP; để trống cùng SMTP_PASS cho Mailpit không yêu cầu đăng nhập. |
+| `SMTP_PASS` | Mật khẩu server-only; khai báo cùng SMTP_USER hoặc bỏ cả hai. Không ghi credential vào log/response. |
+| `MAIL_FROM` | Địa chỉ người gửi, ví dụ `GradStudio <reminders@gradstudio.test>`; runner yêu cầu giá trị không rỗng và không chứa CR/LF. |
+
+Không có CORS middleware nên không đọc `CORS_ORIGIN`. SMTP được đọc tập trung trong config, validate khi chạy command.
 
 ### HTTP và frontend
 
@@ -131,7 +137,7 @@ Chạy `npm test` từ `server/`. Các bước C1–C9 nằm trong mục 5 và m
 | R6 — Thứ tự hoàn thành | Gắn link yêu cầu booking Đã đặt lịch, khoản 70% đã áp dụng và Chỉnh ảnh Hoàn thành. Khách sở hữu booking xác nhận nhận ảnh sau khi có link. Khi xác nhận, booking và hội thoại cùng chuyển Hoàn thành trong một transaction. | `staff.test.js`, `preview-read.test.js` và `final-delivery.test.js` bao phủ điều kiện, quyền, khóa công việc, rollback và request đồng thời. | [C8](#c8--kiểm-tra-g8-từ-seed-mới) kiểm tra cập nhật công việc, C9 kiểm tra checkout 70%, C10 kiểm tra giao nhận ảnh. |
 | R7 — Đổi/hủy | PATCH và cancel chỉ cho Admin, kiểm tra trạng thái, cọc, phiên thanh toán theo thời gian thực và lịch R1. Transaction cập nhật reservation/task/reminder, giữ lịch sử và dữ liệu đối soát. | `booking-management.test.js` có test HTTP R7 với nhánh chưa cọc, đã xác nhận, cọc bảo lưu, cạnh tranh slot và rollback. | C11; contract 05/07/08. |
 | R8 — VNPay sandbox | Checkout ký HMAC-SHA512; callback verify raw return/binding, settlement/reconciliation và replay bền vững; GET session. | `payments.test.js`, `payment-callback.test.js`: local key, oracle độc lập, malformed/tampered returns, outcomes, concurrency, rollback, app/pool recreation. | C6/C7 bên dưới; vẫn thiếu giao dịch sandbox thật cho R8. |
-| R9 — Nhắc lịch | Chưa có SMTP sender, runner hoặc API reminder. | Chưa có test R9. | Chưa có `npm run reminders`; contract 07 và mục 8. |
+| R9 — Nhắc lịch | `routes/reminders.js`, `db/reminders.js`, `services/reminders.js`, command `src/reminders.js`; dùng occurrence/R7 hiện có. | `R9/S4 reminder API, delivery and R7 history`; `R9 separate commands use real SMTP, concurrent claim, refusal, retry and cleanup`. | Contract 07, C12 dưới đây; SMTP Mailpit thực tế đã kiểm chứng. |
 | S1 — Injection | Truy vấn tham số tại `src/db/users.js`, `catalog.js`, `schedule.js`, `chat.js`. Chỉ xác nhận phạm vi API hiện có. | `auth.test.js`: `S1 login uses database bcrypt hashes, case-insensitive email and real-time signed JWTs for all roles`; `catalog.test.js`: `S1 catalog injection-like parameters never widen results, mutate PostgreSQL or cause 500; positive controls succeed`; `schedule.test.js`: `S1 schedule injection-like values neither widen results nor mutate any table; reads are side-effect free`; `chat.test.js`: `S1 parameterized IDs, text and filters never broaden ownership or cause 500`. | C2; request injection và positive controls trong các test tương ứng. |
 | S2 — Secrets | `src/config/env.js` từ chối thiếu/rỗng JWT_SECRET; secrets local không thuộc tài liệu. | `startup.test.js`: `S2 startup requires JWT_SECRET, with a working PostgreSQL and HTTP control`. Test startup không tự chứng minh toàn bộ Git history sạch secret. | C4 gồm kiểm tra lịch sử và startup thiếu secret. |
 | S3 — CORS | `src/app.js` không gắn CORS middleware; dùng proxy cùng origin. | `http.test.js`: `production app exposes no test routes or CORS origin`; test này chưa có HTTP positive control 200 cho S3 trên endpoint thật. | C3 có positive control 200; cần bổ sung test S3 đầy đủ trước khi nhận hoàn thành tiêu chí. |
@@ -302,8 +308,8 @@ Frontend lưu token/profile trong `localStorage` tại khóa `gradstudio_auth` �
 | Số tiền và thời gian | Lấy số tiền từ booking; 30%/70%. JWT và thời hạn checkout dùng thời gian thật, không dùng APP_NOW. |
 | Thẻ/tài khoản test | Chưa có thông tin merchant/test được xác minh để giảng viên sử dụng. |
 | Credentials nộp bài | Cần `marking.env` hoạt động, đính kèm riêng ngoài ZIP và không commit Git; hiện chưa có bằng chứng sẵn sàng. |
-| Reminder | Theo contract 07: `npm run reminders`, nhắc trước mốc sớm nhất theo cài đặt Superadmin (mặc định 24 giờ), email và thông báo tài khoản. Lệnh hiện chưa tồn tại. |
-| SMTP | Chưa có sender/cấu hình SMTP; khi chấm dùng Mailpit. Cần kiểm tra không gửi trùng, retry lỗi, đổi/hủy lịch và các runner đồng thời. |
+| Reminder | `cd server`, `npm run reminders`; gửi occurrence current đến hạn theo APP_NOW, dùng nội dung/địa chỉ/lịch đã lưu. GET chỉ đọc; Customer chỉ thấy booking của mình, Admin có thể lọc bookingId. |
+| SMTP | Nodemailer hiện có; SMTP không auth hoặc user/pass; Mailpit đã kiểm chứng gửi/lặp/lỗi/retry/đổi/hủy. Xem C12 và giới hạn crash bên dưới. |
 
 Chi tiết kiểm tra provider, replay, sai chữ ký/tiền, reconciliation và retry nằm trong [contract 06](docs/api/06-payments.md) và [contract 07](docs/api/07-reminders.md). Payment evidence và reminder lịch sử trong seed không thay thế những kiểm tra này.
 
@@ -355,7 +361,7 @@ Content-Type: application/json
 {"vnpayReturnQuery":"{{rawQueryFromSandbox}}"}
 ```
 
-Query phải là kết quả thật có chữ ký của cổng, không dùng chuỗi placeholder làm dữ liệu chạy thử. Kỳ vọng với cọc thành công đúng hạn và lịch còn trống: depositPaid true, booking **Đã đặt lịch**, có công việc và bản ghi nhắc lịch. Email chưa được gửi vì SMTP chưa triển khai.
+Query phải là kết quả thật có chữ ký của cổng, không dùng chuỗi placeholder làm dữ liệu chạy thử. Kỳ vọng với cọc thành công đúng hạn và lịch còn trống: depositPaid true, booking **Đã đặt lịch**, có công việc và bản ghi nhắc lịch. Email do command R9 gửi khi occurrence đến hạn; payment callback không gửi trực tiếp.
 
 Các tình huống cần đối chiếu với response trong contract 06:
 
@@ -419,6 +425,36 @@ Reminder cũ được đặt isCurrent=false, giữ scheduledSendAt, lần gửi
 - R7 mở rộng pass 11/11, gồm suite và 10 subtest. Kiểm tra cuối bằng Node 22.24.0 đạt npm test 205/205 trong khoảng 57 giây, test frontend 13/13, lint, production build và git diff --check pass. Lượt chạy trước cũng pass 205/205 trên Node 24.15.0.
 - Diff các test đã có trước task rỗng. Đối chiếu tự động giữ đủ 108/108 dòng assertion/HTTP expectation của test đỏ 4ab75d2, chỉ sửa setup và thêm ca cạnh tranh/rollback sau triển khai.
 
+### C12 — R9 SMTP, locking và nghiệm thu Mailpit (2026-12-22)
+
+Chạy trong `server/` sau fresh seed, đặt `APP_NOW=2026-10-24T09:00:00+07:00`, SMTP host/port trỏ Mailpit và MAIL_FROM theo `.env.example`, rồi chạy `npm run reminders` hai lần. GET `/api/reminders?bookingId=GS-1027` bằng token Linh trả occurrence `rem_1027_1`, `Đã gửi`, `sentAt=2026-10-24T02:00:00Z`. Lần hai giữ nguyên sentAt và không có thư mới. API không tự gửi hoặc sửa trạng thái. Admin xem được tất cả; customer2 lọc GS-1027 nhận 403; Staff/Superadmin nhận 403; thiếu/sai token hoặc inactive nhận 401; filter lặp/object/array/NUL/rỗng nhận 400; ID không tồn tại nhận 404. Response chỉ có fields contract và thứ tự scheduledSendAt → bookingId → occurrence → ID ổn định.
+
+Mỗi invocation có runId UUID, lấy danh sách current đến hạn một lần, chỉ thử email Chưa gửi/Gửi lỗi của booking Đã đặt lịch. Settings mới không tính lại lịch cũ. Output JSON có attempted/sent/failed/skipped/unknown. Exit **0** khi không có lỗi (kể cả không có mail đến hạn hoặc runner khác đang hoạt động), **1** khi SMTP thất bại, có unknown cần đối soát, lỗi cấu hình hoặc hạ tầng. Không in lỗi SMTP gốc, password, SQL hay connection URL. Transporter và pool đóng trong finally. Timeout connection/greeting 3 giây, socket 5 giây; không có vòng retry trong invocation.
+
+Runner lấy session advisory lock `(709,9)` trong database; runner đồng thời không lấy được lock sẽ kết thúc với skipped=1. Cách này tuần tự hóa toàn bộ command để ưu tiên tính đúng cho phạm vi bài. Trong mỗi occurrence, transaction lấy **owner → booking**, cùng thứ tự R7/settlement, rồi đọc lại current/trạng thái booking/channels/due/status ngay trước gửi. Giữ khóa tới khi SMTP trả kết quả và commit trạng thái; đổi/hủy phải chờ, hoặc nếu đổi/hủy đã commit trước thì runner bỏ occurrence cũ. Không sửa R7 hoặc tái tạo dữ liệu occurrence; lịch đã gửi/sentAt/attempts được giữ nguyên. Nếu unlock gặp lỗi, loại connection khỏi pool.
+
+**Giới hạn crash:** SMTP và PostgreSQL không có transaction chung. Trước SMTP, runner commit attempt `unknown` riêng qua connection thứ hai (cần pool ít nhất hai connection); booking vẫn được khóa trong transaction chính. Thành công cập nhật Đã gửi/sentAt/attempt sent cùng transaction; lỗi xác định cập nhật Gửi lỗi/sentAt null/attempt error, được retry invocation sau. Nodemailer transaction logger chỉ quan sát phản hồi 354 rồi bỏ toàn bộ text; mất ACK sau bước này ghi unknown, không tự retry. Crash trước SMTP hoặc sau SMTP nhưng trước commit cũng để lại unknown bền vững và chặn gửi lại; khi process chết, PostgreSQL giải phóng locks. Có thể giữ trạng thái Chưa gửi/Gửi lỗi dù thư đã được nhận. Operator phải đối soát SMTP/Mailpit và attempt trước khi giải quyết unknown; chưa có UI/command đối soát tự động. Không tuyên bố exactly-once qua mọi crash. SMTP acceptance cũng không chứng minh thư đã tới inbox cuối ở một dịch vụ mail bên ngoài.
+
+**Bằng chứng thực tế:** PostgreSQL 17 test biệt lập `gradstudio_dev_test`, Node **22.24.0**, Mailpit container `gradstudio-r9-mailpit` (`axllent/mailpit`, local SMTP 1025/UI 8025), Express test 3002, Vite production preview 4174. Không dùng SMTP cá nhân. `server/test-support/r9-mailpit-check.js` chạy npm command thật, kiểm tra delta số thư và recipient/subject/text từ Mailpit API, rồi đổi/hủy bằng API (không sửa trực tiếp status để tạo success):
+
+| Bước | Run ID | Kết quả |
+| --- | --- | --- |
+| Fresh seed, đúng hạn GS-1027 | `abd9d016-99ff-48ff-92c4-7753e188d07a` | attempted 1, sent 1, exit 0; Mailpit +1; đúng Linh, booking, 25/10 09:00, Phòng B |
+| Chạy lại | `83a96e53-a5a4-4401-84cc-54a0b1229c8b` | attempted 0; Mailpit không tăng; sentAt giữ nguyên |
+| PATCH sang 26/10 13:00; APP_NOW 25/10 13:00; SMTP port 1 từ chối | `75ebbd00-52c7-47b0-a131-1b1759078108` | attempted 1, failed 1, exit 1; Gửi lỗi, sentAt null |
+| Khôi phục Mailpit 1025 | `9fc56e6e-f75b-4c72-af0e-c9c314f39674` | Cùng occurrence ID, sent 1, exit 0; Mailpit +1 |
+| POST cancel; chạy lại | `c5486134-ea44-4d5b-b3b3-5c7d6f6b6a08` | attempted 0; không thêm thư; hai lịch sử gửi được giữ |
+
+Hai lần harness ban đầu đã gửi thư nhưng đối chiếu nhầm API development ở 3001; **không** dùng chúng làm bằng chứng pass. Sau khi chuyển cổng riêng, mailbox tăng 2→3→3→3→4→4; hai thư cũ do harness ban đầu, không phải duplicate của invocation nghiệm thu. Script tính delta để không xóa mail cũ.
+
+Tái chạy: dừng các test khác dùng cùng DB, tạo DB test theo mục 2, chạy Mailpit ở 1025/8025, rồi `node test-support/r9-mailpit-check.js --serve` từ server. Script chỉ cho tên DB kết thúc `_test`, reset fixtures và giữ API 3002 khi có --serve. Từ client chạy `npm run preview -- --config test-support/reminders-preview.config.js --host 127.0.0.1` để mở 4174. Bỏ --serve để API tự đóng sau checks. Không truyền DATABASE_URL development cho test/harness.
+
+Edge: đăng nhập Linh → chi tiết GS-1027 đã hủy, hai occurrence có nhãn lịch sử, subject/content giống Mailpit, giờ gửi `09:00 24/10/26` và `13:00 25/10/26`, Đã gửi, channels tài khoản/email; reload giữ nguyên. GS-1025/1023 có nhãn Lịch hiện hành (sent fixture cũ không phải bằng chứng SMTP mới). Chưa kiểm chứng browser loading/error/retry bằng fault injection vì quyền CDP bị từ chối; không tìm cách thay thế để vượt quyền. Loading/error+retry/empty có sẵn trong component và đã được giữ lại.
+
+Test đầu đỏ `959ce70`: endpoint thiếu trả 404 thay 200. Test đỏ bổ sung `15e4101`: mất kết nối sau DATA bị phân loại error thay unknown; implementation theo dõi 354 sửa lỗi mà không sửa assertion. Test offline có SMTP peer riêng cho refusal/lost ACK/hang; hai process runner độc lập; R7 cạnh tranh; failure ghi DB sau SMTP; unknown chặn retry; settings/channels/unpaid. Xem hai file `server/test/reminders.test.js` và `server/test/reminder-command.test.js`.
+
+Kết quả cuối Node 22.24.0: toàn bộ `npm test` backend **216/216** (~60.5 giây); frontend **13/13**; lint, production build, `git diff --check` pass. `npm ci --ignore-scripts --offline` pass trong thư mục tạm riêng (125 packages), không thay node_modules của dev server. Kiểm tra diff test: assertions của hai commit test đỏ giữ nguyên, chỉ thêm regression; function/trigger fault-injection được cleanup sau test. Một lần full suite trước cleanup đã fail vì function thử nghiệm còn sót, đã sửa setup/teardown và chạy lại toàn bộ đạt 216/216. Các API/preview process do nghiệm thu tạo đã dừng; không dừng dev server có sẵn.
+
 ## 9. Quyết định của product owner
 
 [FRONTEND.md](FRONTEND.md#quyết-định-của-product-owner) đang dẫn [bài trao đổi trong nhóm lớp](https://www.facebook.com/groups/wad.fit.hcmus/permalink/28572365245795609/), nhưng chưa ghi nội dung quyết định và ngày áp dụng. Chưa coi liên kết đơn lẻ này là bằng chứng của một quy tắc cụ thể.
@@ -429,8 +465,8 @@ Khi áp dụng giải đáp, ghi rõ: liên kết bài trả lời, ngày, quy�
 
 - API contract 05 còn thiếu đổi/hủy booking và ghi chú hoàn tiền ngoài hệ thống.
 - API contract 06: checkout deposit/final, callback/settlement và xem session đã có code/HTTP tests. Local merchant/secret có cấu hình nhưng chưa xác minh tính hợp lệ; chưa có sandbox transaction/test account được kiểm chứng hoặc toàn luồng browser thanh toán 70%.
-- API contract 07: xem nhắc lịch, SMTP và `npm run reminders`; thiếu các biến SMTP trong `.env.example`, chưa có bằng chứng Mailpit/R9.
+- R9 đã có API/runner và SMTP Mailpit thực tế (C12). Browser đã kiểm chứng nội dung, lịch sử và reload; chưa fault-inject loading/error/retry vì quyền CDP bị từ chối.
 - API contract 09: quản lý Admin và system settings. Schedule đã đọc settings từ DB nhưng chưa có API để Superadmin thay đổi.
-- R4, R6 và R7 có HTTP proof local. R8 có verification/settlement proof local, còn chờ sandbox acceptance. R9, S1/S4 trên các API chưa triển khai và test S3 với positive control thành công vẫn chưa hoàn tất. Constraints schema/fixture không thay thế kiểm tra nghiệp vụ qua HTTP.
+- R4, R6, R7, R9 có HTTP proof local. R8 có verification/settlement proof local, còn chờ sandbox acceptance. S1/S4 trên các API chưa triển khai và test S3 với positive control thành công vẫn chưa hoàn tất. Constraints schema/fixture không thay thế kiểm tra nghiệp vụ qua HTTP.
 - Chưa kiểm chứng toàn bộ G1–G11, restart process giữ dữ liệu mới hoặc browser payment/login recovery với VNPay Sandbox. Việc tạo lại Express app trong test không được coi là kiểm tra restart process thủ công.
 - Các bằng chứng/check request cho phần chưa triển khai trong bảng mục 5 cần bổ sung khi chức năng hoàn thành. Không tuyên bố hoàn thành PA#4 từ kết quả các nhóm test hiện có.

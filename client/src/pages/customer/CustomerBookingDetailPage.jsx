@@ -22,6 +22,9 @@ function BookingReminders({ bookingId }) {
         <ul className="m-0 grid list-none gap-3 p-0">
           {data.reminders.map((reminder) => (
             <li key={reminder.id} className="rounded-xl bg-slate-50 p-4">
+              <p className="font-semibold">{reminder.isCurrent ? 'Lịch hiện hành' : 'Lịch sử — lịch cũ đã ngừng hiệu lực'}</p>
+              <p>{reminder.subject}</p>
+              <p>{reminder.content}</p>
               <dl className="m-0 grid gap-2">
                 <BookingField label="Dự kiến gửi">
                   <time dateTime={reminder.scheduledSendAt}>{formatReminderTime(reminder.scheduledSendAt)}</time>

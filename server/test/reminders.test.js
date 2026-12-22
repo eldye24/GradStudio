@@ -73,4 +73,37 @@ test('R9/S4 reminder API, delivery and R7 history', {timeout:120000}, async t =>
     await pool.query("INSERT INTO gradstudio.reminder_attempts(id,reminder_id,run_id,attempted_at,outcome) VALUES('unknown','rem_1027_1','11111111-1111-1111-1111-111111111111',now(),'unknown')");
     let calls=0; await run({sendMail:async()=>{calls++;}}); assert.equal(calls,0);
   });
+  await t.test('R9 skips account-only/unpaid occurrences and settings never recalculate a saved due time',async()=>{
+    let calls=0; const transport={sendMail:async()=>{calls++;return {messageId:'ok'};}};
+    await pool.query("UPDATE gradstudio.reminders SET channels=ARRAY['account'] WHERE id='rem_1027_1'");
+    await run(transport);assert.equal(calls,0);
+    await pool.query("UPDATE gradstudio.reminders SET channels=ARRAY['email'] WHERE id='rem_1027_1'");
+    await pool.query("UPDATE gradstudio.bookings SET status='Chờ cọc 30%' WHERE id='GS-1027'");
+    await run(transport);assert.equal(calls,0);
+    await pool.query("UPDATE gradstudio.bookings SET status='Đã đặt lịch' WHERE id='GS-1027'");
+    await pool.query('UPDATE gradstudio.studio_settings SET reminder_hours_before=168');
+    await run(transport,config);assert.equal(calls,0);
+    await run(transport);assert.equal(calls,1);
+    assert.equal((await rows())[0].scheduled_send_at.toISOString(),'2026-10-24T02:00:00.000Z');
+  });
+  await t.test('R9 reschedule waits for SMTP and retains the old sent occurrence',async()=>{
+    let release,entered;const ready=new Promise(r=>entered=r),gate=new Promise(r=>release=r);
+    const sending=run({sendMail:async()=>{entered();await gate;return {messageId:'move-race'};}});
+    await ready;const moving=move().then(r=>r);release();await sending;await moving;
+    const history=await rows();assert.equal(history[0].email_status,'Đã gửi');assert.equal(history[0].is_current,false);
+    assert.equal(history[1].is_current,true);assert.equal(history[1].email_status,'Chưa gửi');
+  });
+  await t.test('R9 database failure after SMTP preserves durable unknown and releases runner locks',async t=>{
+    t.after(async()=>{
+      await pool.query('DROP TRIGGER IF EXISTS r9_fail_result ON gradstudio.reminders');
+      await pool.query('DROP FUNCTION IF EXISTS gradstudio.r9_fail_result()');
+    });
+    await pool.query(`CREATE OR REPLACE FUNCTION gradstudio.r9_fail_result() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'controlled result write failure'; END $$;
+      CREATE TRIGGER r9_fail_result BEFORE UPDATE ON gradstudio.reminders FOR EACH ROW EXECUTE FUNCTION gradstudio.r9_fail_result()`);
+    let calls=0;const transport={sendMail:async()=>{calls++;return {messageId:'accepted-before-db-failure'};}};
+    await assert.rejects(run(transport),/controlled result write failure/);assert.equal(calls,1);
+    assert.equal((await attempts())[0].outcome,'unknown');
+    await pool.query('DROP TRIGGER r9_fail_result ON gradstudio.reminders');
+    const result=await run(transport);assert.equal(result.unknown,1);assert.equal(calls,1);
+  });
 });

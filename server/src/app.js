@@ -8,11 +8,13 @@ import { chatRouter } from './routes/chat.js';
 import { bookingsRouter } from './routes/bookings.js';
 import { paymentsRouter } from './routes/payments.js';
 import { staffRouter } from './routes/staff.js';
+import { remindersRouter } from './routes/reminders.js';
 
 export function createApp({ apiRouter = express.Router(), pool, config } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '100kb' }));
+  if (pool && config) app.use('/api/reminders', remindersRouter({pool,config}));
   if (pool && config) app.use('/api/staff', staffRouter({pool,config}));
   if (pool && config) app.use('/api/auth', authRouter({pool,config}));
   if (pool) app.use('/api/catalog', catalogRouter({ pool }));
