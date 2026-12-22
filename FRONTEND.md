@@ -114,7 +114,20 @@ API kiểm tra lịch lại khi PATCH. Xung đột mới trả lý do và gợi 
 
 Seed hiện có hai photographer, một nhân viên trang điểm và Phòng B. Phòng khác chỉ xuất hiện khi API availability thực sự trả về. PATCH hiện hỗ trợ đổi người chụp/người trang điểm, giữ người chỉnh ảnh vì contract chưa có field để đổi retoucher.
 
-Nghiệm thu 22/12/2026 trên Edge với production build + Express tại cổng 4187, PostgreSQL test riêng từ seed mới. Thảo đổi GS-1027 sang 24/10/2026, thấy Mai bận 08:00–12:00 và nút lưu bị khóa. Chọn gợi ý trang điểm 13:00–14:00, chụp 14:00–16:00, lưu và reload thấy lịch mới. Sau hủy với lý do và reload, trạng thái là Đã hủy. Các bước browser đổi photographer/phòng/số người và hiển thị khóa thanh toán còn chưa chạy riêng trong lượt này. Test HTTP đã kiểm tra các nhánh tương ứng. GET reminders và SMTP được thực hiện ở R9.
+Nghiệm thu 22/12/2026 trên Edge với production build + Express tại cổng 4187, PostgreSQL test riêng từ seed mới. Thảo đổi GS-1027 sang 24/10/2026, thấy Mai bận 08:00–12:00 và nút lưu bị khóa. Chọn gợi ý trang điểm 13:00–14:00, chụp 14:00–16:00, lưu và reload thấy lịch mới. Sau hủy với lý do và reload, trạng thái là Đã hủy.
+
+Lượt bổ sung cùng ngày chạy trên Node 22.24.0 đã kiểm tra trực tiếp toàn bộ các điều khiển còn lại. Nhân sự và phòng bổ sung chỉ được tạo trong database test riêng và được đọc qua API thật.
+
+| Thao tác trên Edge | Kết quả |
+| --- | --- |
+| Chọn Staff 3, Hà thử R7 và Phòng thử R7 trên GS-1027, lưu và reload | Giữ đúng ba lựa chọn. Task, reservation và reminder trong database khớp lịch đã lưu. |
+| Nhập 1001 người cho Kỷ yếu lớp | Hiện lỗi từ 1 đến 1000, nút lưu bị khóa. |
+| Đổi từ 30 thành 35 người, lưu và reload | Hiện tổng 12.250.000đ, cọc 3.675.000đ, còn lại 8.575.000đ. PATCH vẫn gửi lịch đầy đủ. |
+| Có phiên cọc hoặc số dư còn hạn, thử đổi và hủy | Cả bốn thao tác hiện lỗi cùng deadline thực 2026-12-22T16:35:59Z. Giữ số người/ngày/lý do đang nhập. Database giữ nguyên toàn bộ dữ liệu. |
+| Phiên test được chuyển sang hết hạn, thử lại | GS-1024 đổi được thành 36 người. GS-1023 hiện đúng khóa Chụp ảnh khi đổi và hủy được với lý do đã nhập, reload thấy Đã hủy. |
+| Double-click Lưu thay đổi sau hết hạn cọc | Có đúng một PATCH thành công, reload giữ 36 người và tổng 12.600.000đ. |
+
+Các kiểm tra bổ sung đều pass. Nghiệm thu dữ liệu reminder cho R7 được ghi cùng kết quả tại BACKEND.md C11. GET reminders và SMTP được thực hiện ở R9.
 
 ## Luồng thanh toán
 
