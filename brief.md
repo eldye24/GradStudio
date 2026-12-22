@@ -1739,3 +1739,91 @@ Nêu:
 
 Chỉ tuyên bố hoàn thành phạm vi G8 của nhiệm vụ.
 Không tuyên bố hoàn thành toàn bộ R6, S4 hoặc PA#4.
+
+## Prompt 18:
+MỤC TIÊU
+
+Hoàn thiện tích hợp frontend G8 với Express. Nhân viên được giao có thể xem công việc, cập nhật trạng thái, upload và xem ảnh preview. Khách sở hữu booking có thể mở gallery và xem ảnh cả sau khi reload.
+
+Backend G8 đã triển khai task, upload và đọc ảnh riêng tư theo docs/api/08-staff.md. Màn Staff và Customer hiện đưa photo.url
+trực tiếp vào img.src, nên request ảnh không mang JWT.
+
+Giới hạn nhiệm vụ vào tích hợp frontend G8 và tài liệu liên quan. API lưu lựa chọn ảnh, giao/nhận ảnh, thay đổi thanh toán và quản trị thuộc các nhiệm vụ sau. Nếu phát hiện lỗi backend chặn G8, chỉ rõ request và phản hồi thực tế để xác định phần cần sửa riêng.
+
+1. ĐỌC VÀ ĐỐI CHIẾU
+
+Đọc AGENT.md, docs/api/08-staff.md, docs/api/README.md, FRONTEND.md và phần G8/C8 trong BACKEND.md.
+
+Kiểm tra git status và xem:
+- client/src/api/apiFetch.js
+- client/src/api/useApiResource.js
+- client/src/context/AuthContext.jsx và ProtectedRoute.jsx
+- client/src/pages/staff/StaffJobsPage.jsx
+- client/src/pages/staff/StaffJobDetailPage.jsx
+- client/src/pages/staff/StaffPreviewGallery.jsx
+- client/src/pages/customer/CustomerGalleryPage.jsx
+
+Làm theo quy trình checkpoint và commit trong AGENT.md, chỉ stage file thuộc nhiệm vụ.
+Không commit env, token, ảnh upload hoặc cấu hình bí mật.
+
+2. TẢI ẢNH RIÊNG TƯ QUA API
+
+Tạo một component hoặc hook dùng chung cho Staff và Customer.
+Chọn cách tích hợp gọn nhất với API client hiện có.
+
+- Gọi GET /api/bookings/{bookingId}/previews/{photoId} qua đường dẫn tương đối, gửi Authorization: Bearer <token>.
+- Giới hạn request ảnh vào route preview cùng origin. Kiểm tra URL trước khi gắn token và không đi theo redirect tới nơi khác.
+- Giữ cơ chế xử lý 401 dùng chung của AuthContext, bao gồm bảo vệ phiên mới nếu phản hồi 401 đến muộn từ phiên cũ.
+- apiFetch hiện đọc JSON. Nếu bổ sung chế độ trả Blob, chỉ đọc Blob khi request ảnh thành công. API request bình thường và error envelope vẫn được đọc như trước.
+- Chấp nhận đúng kiểu ảnh JPEG, PNG hoặc WebP theo contract.
+- Dùng URL.createObjectURL để hiển thị bytes ảnh qua img.
+- Hủy request khi đổi ảnh, đổi booking, đổi token hoặc unmount. Bỏ qua phản hồi cũ và thu hồi blob URL bằng URL.revokeObjectURL.Khi đổi người dùng, ảnh của phiên trước phải biến mất ngay.
+- Giữ trạng thái đang tải, lỗi ảnh và thử lại. 403 hiện lỗi quyền truy cập, 404 hiện ảnh không còn khả dụng. Một ảnh lỗi không làm hỏng cả gallery và không gây vòng lặp tải lại.
+
+Giữ ảnh catalog công khai theo cách hiện tại. Ảnh preview riêng tư phải đi qua API có xác thực. Token chỉ nằm trong header, không nằm trong URL ảnh, log hoặc nội dung hiển thị.
+
+3. TÍCH HỢP CÁC MÀN HÌNH
+
+Staff:
+- Kiểm tra danh sách, chi tiết và thao tác cập nhật trạng thái công việc dùng Express thật, có phản hồi rõ khi backend khóa task.
+- Giữ multipart FormData với field photos và để trình duyệt tự đặt multipart boundary.
+- Khi upload thành công, ảnh mới hiển thị ngay và không bị nhân đôi. Kiểm tra reload vẫn lấy gallery chính xác từ booking GET.
+- Hiển thị lỗi 400/413 theo thông tin server trả về. Với 409, hiển thị lý do booking không thể nhận ảnh. Giữ file đã chọn khi lỗi có thể thử lại, xóa input sau khi upload thành công.
+
+Customer:
+- Thay chỗ dùng img.src trực tiếp bằng cách tải có xác thực.
+- Hiển thị được ảnh seed lẫn ảnh nhân viên vừa tải.
+- Giữ layout và hành vi gallery hiện tại. Không tạo dữ liệu giả để mô phỏng API lưu lựa chọn ảnh hoặc nhận ảnh.
+
+4. KIỂM THỬ
+
+Thêm test hồi quy tập trung vào hành vi mới, theo công cụ kiểm thử
+frontend hiện có. Ưu tiên:
+- Request ảnh đi đúng route với Bearer và đọc bytes ảnh.
+- URL ngoài phạm vi bị từ chối trước khi gửi token.
+- Phản hồi lỗi vẫn giữ status và error envelope.
+- 401 đi qua cơ chế chung, kể cả khi phiên đã thay đổi.
+- Request cũ và blob URL được dọn đúng khi đổi người dùng/ảnh hoặc rời trang, nếu kiểm tra được bằng công cụ hiện có.
+
+Chạy test mới, test client hiện có, npm run build và git diff --check.
+Nếu phát hiện một kiểm tra đang lỗi từ baseline, ghi rõ bằng chứng.
+
+Kiểm tra trên trình duyệt với Express thật và database kiểm thử:
+1. Đăng nhập Tuấn, mở công việc của GS-1027.
+2. Đổi trạng thái công việc hợp lệ, rồi upload một ảnh thật.
+3. Thấy ảnh mới trên màn Staff, reload và xác nhận ảnh vẫn hiện.
+4. Đăng nhập Linh, mở gallery của booking và thấy đúng ảnh.
+5. Thử với tài khoản không có quyền và thử phiên hết hiệu lực. Xác nhận ảnh không hiển thị và UI xử lý đúng 403/401.
+6. Kiểm tra ảnh seed cũng mở được bằng cùng cách.
+
+Chỉ seed database kiểm thử biệt lập nếu cần. Không reset database phát triển hoặc dừng tiến trình của người dùng. Nếu môi trường chặn browser test, ghi rõ phần đã kiểm tra và phần chưa xác minh.
+
+5. TÀI LIỆU VÀ BÀN GIAO
+
+- Cập nhật FRONTEND.md về route G8, cách tải ảnh, và kết quả kiểm chứng.
+- Chỉ cập nhật trạng thái frontend trong BACKEND.md theo bằng chứng thực tế. Giữ rõ API chọn ảnh và giao/nhận ảnh vẫn là phần riêng.
+- Lưu prompt thực tế trong brief.md và thêm một entry dưới PA#4 trong AI-LOG.md. Ghi tool, yêu cầu, kết quả kiểm tra và hash đúng.
+- Nếu phát hiện lỗi trong quá trình làm, ghi test/request phát hiện, yêu cầu sửa và commit tương ứng. Không bịa lần chạy hay lỗi.
+- Đối chiếu git diff -- server/test và trạng thái Git cuối.
+
+Báo cáo cuối ghi các màn hình đã chạy, kết quả test/build, những bước đã thử trên trình duyệt, hash commit và phần còn thiếu.
