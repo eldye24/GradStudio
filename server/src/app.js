@@ -1,3 +1,4 @@
+import { adminRouter } from './routes/admin.js';
 import express from 'express';
 import { errorHandler } from './middleware/error-handler.js';
 import { notFound } from './middleware/not-found.js';
@@ -22,8 +23,10 @@ export function createApp({ apiRouter = express.Router(), pool, config } = {}) {
   if (pool && config) app.use('/api/conversations', chatRouter({ pool,config }));
   if (pool && config) app.use('/api/bookings', bookingsRouter({ pool,config }));
   if (pool && config) app.use('/api/payments', paymentsRouter({ pool,config }));
+  if (pool && config) app.use('/api/admin', adminRouter({pool,config}));
   app.use('/api', apiRouter);
   app.use(notFound);
   app.use(errorHandler);
   return app;
 }
+
