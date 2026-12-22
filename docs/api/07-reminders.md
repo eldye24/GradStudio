@@ -207,6 +207,8 @@ After the independently seeded due-reminder check above, GET /api/reminders?book
 
 ## Changes
 
+- 2026-12-22 — Clarify slow SMTP coordination with R7: keep owner → booking locks through SMTP, but bound database lock waits at 2 seconds, ahead of the 3-second query deadline. Contending API mutations return shared 503 RESOURCE_BUSY with Retry-After: 2 and rollback; reminder sending/history remain serialized and retries are explicit.
+
 - 2026-12-12 — Select npm run reminders and per-invocation retry of due unsent/failed current occurrences, with no resend after success or mail for cancelled bookings. Add isCurrent to the envelope records so reschedule/cancellation can disable every old occurrence while preserving sent history and create a fresh one. Define due/retry/repeat-run checks using APP_NOW; actual SMTP delivery remains to verify.
 
 - 2026-12-12 — Replace cross-file GS-1024 reminder dependency with independently seeded rem_1027_1 (25/10 09:00, due 24/10 02:00Z); include logins and a customer2 refusal. Require actual SMTP mail with booking/time/place, no resend and no cancelled-booking mail (R9/S4); mark runner and failed-send retry/history decisions open instead of simulating delivery.

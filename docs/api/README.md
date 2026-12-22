@@ -117,6 +117,7 @@ Every `4xx` and `5xx` response across `/api` returns the following single JSON e
 | `PAYMENT_REFERENCE_MISMATCH` | `409` | Signed reference/order/transaction binding conflicts with a persisted session or transaction. |
 | `PAYMENT_RECONCILIATION_REQUIRED` | `409` | Further checkout blocked by captured funds or provider review risk requiring offline reconciliation. |
 | `INTERNAL_ERROR` | `500` | Unexpected server error; no stack traces, queries or secrets in responses. |
+| `RESOURCE_BUSY` | `503` | Database lock contention exceeded the bounded wait. Retry the operation after the `Retry-After: 2` seconds response header; the refused transaction is rolled back. |
 
 ## 5. HTTP Status Codes
 
@@ -131,6 +132,7 @@ Every `4xx` and `5xx` response across `/api` returns the following single JSON e
 | `409 Conflict` | State, timing, or resource conflict | Staff/room schedule overlap (`SCHEDULE_CONFLICT`), expired proposal (`PROPOSAL_EXPIRED`), unaccepted proposal (`PROPOSAL_NOT_ACCEPTED`), active payment lock (`PENDING_PAYMENT_BLOCK`), expired payment window (`PAYMENT_WINDOW_EXPIRED`), duplicate payment (`DUPLICATE_PAYMENT`), locked photo selection/delivery/task (`PHOTO_SELECTION_LOCKED`, `DELIVERY_LOCKED`, `TASK_LOCKED`), or duplicate email. |
 | `413 Payload Too Large` | Upload exceeds a limit | `VALIDATION_ERROR` envelope; `details` may identify only `photos` if parsing stopped at the limit. |
 | `500 Internal Server Error` | Server error | Unexpected errors on any API endpoint use `INTERNAL_ERROR`; malformed input must not become 500. |
+| `503 Service Unavailable` | Temporary resource contention | PostgreSQL lock wait exceeds 2 seconds, including booking mutations waiting for an SMTP reminder. Returns `RESOURCE_BUSY`, a safe retry message, `details: []`, and `Retry-After: 2`. Other database failures are not classified as contention. |
 
 ## 6. Endpoint Index
 
@@ -225,6 +227,8 @@ Still outstanding: working merchant sandbox credentials and merchant configurati
 ---
 
 ## Changes
+
+- 2026-12-22 — R9 slow-SMTP follow-up: define retryable 503 RESOURCE_BUSY for bounded PostgreSQL lock waits, before the existing 3-second query/statement deadlines. Transactions roll back before the response; callers retry explicitly rather than receiving a generic 500 or silently replaying mutations.
 
 - 2026-12-22 — Record the offline GS-1025 final-delivery fixture and use its pre-paid seed state for the standalone 05 delivery flow.
 

@@ -1607,6 +1607,8 @@ Booking status is not an editable field. Server-controlled status supplied along
 
 ## Changes
 
+- 2026-12-22 — PATCH/reschedule and POST/cancel may receive the shared 503 RESOURCE_BUSY envelope with Retry-After: 2 when an ongoing reminder or another transaction holds a required lock for over 2 seconds. No booking mutation is committed by the refused request; retry explicitly after the holder finishes. Successful and business-conflict responses remain unchanged.
+
 - 2026-12-22 — Document 04's structured slot suggestions on the first PATCH schedule-conflict detail so Admin can choose a new slot if availability changes after the preview.
 
 - 2026-12-22 — Add `editingCompleted` to booking detail GET so the Admin form can explain the final delivery lock before submission. PATCH and POST delivery responses stay the same.
