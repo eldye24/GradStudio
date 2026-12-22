@@ -222,6 +222,8 @@ Bằng chứng bổ sung trong `bookings.test.js`: kiểm tra quyền, dữ li�
 
 ### C8 — Kiểm tra G8 từ seed mới
 
+Frontend Staff và Customer đã tích hợp đọc preview qua Bearer và blob URL. Kiểm chứng ngày 2026-12-22 trên Edge, Express và PostgreSQL 17 gồm cập nhật task, upload PNG, hiển thị sau reload, ảnh seed và phản hồi 403/401. API lưu lựa chọn và giao/nhận ảnh vẫn thuộc contract 05. Xem [kết quả kiểm tra frontend](FRONTEND.md#g8--công-việc-staff-và-ảnh-preview).
+
 Sau khi seed và khởi động server, đăng nhập Tuấn, Linh, `customer2` và `staff3` theo request C1 với email tương ứng trong mục 3. Dùng token Tuấn để hoàn thành task chụp ảnh của GS-1027.
 
 ```http
@@ -379,7 +381,6 @@ Khi áp dụng giải đáp, ghi rõ: liên kết bài trả lời, ngày, quy�
 - API contract 05 còn thiếu đổi/hủy booking, chọn ảnh và giao/nhận ảnh. POST/list/detail đã có HTTP proof R2/R3/S1/S4; chưa có ghi chú hoàn tiền ngoài hệ thống.
 - API contract 06: checkout deposit/final, callback/settlement và xem session đã có code/HTTP tests. Local merchant/secret có cấu hình nhưng chưa xác minh tính hợp lệ; chưa có sandbox transaction/test account được kiểm chứng hoặc toàn luồng browser thanh toán 70%.
 - API contract 07: xem nhắc lịch, SMTP và `npm run reminders`; thiếu các biến SMTP trong `.env.example`, chưa có bằng chứng Mailpit/R9.
-- Frontend còn thiếu bước tải ảnh preview qua Bearer token và hiển thị bằng blob URL. Kiểm chứng HTTP của API nằm ở C8.
 - API contract 09: quản lý Admin và system settings. Schedule đã đọc settings từ DB nhưng chưa có API để Superadmin thay đổi.
 - R4 có HTTP proof local; R8 có verification/settlement proof local nhưng thiếu sandbox acceptance. R5–R7/R9 và S1/S4 trên các API còn thiếu, test S3 với positive control thành công vẫn chưa hoàn tất. Constraints schema/fixture không thay thế kiểm tra nghiệp vụ qua HTTP.
 - Chưa kiểm chứng toàn bộ G1–G11, restart process giữ dữ liệu mới hoặc browser payment/login recovery với VNPay Sandbox. Việc tạo lại Express app trong test không được coi là kiểm tra restart process thủ công.
