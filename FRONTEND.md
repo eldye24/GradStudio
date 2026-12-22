@@ -51,8 +51,8 @@ Nếu đổi origin/cổng truy cập, cần đăng nhập lại. Luồng thanh 
 | `/my-bookings/:id` | Customer | G7 | `GET /api/bookings/{id}`, `GET /api/reminders?bookingId={id}`, `POST /api/payments/checkout` |
 | `/payment/vnpay-return` | Customer | G7, G9 | `POST /api/payments/callback` (raw signed query) |
 | `/staff/jobs` | Staff | G8 | `GET /api/staff/tasks` |
-| `/staff/jobs/:id` | Staff | G8 | `GET /api/staff/tasks`, `PATCH /api/staff/tasks/{taskId}`, `GET /api/bookings/{bookingId}`, `POST /api/bookings/{bookingId}/previews` |
-| `/gallery/:bookingId` | Customer | G9 | `GET /api/bookings/{bookingId}`, `PUT /api/bookings/{bookingId}/selected-photos`, `POST /api/payments/checkout`, `POST /api/bookings/{bookingId}/confirm-delivery` |
+| `/staff/jobs/:id` | Staff | G8 | `GET /api/staff/tasks`, `PATCH /api/staff/tasks/{taskId}`, `GET /api/bookings/{bookingId}`, `POST /api/bookings/{bookingId}/previews`, `GET /api/bookings/{bookingId}/previews/{photoId}` |
+| `/gallery/:bookingId` | Customer | G8 (xem preview), G9 | `GET /api/bookings/{bookingId}`, `GET /api/bookings/{bookingId}/previews/{photoId}`, `PUT /api/bookings/{bookingId}/selected-photos`, `POST /api/payments/checkout`, `POST /api/bookings/{bookingId}/confirm-delivery` |
 | `/admin/bookings` | Admin | G10 | `GET /api/bookings` |
 | `/admin/bookings/:id` | Admin | G10 | `GET /api/bookings/{id}`, `PATCH /api/bookings/{id}`, `POST /api/schedule/check`, `POST /api/bookings/{id}/cancel`, `PATCH /api/bookings/{id}/final-delivery` |
 | `/admin/accounts` | Superadmin | G11 | `GET /api/admin/accounts`, `POST /api/admin/accounts` |
@@ -65,9 +65,24 @@ Bảng màn hình trên mô tả các API giao diện gọi, không khẳng đ�
 | Nghiệp vụ | Trạng thái tích hợp |
 | --- | --- |
 | Xem dịch vụ, đăng nhập, tư vấn, chốt giờ, kiểm tra lịch, tạo/xem booking | Đã có API Express tương ứng; cần kiểm tra hành trình người dùng trên trình duyệt trước nghiệm thu. |
-| Cọc 30%, trả 70% và nhận kết quả VNPay | Đã nối checkout/return với Express; chưa ghi nhận nghiệm thu thanh toán sandbox thật cho cả hai đợt. Chuẩn bị điều kiện trả 70% còn phụ thuộc API công việc/chọn ảnh. |
-| Công việc Staff, upload/xem preview, chọn ảnh, giao/nhận ảnh | Có giao diện; API tương ứng chưa hoàn tất. |
+| Cọc 30%, trả 70% và nhận kết quả VNPay | Đã nối checkout/return với Express. Chưa ghi nhận nghiệm thu thanh toán sandbox thật cho cả hai đợt. Điều kiện trả 70% còn phụ thuộc API chọn ảnh. |
+| Công việc Staff và upload/xem preview | Đã nối Express cho danh sách, cập nhật trạng thái, upload và xem preview của Staff được giao và Customer sở hữu booking. |
+| Chọn ảnh và giao/nhận ảnh | Giao diện có sẵn. Tích hợp API thuộc nhiệm vụ tiếp theo. |
 | Đổi/hủy booking, xem nhắc lịch, quản lý Admin và settings | Có giao diện; API tương ứng chưa hoàn tất. |
+
+## G8 — Công việc Staff và ảnh preview
+
+Staff tải công việc và lý do khóa từ Express. Upload gửi `FormData` với field `photos` và boundary do trình duyệt đặt. Ảnh mới được gộp theo ID từ phản hồi upload. Khi mở lại trang, cả Staff và Customer tải danh sách từ booking GET.
+
+Hai gallery dùng chung `IntersectionObserver`. Client bắt đầu request ảnh khi ô ảnh cách vùng nhìn tối đa 300 px theo chiều dọc. Client kiểm tra đường dẫn tương đối thuộc route `/api/bookings/{bookingId}/previews/{photoId}` trước khi gửi Bearer và từ chối redirect. Request thành công nhận JPEG, PNG hoặc WebP và tạo blob URL cho `img`. Blob đã tải được giữ khi cuộn qua lại trong cùng gallery. Khi đổi ảnh, booking, phiên đăng nhập hoặc rời gallery, component hủy request và thu hồi blob URL. Mỗi ảnh có trạng thái tải, lỗi và thử lại riêng. `403` báo thiếu quyền, `404` báo ảnh không còn khả dụng, còn `401` đi qua xử lý phiên chung.
+
+Kiểm tra ngày 2026-12-22 trên Edge headless, Vite preview, Express và PostgreSQL 17 với seed biệt lập. Tuấn mở `/staff/jobs` và công việc chụp GS-1027, đổi trạng thái sang **Hoàn thành**, tải một PNG và vẫn thấy đúng một ảnh sau reload. Task chỉnh ảnh hiển thị lý do khóa. Khi rời chi tiết công việc, request nhận tín hiệu hủy và blob URL được thu hồi. Linh mở `/gallery/GS-1027` và thấy ảnh vừa tải sau reload, đồng thời mở được ảnh seed tại `/gallery/GS-1023`. Customer khác bị từ chối với `403`. JWT hết hạn tại request preview trả `401`, xóa phiên và đưa khách về đăng nhập. Thử lại ảnh sau `403` hiển thị ảnh khi có quyền hợp lệ.
+
+Kiểm tra quyền cấp ảnh bằng cách thay header riêng của request preview trong trình duyệt để Express trả `403` hoặc `401` thật. Với ID ảnh không tồn tại, Express trả `404` và gallery hiển thị lý do. Một phản hồi `401` của Linh được giữ lại đến sau khi đăng xuất và đăng nhập `customer2` trong cùng ứng dụng. Phiên `customer2` vẫn hoạt động khi phản hồi cũ được trả cho client.
+
+Từ `client/`, chạy `node --test test/*.test.mjs`, `npm run lint` và `npm run build`. Lần kiểm tra này đạt 8/8 test, lint và build đều thành công.
+
+Đo trên Edge headless với cửa sổ 1280 × 800 và fixture 100 ảnh cho mỗi vai trò. Trước bản sửa, cả hai gallery gửi 100 request khi mở. Sau bản sửa, Customer gửi 12 request và Staff gửi 8 request khi mở. Ảnh cuối được tải và hiển thị khi cuộn tới cuối. Cuộn lại đầu trang dùng lại ảnh đã tải.
 
 ## Luồng thanh toán
 
@@ -103,7 +118,7 @@ Liên kết về booking/thư viện tải lại dữ liệu mới từ API. G�
 
 Giao diện dùng AuthContext chung, lưu phiên trong localStorage và gửi Bearer token qua API client. Đăng xuất xóa phiên cục bộ. Khi token bị từ chối, ứng dụng yêu cầu đăng nhập lại và hiển thị thông báo; chỉ quay về route phù hợp vai trò. Lý do nghiệp vụ và lỗi theo field được lấy từ server.
 
-Ảnh preview là dữ liệu riêng tư: việc hiển thị cần request có xác thực, chẳng hạn fetch bằng Bearer rồi tạo blob URL. Luồng này cần được hoàn thiện và kiểm tra khi triển khai API preview; URL ảnh trong bảng API không tự chứng minh ảnh đã mở được.
+Hai gallery Staff và Customer đã tích hợp request ảnh riêng tư với Bearer token. Kết quả kiểm tra quyền truy cập và hết phiên được ghi ở [mục G8](#g8--công-việc-staff-và-ảnh-preview).
 
 ## Quyết định của product owner
 
@@ -117,5 +132,5 @@ Repository đang dẫn [bài trao đổi trong nhóm lớp](https://www.facebook
 ## Chưa hoàn thành
 
 - Các nghiệp vụ còn thiếu API thật theo bảng trạng thái và [BACKEND.md mục 10](BACKEND.md#10-chưa-hoàn-thành).
-- Hiển thị preview có xác thực và kiểm tra toàn bộ G1–G11 trên Express.
+- Nghiệm thu toàn bộ hành trình G1–G11 trên Express. Kết quả kiểm tra riêng G8 nằm ở [mục G8](#g8--công-việc-staff-và-ảnh-preview).
 - Nghiệm thu VNPay sandbox cho cả 30%/70%, khôi phục đăng nhập khi quay về cổng và kiểm tra dữ liệu sau restart server.

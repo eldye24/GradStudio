@@ -1,13 +1,42 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../api/apiFetch.js'
 import { useAuth } from '../context/AuthContext.jsx'
 
+const waitingPreviews = new Map()
+let previewObserver
+
+function observePreview(element, onNearViewport) {
+  previewObserver ??= new IntersectionObserver((entries, observer) => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue
+      const load = waitingPreviews.get(target)
+      waitingPreviews.delete(target)
+      observer.unobserve(target)
+      load?.()
+    }
+  }, { rootMargin: '300px 0px' })
+
+  waitingPreviews.set(element, onNearViewport)
+  previewObserver.observe(element)
+  return () => {
+    waitingPreviews.delete(element)
+    previewObserver.unobserve(element)
+  }
+}
+
 function PreviewRequest({ path, token, alt, className }) {
+  const placeholder = useRef(null)
+  const [shouldLoad, setShouldLoad] = useState(() => typeof IntersectionObserver === 'undefined')
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState(null)
 
   useEffect(() => {
-    if (!token) return
+    if (!token || shouldLoad) return
+    return observePreview(placeholder.current, () => setShouldLoad(true))
+  }, [token, shouldLoad])
+
+  useEffect(() => {
+    if (!token || !shouldLoad) return
     const controller = new AbortController()
     let objectUrl
 
@@ -25,9 +54,10 @@ function PreviewRequest({ path, token, alt, className }) {
       controller.abort()
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [path, token, attempt])
+  }, [path, token, attempt, shouldLoad])
 
   if (!token) return null
+  if (!shouldLoad) return <div ref={placeholder} className={className} aria-hidden="true" />
   const current = result?.attempt === attempt ? result : null
 
   if (current?.src) {
