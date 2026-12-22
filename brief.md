@@ -1827,3 +1827,99 @@ Chỉ seed database kiểm thử biệt lập nếu cần. Không reset database
 - Đối chiếu git diff -- server/test và trạng thái Git cuối.
 
 Báo cáo cuối ghi các màn hình đã chạy, kết quả test/build, những bước đã thử trên trình duyệt, hash commit và phần còn thiếu.
+
+## Prompt 19:
+Hoàn thiện R5 và phần chọn ảnh của G9 bằng endpoint:
+
+PUT /api/bookings/{bookingId}/selected-photos
+
+Khách sở hữu booking chọn ảnh preview, lưu thành công trên giao diện, reload vẫn thấy lựa chọn đã lưu. Luồng checkout 70% hiện có phải nhận được lựa chọn vừa lưu và áp dụng đúng các điều kiện thanh toán.
+
+Phạm vi gồm endpoint, frontend cần thiết để nối endpoint, test và tài liệu. Giao/nhận ảnh, đổi/hủy booking, SMTP, quản trị và thay đổi luồng VNPay nằm ngoài nhiệm vụ này.
+
+1. ĐỌC CODE VÀ KIỂM TRA BASELINE
+
+Đọc AGENT.md, rubric PA#4, docs/api/README.md và phần selected-photos trong docs/api/05-bookings.md. Đọc điều kiện checkout và settlement 70% trong docs/api/06-payments.md.
+
+Kiểm tra:
+- Booking router/service/data access và auth middleware hiện có.
+- Schema photo_selections, preview_photos và booking projections.
+- Payment checkout/settlement, thứ tự khóa hiện tại và cách xác định remainingPaid từ payment evidence.
+- CustomerGalleryPage.jsx, BookingCheckout.jsx và frontend API client.
+- Các test booking/payment và fixture GS-1023, GS-1025.
+
+Kiểm tra git status và giữ thay đổi của người dùng. Tuân thủ quy trình checkpoint và commit trong AGENT.md. Chỉ stage file thuộc nhiệm vụ. Không để lộ secret hoặc chạy seed trên database phát triển.
+
+2. TRIỂN KHAI API ĐÚNG CONTRACT
+
+Request JSON:
+{ "selectedPhotoIds": ["prv_01", "prv_02"] }
+
+Quyền và điều kiện:
+- Chỉ Customer sở hữu booking được lưu.
+- Token thiếu, không hợp lệ hoặc account inactive trả 401.
+- Sai role hoặc sai chủ booking trả 403.
+- Booking ID hợp lệ nhưng không tồn tại trả 404.
+- Booking phải "Đã đặt lịch" và task Chụp ảnh phải "Hoàn thành". Sai trạng thái trả 409 INVALID_STATE_TRANSITION theo contract.
+- Khi khoản 70% đã được áp dụng, trả 409 PHOTO_SELECTION_LOCKED và giữ nguyên lựa chọn. Đối chiếu ví dụ đã trả 70% trong contract.
+- Khi checkout 70% đang mở nhưng chưa thanh toán thành công, khách vẫn được thay lựa chọn.
+- Khoản nhận sau hạn hoặc khoản chưa áp dụng không được dùng làm bằng chứng remainingPaid.
+
+Validation:
+- selectedPhotoIds là mảng chuỗi, mỗi ID hợp lệ, không trùng.
+- [] trả 400 PHOTO_SELECTION_EMPTY.
+- Vượt editedPhotoLimit của booking trả 400 PHOTO_LIMIT_EXCEEDED.
+- ID không tồn tại hoặc thuộc gallery khác trả 400 theo contract, có field error tương ứng. Không nhận giới hạn, quyền hay trạng thái do client tự gửi làm dữ liệu đáng tin.
+- Validate path/body theo quy ước chung và giữ error envelope hiện có.
+
+Response thành công 200 có đúng các field: bookingId, selectedCount, editedPhotoLimit, selectedPhotoIds,
+remainingPaymentLocked, remainingPaymentLockReason, updatedAt.
+3. LƯU NHẤT QUÁN VÀ TÍCH HỢP VỚI THANH TOÁN
+
+- Dùng schema photo_selections hiện có và truy vấn tham số hóa.
+- Thay toàn bộ lựa chọn trong một transaction. Giữ thứ tự ID theo request và trả cùng thứ tự trong booking GET.
+- Tái sử dụng thứ tự khóa của checkout/settlement. Đọc lại trạng thái, quyền và bằng chứng đã trả 70% sau khi lấy khóa cần thiết.
+- Nếu lưu ảnh thắng trước, settlement áp dụng lên lựa chọn mới nhất. Nếu settlement thắng trước, request lưu ảnh trả PHOTO_SELECTION_LOCKED.
+- Nếu một thao tác ghi thất bại giữa chừng, giữ nguyên toàn bộ lựa chọn cũ. Không để lại trạng thái xóa hoặc thêm một phần.
+- Booking GET và response PUT thống nhất về lựa chọn, timestamp và điều kiện mở thanh toán. Tái sử dụng projection hiện có khi phù hợp.
+- Lưu ảnh không đánh dấu đã thanh toán, không hoàn thành booking và không tự chuyển trạng thái công việc Chỉnh ảnh.
+
+4. KIỂM TRA GIAO DIỆN
+
+Tận dụng form trong CustomerGalleryPage.jsx và cơ chế gọi API hiện có.
+
+- Trạng thái nút và lý do khóa phù hợp với dữ liệu booking/task.
+- Lưu thành công cập nhật số ảnh đã lưu và điều kiện thanh toán từ server. Reload lấy lại đúng dữ liệu đã lưu.
+- Hiện lỗi server trả về. Giữ lựa chọn đang sửa khi lỗi có thể thử lại. Nếu server báo đã thanh toán và khóa lựa chọn, đồng bộ lại dữ liệu để giao diện thể hiện đúng trạng thái.
+- Giữ xử lý 401 dùng chung và tránh gửi lặp khi đang lưu.
+- Giữ cơ chế tải ảnh preview có Bearer và tải theo vùng nhìn đã triển khai cho G8.
+
+5. TEST TRƯỚC VÀ KIỂM CHỨNG
+
+Viết test HTTP tên bắt đầu bằng R5, dùng PostgreSQL test biệt lập.
+Chạy để xác nhận fail đúng lý do, commit test đỏ, rồi viết và commit implementation riêng. Ghi lại hash tương ứng. Kiểm tra diff
+server/test sau khi triển khai, giữ nguyên các assertion đã có.
+
+Bao phủ ít nhất:
+- GS-1023 lưu ảnh hợp lệ, thay lựa chọn và GET trả đúng dữ liệu.
+- Chọn đúng giới hạn được chấp nhận, vượt một ảnh bị từ chối.
+- Mảng rỗng, sai kiểu, trùng ID, ảnh không tồn tại, ảnh booking khác.
+- Chủ booking thành công. Customer khác, role khác và token không hợp lệ bị từ chối. Các request bị từ chối không thay đổi dữ liệu.
+- Booking chưa xác nhận, booking đã hủy hoặc Chụp ảnh chưa hoàn thành.
+- GS-1025 đã trả 70% giữ nguyên lựa chọn và trả PHOTO_SELECTION_LOCKED.
+- Thay lựa chọn được trong lúc phiên trả 70% đang mở.
+- Test đồng thời với settlement, xác nhận cả hai thứ tự hợp lệ.
+- Lỗi ghi giữa chừng rollback và giữ nguyên lựa chọn cũ.
+- Checkout 70% đọc lựa chọn được lưu qua HTTP endpoint, thay vì chỉ chèn lựa chọn trực tiếp vào database trong ca tích hợp này.
+
+Tái sử dụng fixture và cách kiểm thử callback local hiện có khi phù hợp. Ghi rõ callback ký bằng khóa test chỉ kiểm chứng xử lý local.
+
+Chạy toàn bộ npm test trong server, test frontend liên quan, lint, production build và git diff --check. Nếu có trình duyệt và DB test, đăng nhập Linh, lưu ảnh trên GS-1023, reload, thay lựa chọn và xác nhận checkout 70% mở khi đủ điều kiện. Nêu chính xác các bước đã chạy.
+
+6. TÀI LIỆU VÀ BÀN GIAO
+
+Cập nhật BACKEND.md cho R5 và các bước kiểm tra. Cập nhật FRONTEND.md nếu trạng thái tích hợp hoặc cách sử dụng thay đổi. Lưu prompt thực tế trong brief.md và ghi entry PA#4 trong AI-LOG.md.
+
+Nếu contract cần đổi, giải thích lý do, ghi ## Changes và commit contract trước code. Dùng contract hiện tại làm chuẩn cho nhiệm vụ.
+
+Báo cáo cuối nêu endpoint và màn hình đã hoàn thành, kết quả test, hash test đỏ/implementation, các lỗi thực tế phát hiện và giới hạn kiểm chứng. Chỉ ghi đã chạy VNPay sandbox nếu thực sự giao dịch qua sandbox. Phần giao/nhận ảnh tiếp tục được theo dõi riêng.
