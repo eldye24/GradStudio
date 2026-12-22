@@ -55,7 +55,7 @@ Nếu đổi origin/cổng truy cập, cần đăng nhập lại. Luồng thanh 
 | `/gallery/:bookingId` | Customer | G8 (xem preview), G9 | `GET /api/bookings/{bookingId}`, `GET /api/bookings/{bookingId}/previews/{photoId}`, `PUT /api/bookings/{bookingId}/selected-photos`, `POST /api/payments/checkout`, `POST /api/bookings/{bookingId}/confirm-delivery` |
 | `/admin/bookings` | Admin | G10 | `GET /api/bookings` |
 | `/admin/bookings/:id` | Admin | G10 | `GET /api/bookings/{id}`, `PATCH /api/bookings/{id}`, `POST /api/schedule/check`, `POST /api/bookings/{id}/cancel`, `PATCH /api/bookings/{id}/final-delivery` |
-| `/admin/accounts` | Superadmin | G11 | `GET /api/admin/accounts`, `POST /api/admin/accounts` |
+| `/admin/accounts` | Superadmin | G11 | `GET /api/admin/accounts`, `POST /api/admin/accounts`, `PATCH /api/admin/accounts/{accountId}/status` |
 | `/admin/settings` | Superadmin | G11 | `GET /api/admin/settings`, `PUT /api/admin/settings` |
 
 ## Trạng thái trên Express
@@ -71,7 +71,7 @@ Bảng màn hình trên mô tả các API giao diện gọi, không khẳng đ�
 | Giao/nhận ảnh | Đã nối Express và nghiệm thu riêng tại mục G9 và G10 — Giao và nhận ảnh. |
 | Đổi/hủy booking | Đã nối Express, xem trước xung đột, chọn nhân viên/phòng, đổi số người Kỷ yếu lớp trước cọc và giữ dữ liệu nhập khi API từ chối. |
 | Xem nhắc lịch | API Express R9 thật; hiển thị current/history, subject/content, channels, emailStatus và sentAt; xem nghiệm thu G7 dưới đây. |
-| Quản lý Admin và settings | Có giao diện; API tương ứng chưa hoàn tất. |
+| Quản lý Admin và settings | Đã nối Express cho danh sách, tạo, khóa/mở Admin và đọc/lưu settings. Xem nghiệm thu G11 bên dưới. |
 
 ## G8 — Công việc Staff và ảnh preview
 
@@ -177,7 +177,7 @@ Repository đang dẫn [bài trao đổi trong nhóm lớp](https://www.facebook
 
 ## Chưa hoàn thành
 
-- Các nghiệp vụ còn thiếu API thật theo bảng trạng thái và [BACKEND.md mục 10](BACKEND.md#10-chưa-hoàn-thành).
+- Các bước nghiệm thu còn lại được ghi ở [BACKEND.md mục 10](BACKEND.md#10-chưa-hoàn-thành).
 - Nghiệm thu toàn bộ hành trình G1–G11 trên Express. Kết quả kiểm tra riêng G8 nằm ở [mục G8](#g8--công-việc-staff-và-ảnh-preview).
 - Nghiệm thu VNPay sandbox cho cả 30%/70%, khôi phục đăng nhập khi quay về cổng và kiểm tra dữ liệu sau restart server.
 
@@ -188,3 +188,11 @@ CustomerBookingDetailPage gọi GET /api/reminders?bookingId={id} bằng Bearer 
 Edge với production build, preview 4174 → Express 3002 → PostgreSQL test, Mailpit 1025/8025: Linh mở GS-1027 sau nghiệm thu gửi/retry/đổi/hủy, thấy hai lịch sử Đã gửi, nội dung đúng booking/thời gian/Phòng B và giờ địa phương 09:00 24/10/26, 13:00 25/10/26; reload giữ nguyên. Mailpit UI cho đúng recipient Linh và nội dung tương ứng. GS-1025/1023 hiển thị Lịch hiện hành cho sent fixtures sẵn có. Chi tiết command/run IDs và giới hạn crash trong BACKEND.md C12.
 
 Chưa fault-inject loading/error/retry trong browser vì quyền CDP bị từ chối. Empty/loading/error branches được giữ nguyên, không coi kiểm tra mã nguồn là browser acceptance. Frontend Node 22 tests 13/13, ESLint và production build pass.
+
+## G11 — Superadmin
+
+Hai màn Superadmin dùng API Express qua đường dẫn tương đối. Trang tài khoản tải danh sách, tạo Admin và cập nhật trạng thái khóa/mở từ response. Khi gửi request, form và nút trạng thái bị vô hiệu hóa. Lỗi theo field, email trùng, lỗi quyền và lỗi yêu cầu thử lại được hiển thị theo phản hồi API. Form giữ dữ liệu sau lỗi và xóa mật khẩu sau khi tạo thành công.
+
+Trang settings tải và lưu giờ mở cửa theo nhóm ngày cùng số giờ nhắc trước. Cả hai màn dùng phiên Bearer chung, có loading và thử lại khi tải lỗi, đồng thời gỡ state của phiên cũ khi đổi token. Route UI vẫn giới hạn Superadmin. Admin được phép đọc API settings theo contract.
+
+Edge với preview 4174 → Express 3002 xác nhận Superadmin mở danh sách, tạo tài khoản thử và thấy tài khoản sau reload. Quyền điều khiển Edge bị mất khi tiếp tục, nên các bước khóa/mở và lưu settings có bằng chứng HTTP trong BACKEND.md C13.

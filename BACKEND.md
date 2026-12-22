@@ -465,6 +465,17 @@ Contract `76c088e` → test đỏ `be030de` (cả hủy/đổi trả 500 thay 50
 
 Kiểm chứng sau sửa trên Node 22.24.0: toàn bộ backend **219/219** (~76 giây), frontend **13/13**, lint, production build và git diff --check pass. Không chạy browser/Mailpit mới cho follow-up này; lỗi chờ khóa được kiểm chứng bằng HTTP thật, PostgreSQL test và SMTP double 4,2 giây.
 
+### C13 — G11 từ seed PostgreSQL mới
+
+Tại `server/`, chạy `node --test --test-concurrency=1 test/admin-contract.test.js test/admin-accounts.test.js test/admin-settings.test.js`. Harness tự seed database test qua `resolveTestDatabaseUrl()` và dùng thư mục upload tạm. Không chạy lệnh seed trên database dev. Không cần gọi ví dụ từ tài liệu khác trước.
+
+- Chuỗi contract 09 dùng login thật cho Superadmin và Thảo. GET accounts trả Thảo, POST tạo Quân thành `usr_admin_02` với role Admin dù body yêu cầu Superadmin. Login Quân, khóa rồi kiểm tra JWT cũ và login đều trả 401, mở khóa rồi JWT còn hạn dùng lại.
+- GET settings trả giờ mặc định 08:00–20:00 và lead 24 giờ. PUT của Superadmin trả 200. POST account và PUT settings của Thảo trả 403. Đọc bằng app và pool PostgreSQL mới, không seed lại, trả cùng dữ liệu.
+- Test bổ sung kiểm tra các field lỗi, JWT hết hạn, hai create cùng email chỉ tạo một bản ghi và hai PUT không trộn dữ liệu. PUT giữ nguyên snapshot booking, reservation, task và reminder. Schedule check và PATCH đổi lịch sau đó dùng giờ mới. Sau khi mở lại giờ phù hợp, GS-1027 đổi lịch thành công, reminder hiện hành mới có lead 48 giờ và các timestamp reminder cũ được giữ.
+- R7 đổi/hủy đã có implementation, test và bằng chứng tại C11. Chính sách retry khi tranh khóa vẫn dùng error handler chung. Kiểm tra tiền cọc dùng dữ liệu và chữ ký test local trong suite thanh toán. Nghiệm thu với VNPay sandbox thực tế vẫn đang chờ.
+
+Edge dùng production preview port 4174, Express port 3002 và database test. Superadmin mở danh sách có Thảo, tạo tài khoản thử và thấy tài khoản sau reload. Quyền truy cập Edge bị mất khi tiếp tục phiên, nên phần đăng nhập bằng tài khoản mới, khóa/mở, lưu settings và kiểm tra lịch trong trình duyệt chưa chạy hết. HTTP tests kiểm tra các hành vi tương ứng. Smoke test trên cổng 43011 tạo Admin và lưu lead 53 giờ, dừng tiến trình Express kiểm thử, rồi khởi động tiến trình mới với cùng database và không seed lại. Account, đăng nhập và settings đều giữ được. Server npm test 223/223 trên Node 24.15.0, client 13/13, lint và production build pass.
+
 ## 9. Quyết định của product owner
 
 [FRONTEND.md](FRONTEND.md#quyết-định-của-product-owner) đang dẫn [bài trao đổi trong nhóm lớp](https://www.facebook.com/groups/wad.fit.hcmus/permalink/28572365245795609/), nhưng chưa ghi nội dung quyết định và ngày áp dụng. Chưa coi liên kết đơn lẻ này là bằng chứng của một quy tắc cụ thể.
@@ -473,10 +484,8 @@ Khi áp dụng giải đáp, ghi rõ: liên kết bài trả lời, ngày, quy�
 
 ## 10. Chưa hoàn thành
 
-- API contract 05 còn thiếu đổi/hủy booking và ghi chú hoàn tiền ngoài hệ thống.
 - API contract 06: checkout deposit/final, callback/settlement và xem session đã có code/HTTP tests. Local merchant/secret có cấu hình nhưng chưa xác minh tính hợp lệ; chưa có sandbox transaction/test account được kiểm chứng hoặc toàn luồng browser thanh toán 70%.
 - R9 đã có API/runner và SMTP Mailpit thực tế (C12). Browser đã kiểm chứng nội dung, lịch sử và reload; chưa fault-inject loading/error/retry vì quyền CDP bị từ chối.
-- API contract 09: quản lý Admin và system settings. Schedule đã đọc settings từ DB nhưng chưa có API để Superadmin thay đổi.
-- R4, R6, R7, R9 có HTTP proof local. R8 có verification/settlement proof local, còn chờ sandbox acceptance. S1/S4 trên các API chưa triển khai và test S3 với positive control thành công vẫn chưa hoàn tất. Constraints schema/fixture không thay thế kiểm tra nghiệp vụ qua HTTP.
-- Chưa kiểm chứng toàn bộ G1–G11, restart process giữ dữ liệu mới hoặc browser payment/login recovery với VNPay Sandbox. Việc tạo lại Express app trong test không được coi là kiểm tra restart process thủ công.
+- R4, R6, R7, R9 có HTTP proof local. R8 có verification/settlement proof local, còn chờ sandbox acceptance. Test S3 với positive control thành công vẫn chưa hoàn tất. Constraints schema/fixture không thay thế kiểm tra nghiệp vụ qua HTTP.
+- Chưa kiểm chứng liên tục toàn bộ G1–G11 trên trình duyệt hoặc khôi phục thanh toán/đăng nhập với VNPay sandbox. Restart tiến trình riêng cho G11 đã pass ở C13.
 - Các bằng chứng/check request cho phần chưa triển khai trong bảng mục 5 cần bổ sung khi chức năng hoàn thành. Không tuyên bố hoàn thành PA#4 từ kết quả các nhóm test hiện có.
