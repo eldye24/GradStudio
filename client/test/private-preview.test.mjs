@@ -44,7 +44,11 @@ test('private preview rejects a successful response with a non-image content typ
 test('private preview keeps JSON errors and forwards the original token on a late 401', async (t) => {
   const envelope = { error: { code: 'DENIED', message: 'Cannot open photo', details: [] } }
   let status = 403
-  t.mock.method(globalThis, 'fetch', async () => Response.json(envelope, { status }))
+  const pending = Promise.withResolvers()
+  t.mock.method(globalThis, 'fetch', async (_url, { headers }) => {
+    if (headers.get('authorization') === 'Bearer new-jwt') return Response.json({ booking: {} })
+    return status === 401 ? pending.promise : Response.json(envelope, { status })
+  })
   const unauthorized = t.mock.fn()
   apiFetch.onUnauthorized = unauthorized
   t.after(() => { delete apiFetch.onUnauthorized })
@@ -55,7 +59,8 @@ test('private preview keeps JSON errors and forwards the original token on a lat
   assert.equal(unauthorized.mock.callCount(), 0)
   status = 401
   const late = apiFetch(path, preview)
-  await apiFetch(path, { ...preview, token: 'new-jwt' }).catch(() => {})
+  assert.deepEqual(await apiFetch('/api/bookings/GS-1027', { token: 'new-jwt' }), { booking: {} })
+  pending.resolve(Response.json(envelope, { status }))
   await assert.rejects(late, { status: 401, body: envelope })
-  assert.deepEqual(unauthorized.mock.calls.map(({ arguments: [, token] }) => token), ['old-jwt', 'new-jwt'])
+  assert.deepEqual(unauthorized.mock.calls.map(({ arguments: [, token] }) => token), ['old-jwt'])
 })

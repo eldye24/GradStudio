@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { apiFetch } from '../../api/apiFetch.js'
+import PrivatePreviewImage from '../../components/PrivatePreviewImage.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import BookingCheckout from './BookingCheckout.jsx'
 import { BookingDataError, BookingStatus } from './CustomerBookingUi.jsx'
@@ -124,17 +125,17 @@ function GalleryContent({ initialBooking, endpoint, token }) {
                 const checked = draft.includes(photo.id)
                 return (
                   <li key={photo.id} className="min-w-0">
-                    <label className="grid h-full overflow-hidden rounded-xl border border-solid border-slate-200 bg-slate-50 has-checked:border-indigo-600 has-checked:bg-indigo-50">
-                      <img className="aspect-[4/3] w-full object-contain bg-slate-100"
-                        src={photo.url} alt={'Ảnh preview ' + photo.filename} loading="lazy" />
-                      <span className="flex min-h-11 items-center gap-2 px-3 py-2 text-sm">
+                    <div className="relative grid h-full overflow-hidden rounded-xl border border-solid border-slate-200 bg-slate-50 has-checked:border-indigo-600 has-checked:bg-indigo-50">
+                      <PrivatePreviewImage className="aspect-[4/3] w-full object-contain bg-slate-100"
+                        bookingId={booking.id} photo={photo} />
+                      <label className="flex min-h-11 items-center gap-2 px-3 py-2 text-sm after:absolute after:inset-0">
                         <input type="checkbox" className="size-5 shrink-0 accent-indigo-700"
                           checked={checked} onChange={() => togglePhoto(photo.id)}
                           disabled={!editable || pending || (!checked && atLimit)}
                           aria-describedby={!checked && atLimit ? 'gallery-limit' : undefined} />
                         {photo.filename}
-                      </span>
-                    </label>
+                      </label>
+                    </div>
                   </li>
                 )
               })}

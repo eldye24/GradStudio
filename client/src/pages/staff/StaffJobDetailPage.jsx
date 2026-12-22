@@ -45,7 +45,7 @@ function StaffJob({ initialTask, token, onAccessLost, onRefresh }) {
       } else {
         setError({
           message: failure.details?.find((detail) => detail.field === 'status')?.message
-            ?? 'Không thể cập nhật trạng thái công việc.',
+            ?? (failure.status === 409 ? failure.message : 'Không thể cập nhật trạng thái công việc.'),
           retry: saveStatus,
         })
       }

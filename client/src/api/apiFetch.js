@@ -27,10 +27,24 @@ export class ApiError extends Error {
   }
 }
 
+export const previewImageTypes = ['image/jpeg', 'image/png', 'image/webp'];
+const previewPath = /^\/api\/bookings\/((?:[\w.~!'()*-]|%[\da-fA-F]{2})+)\/previews\/((?:[\w.~!'()*-]|%[\da-fA-F]{2})+)$/;
+
+function isPreviewPath(path) {
+  const match = previewPath.exec(path);
+  if (!match || match[0] !== path) return false;
+  return match.slice(1).every((segment) => {
+    const id = decodeURIComponent(segment);
+    return id.trim() && id !== '.' && id !== '..' && !/[/\\]/.test(id) && !id.includes('\0');
+  });
+}
+
 export async function apiFetch(path, options = {}) {
+  const preview = options.responseType === 'preview';
+  if (preview && !isPreviewPath(path)) throw new TypeError('Invalid private preview URL');
   const url = path.startsWith('/api/') ? path : `/api${path}`;
   const pathname = url.split('?')[0];
-  const { auth = pathname !== '/api/auth/login', body, token, ...init } = options;
+  const { auth = pathname !== '/api/auth/login', body, token, responseType, ...init } = options;
   const headers = new Headers(init.headers);
   const requestToken = auth ? token ?? readStoredAuth()?.token : undefined;
   if (requestToken) headers.set('Authorization', `Bearer ${requestToken}`);
@@ -43,9 +57,16 @@ export async function apiFetch(path, options = {}) {
 
   const res = await fetch(url, {
     ...init,
+    ...(preview && { method: 'GET', redirect: 'error' }),
     headers,
     body: isJsonBody ? JSON.stringify(body) : body,
   });
+
+  if (res.ok && responseType === 'preview') {
+    const type = res.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase();
+    if (!previewImageTypes.includes(type)) throw new TypeError('Invalid preview image type');
+    return res.blob();
+  }
 
   let data = null;
   try {

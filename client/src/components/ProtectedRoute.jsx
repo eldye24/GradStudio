@@ -11,7 +11,10 @@ export default function ProtectedRoute({ children, allowedRoles }) {
 
   if (!user) {
     const { pathname, search, hash } = location
-    return <Navigate to="/login" replace state={{ from: { pathname, search, hash }, message: "Please sign in again to continue and verify the payment result." }} />
+    const message = pathname === '/payment/vnpay-return'
+      ? 'Please sign in again to continue and verify the payment result.'
+      : 'Vui lòng đăng nhập lại để tiếp tục.'
+    return <Navigate to="/login" replace state={{ from: { pathname, search, hash }, message }} />
   }
 
   if (!allowedRoles.includes(user.role.toLowerCase())) {

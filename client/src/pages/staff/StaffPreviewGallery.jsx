@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
-import { apiFetch } from '../../api/apiFetch.js'
+import { apiFetch, previewImageTypes } from '../../api/apiFetch.js'
 import { useApiResource } from '../../api/useApiResource.js'
+import PrivatePreviewImage from '../../components/PrivatePreviewImage.jsx'
 import { StaffDataError } from './StaffJobsUi.jsx'
 
-const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
 const maxPhotoCount = 10
 const maxPhotoSize = 5 * 1024 * 1024
 const galleryForbidden = 'Bạn không có quyền truy cập gallery của lịch chụp này.'
@@ -13,7 +13,7 @@ function validatePhotos(files) {
 
   for (const [index, file] of Array.from(files).entries()) {
     const label = 'Ảnh ' + (index + 1)
-    if (!allowedTypes.includes(file.type)) return label + ' phải là ảnh JPEG, PNG hoặc WebP.'
+    if (!previewImageTypes.includes(file.type)) return label + ' phải là ảnh JPEG, PNG hoặc WebP.'
     if (file.size < 1 || file.size > maxPhotoSize) return label + ' phải có dung lượng từ 1 byte đến 5 MiB.'
     if (!file.name.trim() || file.name.length > 120) return label + ' phải có tên từ 1 đến 120 ký tự.'
   }
@@ -55,12 +55,12 @@ function PreviewUpload({ bookingId, token, onUploaded, onAccessLost }) {
     } catch (failure) {
       if (failure.status === 403 || failure.status === 404) {
         onAccessLost()
-      } else if (failure.status === 400) {
+      } else if (failure.status === 400 || failure.status === 413) {
         const detail = failure.details?.find(({ field }) => /^photos(?:\[\d+\])?$/.test(field))
-        setFieldError(detail?.message ?? 'Ảnh tải lên không hợp lệ. Hãy kiểm tra và chọn lại.')
+        setFieldError(detail?.message ?? failure.message)
       } else {
         setRequestError(failure.status === 409
-          ? 'Lịch chụp hiện không nhận thêm ảnh preview.'
+          ? failure.message
           : 'Không thể tải ảnh preview lên.')
       }
     } finally {
@@ -80,7 +80,7 @@ function PreviewUpload({ bookingId, token, onUploaded, onAccessLost }) {
         id="staff-preview-files"
         className="staff-input"
         type="file"
-        accept={allowedTypes.join(',')}
+        accept={previewImageTypes.join(',')}
         multiple
         aria-describedby={fieldError ? 'staff-preview-help staff-preview-error' : 'staff-preview-help'}
         aria-invalid={Boolean(fieldError)}
@@ -112,7 +112,7 @@ function BookingPreviews({ booking, token, onAccessLost }) {
           {photos.map((photo) => (
             <li key={photo.id}>
               <figure className="m-0">
-                <img className="staff-preview-image" src={photo.url} alt={'Ảnh preview ' + photo.filename} />
+                <PrivatePreviewImage className="staff-preview-image" bookingId={booking.id} photo={photo} />
                 <figcaption className="mt-1 text-sm text-slate-700">{photo.filename}</figcaption>
               </figure>
             </li>
@@ -123,7 +123,9 @@ function BookingPreviews({ booking, token, onAccessLost }) {
         <PreviewUpload
           bookingId={booking.id}
           token={token}
-          onUploaded={(added) => setPhotos((previous) => [...previous, ...added])}
+          onUploaded={(added) => setPhotos((previous) => Array.from(
+            new Map([...previous, ...added].map((photo) => [photo.id, photo])).values(),
+          ))}
           onAccessLost={onAccessLost}
         />
       ) : <p>Lịch chụp ở trạng thái “{booking.status}” hiện không nhận thêm ảnh preview.</p>}
