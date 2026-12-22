@@ -46,7 +46,7 @@ test('R7 Admin booking management on isolated PostgreSQL', {timeout:120_000}, as
     const query=new URLSearchParams(Object.entries({vnp_Amount:String(session.amount*100),vnp_BankCode:'NCB',
       vnp_OrderInfo:new URL(session.checkoutUrl).searchParams.get('vnp_OrderInfo'),vnp_ResponseCode:code,
       vnp_TmnCode:config.vnpay.tmnCode,vnp_TransactionNo:code==='00'?'123456789':'0',
-      vnp_TransactionStatus:code,vnp_TxnRef:session.providerTxnRef}).sort(([a],[b])=>a.localeCompare(b))).toString();
+      vnp_TransactionStatus:code==='00'?'00':'02',vnp_TxnRef:session.providerTxnRef}).sort(([a],[b])=>a.localeCompare(b))).toString();
     const hash=createHmac('sha512',config.vnpay.hashSecret).update(query).digest('hex');
     return api('post','/payments/callback',{vnpayReturnQuery:query+'&vnp_SecureHash='+hash},role);
   };
@@ -182,6 +182,7 @@ test('R7 Admin booking management on isolated PostgreSQL', {timeout:120_000}, as
       assert.equal((await move(morning).expect(409)).body.error.code,'INVALID_STATE_TRANSITION');
       assert.deepEqual(await snapshot(confirmed),locked);
     }
+    await api('patch','/bookings/GS-1025/final-delivery',{finalFileUrl:'/assets/deliveries/gs-1025-final.zip'}).expect(200);
     await api('post','/bookings/GS-1025/confirm-delivery',undefined,'linh').expect(200);
     assert.equal((await cancel('GS-1025').expect(409)).body.error.code,'INVALID_STATE_TRANSITION');
   });
@@ -199,7 +200,7 @@ test('R7 Admin booking management on isolated PostgreSQL', {timeout:120_000}, as
       }
       assert.deepEqual(await snapshot(bookingId),before);
     }
-    await sql("UPDATE gradstudio.payment_sessions SET created_at=clock_timestamp()-interval '16 minutes',expires_at=clock_timestamp()-interval '1 minute' WHERE id=$1",[pendingDeposit.sessionId]);
+    await sql("UPDATE gradstudio.payment_sessions SET created_at=now()-interval '16 minutes',expires_at=now()-interval '1 minute' WHERE id=$1",[pendingDeposit.sessionId]);
     await move(schedule(),id).expect(200);
     await settle(pendingFinal,'linh','24').expect(200);
     await cancel('GS-1023').expect(200);
