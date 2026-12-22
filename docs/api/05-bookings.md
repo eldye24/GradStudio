@@ -692,6 +692,7 @@ Content-Type: application/json
 Retrieve full booking details including package limits, confirmed slots, payment breakdown, 70% payment lock flags (`remainingPaymentLocked`, `remainingPaymentLockReason`), deposit conflict reason (`depositHeldReason`), preview photos, customer photo selections, and final delivery link.
 
 - **Photography completion:** The detail response always includes `booking.photographyCompleted` (boolean). It is `true` when the booking has a `"Chụp ảnh"` task with status `"Hoàn thành"` and `false` when that task is absent or in any other status. The field is independent of saved selections and payment. Use it for the photography prerequisite to select previews. The booking status and applied final payment still determine whether selection is allowed. `remainingPaymentLockReason` is display text and may change.
+- **Delivery note:** The detail response includes `booking.deliveryNote` (string or null) so Admin and Customer can read the saved note after reloading.
 - **Allowed Roles:** `Customer` (own booking), `Admin`, `Staff` (assigned to booking)
 
 ### Path Parameters
@@ -769,6 +770,7 @@ None
     "photographyCompleted": true,
     "selectedPhotoIds": ["prv_01", ...],
     "finalFileUrl": null,
+    "deliveryNote": null,
     "createdAt": "2026-10-18T02:20:00Z",
     "updatedAt": "2026-10-24T10:00:00Z"
   }
@@ -1309,7 +1311,7 @@ None
 | Field | Type | Required | Constraints |
 | :--- | :--- | :--- | :--- |
 | `finalFileUrl` | `string` | Yes | Valid absolute HTTP(S) URL or same-origin path under `/assets/deliveries/`, max 500 characters. No Markdown, credentials, or path traversal |
-| `deliveryNote` | `string` | No | Optional delivery note for customer, max 300 characters |
+| `deliveryNote` | `string` | No | Optional delivery note for customer, max 300 characters. Omit to keep the current note, or send an empty string to clear it |
 
 ### Success Response (`200 OK`)
 
@@ -1593,6 +1595,8 @@ Booking status is not an editable field. Server-controlled status supplied along
 ---
 
 ## Changes
+
+- 2026-12-22 — Expose the persisted delivery note in GET booking detail so both roles can read it after reload. Document how PATCH preserves or clears the optional note.
 
 - 2026-12-22 — Add the photographyCompleted boolean to booking detail GET for G9. Separate the photography prerequisite from the payment lock message so wording edits cannot change selection eligibility.
 
