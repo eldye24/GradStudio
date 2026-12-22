@@ -2233,3 +2233,213 @@ Cập nhật BACKEND.md về cấu hình, command, cơ chế khóa, kết quả 
 
 Báo cáo file chính, kết quả test/browser/Mailpit, hash test đỏ và implementation, lỗi thực tế phát hiện và phần còn thiếu.
 Chỉ ghi R9 hoàn thành khi có bằng chứng gửi SMTP thực tế.
+
+## Prompt 23:
+Hoàn thiện G11 theo docs/api/09-admin.md, gồm backend thật và tích hợp các màn Superadmin hiện có.
+
+Năm endpoint phải thực hiện:
+1. GET /api/admin/accounts
+2. POST /api/admin/accounts
+3. PATCH /api/admin/accounts/{accountId}/status
+4. GET /api/admin/settings
+5. PUT /api/admin/settings
+
+Thực hiện đầy đủ code, test, tích hợp frontend, kiểm chứng và tài liệu.
+
+1. ĐỌC VÀ KIỂM TRA HIỆN TRẠNG
+
+Đọc:
+- AGENT.md và instructions áp dụng.
+- GradStudio-final-project-brief.md.
+- PA4-rubric-express-back-end.md.
+- docs/api/README.md.
+- docs/api/09-admin.md.
+- 01-auth.md và phần settings liên quan trong 04, 05, 06, 07.
+- BACKEND.md và FRONTEND.md.
+- Auth middleware, schema users/studio_settings/id_counters, các reader settings, schedule, settlement và reminder hiện có.
+- Hai trang frontend AdminAccountsPage.jsx, AdminSettingsPage.jsx và cấu trúc routing Superadmin.
+
+Kiểm tra git status và lịch sử commit.
+
+Hiện có thể còn thay đổi R9 trong:
+- server/src/db/pool.js
+- server/src/middleware/error-handler.js
+- BACKEND.md, AI-LOG.md
+- r9-contention-test-output.txt
+
+Xác định phần việc có sẵn, giữ nguyên và không tự nhận là thay đổi của G11. Không stage nhầm các file trên hoặc output thử nghiệm. Tuân thủ checkpoint trong AGENT.md bằng các file thuộc phạm vi. Không ghi đè thay đổi người dùng, không rewrite lịch sử Git.
+
+Không in .env, DATABASE_URL có mật khẩu, JWT_SECRET hoặc khóa cổng thanh toán ra terminal, tài liệu, response hay commit.
+
+2. BACKEND QUẢN LÝ ADMIN
+
+GET /api/admin/accounts:
+- Chỉ Superadmin được gọi.
+- Chỉ liệt kê tài khoản Admin.
+- Response đúng contract và thứ tự ổn định.
+- Không trả password_hash hoặc dữ liệu nội bộ.
+- Không thêm API sửa profile hoặc xóa tài khoản.
+
+POST /api/admin/accounts:
+- Chỉ Superadmin được gọi.
+- Validate fullName, email, password đúng giới hạn contract.
+- Tái sử dụng quy tắc email/password tương thích auth hiện có.
+- Luôn tạo role Admin, active mặc định theo contract.
+- Bỏ qua role do request gửi lên theo quy tắc contract.
+- Mật khẩu phải hash bằng thư viện hiện có.
+- Email trùng, kể cả khác hoa thường, trả 409 EMAIL_ALREADY_EXISTS.
+- Hai request đồng thời tạo cùng email chỉ tạo được một tài khoản, request còn lại trả lỗi contract, không trả 500.
+- ID phải tương thích cơ chế cấp ID và fresh-seed examples hiện có.
+- Không dùng count + 1 không có bảo vệ concurrency.
+- Không trả hoặc log mật khẩu sau khi tạo tài khoản.
+
+PATCH /api/admin/accounts/{accountId}/status:
+- Chỉ Superadmin được gọi.
+- Chỉ khóa/mở tài khoản Admin.
+- Validate active là boolean thật, không ép "false" thành true.
+- Xử lý account không tồn tại và account khác role theo contract.
+- Không cho body đổi role, email hoặc các field ngoài phạm vi.
+- Sau khóa, login trả 401 INVALID_CREDENTIALS.
+- JWT đã phát cho tài khoản bị khóa phải bị từ chối ngay trên các request bảo vệ gửi sau khi thao tác khóa hoàn tất.
+- Sau mở khóa, token còn hạn có thể dùng lại theo contract.
+- Tái sử dụng active-account check hiện có, giữ hành vi logout/JWT đã thống nhất.
+
+3. BACKEND SETTINGS
+
+GET /api/admin/settings:
+- Cho Admin và Superadmin theo contract.
+- Customer và Staff bị từ chối.
+- Trả đúng weekdayHours, weekendHours, reminderHoursBefore, updatedAt và các field đã quy định.
+
+PUT /api/admin/settings:
+- Chỉ Superadmin được cập nhật.
+- Validate đủ các object và nested fields theo contract.
+- Giờ đúng HH:mm, openTime < closeTime cho từng nhóm ngày.
+- reminderHoursBefore là integer từ 1 đến 168.
+- Lỗi 400 có message theo từng field sai.
+- Không ghi dở một phần khi request không hợp lệ hoặc DB lỗi.
+- Lưu PostgreSQL và giữ dữ liệu qua restart.
+- Dùng module cấu hình/thời gian hiện có cho updatedAt.
+
+Quy tắc settings:
+- Schedule check mới dùng giờ mở cửa mới.
+- Đổi lịch sau đó kiểm tra theo settings mới.
+- Booking/reservation hiện có giữ nguyên giờ.
+- Reminder đã tạo giữ nguyên scheduledSendAt và lịch sử.
+- Reminder mới hoặc được tính lại sau cập nhật dùng lead hours mới.
+- Deposit của booking đã được tạo vẫn theo quy tắc non-retroactive đã có trong payment/contract.
+- Không chỉnh hàng loạt booking, task, reminder khi lưu settings.
+
+Tái sử dụng reader studio_settings hiện có. Không tạo nguồn settings thứ hai trong memory hoặc JSON file.
+Giữ nhất quán khi có hai PUT đồng thời, tránh trạng thái trộn weekday/weekend/lead hours từ hai request.
+
+4. KIẾN TRÚC VÀ VALIDATION
+
+- Giữ cấu trúc routes, services, data access hiện tại.
+- Gắn router /api/admin vào createApp.
+- Dùng auth và role middleware hiện có.
+- Parameterize mọi giá trị SQL.
+- Validate path/body/query trước sử dụng, theo quy ước contract.
+- Xử lý malformed URL encoding, scalar query và unknown fields nhất quán với API hiện có.
+- Lỗi dùng cùng JSON envelope, không lộ SQL, stack hay secrets.
+- Giữ chính sách RESOURCE_BUSY/Retry-After của R9 nếu đã có.
+- Không thêm package ngoài stack đã được cho phép.
+- Chỉ thêm migration mới nếu có nhu cầu thật, giữ migration cũ.
+
+5. TEST TRƯỚC VÀ COMMIT
+
+Chia thành hai nhóm:
+A. Account list/create/lock/unlock.
+B. Settings và tác động lên schedule/reminder.
+
+Mỗi nhóm:
+- Viết HTTP test trước.
+- Chạy và xác nhận fail đúng vì hành vi chưa có.
+- Commit test đỏ.
+- Viết implementation rồi commit riêng.
+- Nếu cần thay contract hợp lệ, cập nhật ## Changes và commit trước.
+- Không sửa contract, seed hoặc assertion để ép test pass.
+- Không dựng lại lịch sử test-first sau khi triển khai.
+
+Test tự tạo dữ liệu trên database test biệt lập. Không seed hoặc reset database phát triển.
+
+Bao phủ:
+- Positive controls cho Superadmin và Admin GET settings.
+- Customer/Staff/Admin bị chặn đúng ở endpoint ngoài quyền.
+- Thiếu/sai/hết hạn token và account inactive.
+- List chỉ có Admin và không lộ password/hash.
+- Tạo tài khoản rồi đăng nhập thật qua auth API.
+- Body role Superadmin không tạo được Superadmin.
+- Email trùng case-insensitive và hai create đồng thời.
+- FullName/email/password sai và nhiều field sai cùng lúc.
+- Lock rồi từ chối login và JWT cũ.
+- Unlock rồi login/token còn hạn dùng lại.
+- Account không tồn tại, role khác Admin, malformed ID.
+- Settings bounds 1/168, ngoài bounds, số lẻ, string, nested fields thiếu/sai và giờ không hợp lệ.
+- Cập nhật thất bại giữ nguyên dữ liệu.
+- Settings mới ảnh hưởng schedule check tiếp theo.
+- Booking/reservation/reminder đã có không bị sửa.
+- Reminder được tạo/tính lại sau đó dùng lead hours mới.
+- Regression non-retroactive deposit vẫn pass.
+- Persistence sau app/pool recreation không reseed.
+- Injection-like input không mở rộng dữ liệu hoặc gây 500.
+
+Dùng các API đã có để tạo state khi phù hợp. Controlled DB fixture chỉ dùng cho tình huống fault/concurrency hoặc state không thể tạo trong phạm vi, ghi rõ giới hạn.
+
+Kiểm tra git diff -- server/test sau mỗi phần.
+Giữ nguyên test cũ, không .skip/.only/todo.
+Tên test có mã S1/S4 và quy tắc liên quan ở đầu khi phù hợp.
+
+6. TÍCH HỢP FRONTEND G11
+
+Tái sử dụng hai màn Superadmin hiện có:
+- Tải danh sách Admin.
+- Tạo Admin, cập nhật danh sách ngay sau thành công.
+- Khóa/mở Admin bằng endpoint thật. Nếu giao diện chưa có control, bổ sung control rõ trạng thái và có disabled khi đang gửi.
+- Hiển thị lỗi email trùng, validation từng field, lỗi quyền và thông báo server khi cần retry.
+- Giữ form input phù hợp sau lỗi. Xóa password sau tạo thành công.
+- Tải/lưu settings thật, hiển thị thành công và reload giữ dữ liệu.
+- 401 đi qua cơ chế đăng nhập lại dùng chung.
+- Kiểm tra role routes, loading/error/retry/empty và tránh dữ liệu tài khoản cũ còn hiện khi đổi phiên đăng nhập.
+- Dùng relative /api và giữ layout hiện có.
+
+7. KIỂM CHỨNG
+
+Chạy:
+- Test mới từng nhóm.
+- Toàn bộ npm test trong server.
+- Toàn bộ test client hiện có.
+- Client lint và production build.
+- git diff --check.
+- Chuỗi ví dụ độc lập docs/api/09-admin.md từ fresh seed test.
+
+Nghiệm thu trình duyệt với Express thật:
+1. Superadmin mở danh sách Admin.
+2. Tạo Admin mới và reload vẫn thấy tài khoản.
+3. Admin mới đăng nhập thành công.
+4. Superadmin khóa tài khoản.
+5. Request dùng token cũ và login mới đều bị từ chối.
+6. Mở khóa rồi xác nhận truy cập lại theo contract.
+7. Superadmin lưu settings và reload giữ dữ liệu.
+8. Schedule mới dùng giờ mới, còn lịch/nhắc lịch cũ giữ nguyên.
+
+Dùng database kiểm thử riêng và các cổng không chiếm dev server.
+Không dừng tiến trình của người dùng.
+Nếu browser kiểm tra bị chặn, ghi đúng phần chưa xác minh.
+
+8. TÀI LIỆU VÀ BÁO CÁO
+
+- BACKEND.md bổ sung check độc lập G11 từ seed mới và evidence.
+- Sửa mục Chưa hoàn thành đang nói R7 chưa có dù R7 đã triển khai, theo bằng chứng thực tế.
+- FRONTEND.md cập nhật trạng thái G11 và route/API liên quan.
+- AI-LOG.md thêm entry G11 theo format gần nhất, ghi hash chính xác, test/request bắt lỗi và cách kiểm tra test không bị làm yếu.
+- Phân biệt test local và nghiệm thu VNPay sandbox thực tế.
+
+Báo cáo cuối:
+- Endpoint và hành vi đã hoàn thành.
+- Kết quả test/build/browser thực tế.
+- Commit contract/test đỏ/implementation tương ứng.
+- Bằng chứng giữ test cũ.
+- Những phần còn thiếu theo rubric.
+
+Hoàn thành phạm vi G11 và các kiểm chứng liên quan trước khi kết thúc.
