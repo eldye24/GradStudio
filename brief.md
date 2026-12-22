@@ -1923,3 +1923,96 @@ Cập nhật BACKEND.md cho R5 và các bước kiểm tra. Cập nhật FRONTEN
 Nếu contract cần đổi, giải thích lý do, ghi ## Changes và commit contract trước code. Dùng contract hiện tại làm chuẩn cho nhiệm vụ.
 
 Báo cáo cuối nêu endpoint và màn hình đã hoàn thành, kết quả test, hash test đỏ/implementation, các lỗi thực tế phát hiện và giới hạn kiểm chứng. Chỉ ghi đã chạy VNPay sandbox nếu thực sự giao dịch qua sandbox. Phần giao/nhận ảnh tiếp tục được theo dõi riêng.
+
+## Prompt 20:
+Hoàn thiện hai API giao và nhận ảnh theo docs/api/05-bookings.md:
+
+1. PATCH /api/bookings/{bookingId}/final-delivery
+2. POST /api/bookings/{bookingId}/confirm-delivery
+
+Nối hai API vào giao diện Admin và Customer hiện có. Nghiệm thu được luồng từ GS-1025 seed mới trên Express và PostgreSQL thật.
+
+GS-1025 đã trả đủ, Chỉnh ảnh đã Hoàn thành và chưa có link cuối. Dùng fixture này để kiểm thử giao nhận mà không cần thanh toán lại. Đổi/hủy booking, SMTP, quản trị và thay đổi VNPay thuộc task riêng.
+
+1. ĐỌC CONTRACT VÀ KIỂM TRA BASELINE
+
+Đọc AGENT.md, rubric PA#4, docs/api/README.md, hai endpoint trên trong 05-bookings.md và quy tắc trạng thái hội thoại trong 03-chat.md. Đối chiếu 06-payments.md và 08-staff.md về bằng chứng đã thanh toán và quy tắc khóa task Chỉnh ảnh sau khi gắn link.
+
+Kiểm tra booking router/service/data access, schema bookings, staff_tasks, conversations và seed GS-1025. Schema hiện có
+final_file_url, delivery_note và completed_at. Ưu tiên tái sử dụng.
+
+Đọc AdminBookingDetailPage.jsx, component FinalDelivery và CustomerGalleryPage.jsx. Kiểm tra git status và giữ các thay đổi đang có của người dùng. Tuân thủ workflow commit theo AGENT.md.
+
+2. API ADMIN GẮN LINK
+
+PATCH /api/bookings/{bookingId}/final-delivery
+
+- Chỉ Admin được gọi. Dùng auth và error envelope hiện có.
+- Booking phải đang "Đã đặt lịch", khoản 70% đã được áp dụng vào booking và task "Chỉnh ảnh" đang "Hoàn thành".
+- Lấy trạng thái trả tiền từ payment evidence. Chỉ có phiên checkout, khoản nhận sau hạn hoặc khoản chưa áp dụng không đủ điều kiện.
+- Sai điều kiện trả 409 DELIVERY_LOCKED theo contract.
+- Validate finalFileUrl và deliveryNote theo giới hạn 500/300 ký tự.
+- Link phải là HTTP(S) tuyệt đối hoặc path cùng origin dưới /assets/deliveries/. Từ chối Markdown, credentials, scheme ngoài
+  phạm vi và path traversal, kể cả dạng mã hóa làm thoát thư mục.
+- Chỉ kiểm tra định dạng link và lưu link. Server không tải link về để xác minh.
+- Lưu URL, ghi chú và updatedAt. Trả đúng response PATCH.
+- Booking và hội thoại giữ trạng thái hiện tại sau khi gắn link. Task Chỉnh ảnh phải bị khóa theo logic G8 hiện có.
+- Đọc lại booking để kiểm tra link và ghi chú còn đúng sau reload. Đối chiếu field cần đọc trong contract trước khi thay đổi response.
+
+3. API CUSTOMER XÁC NHẬN NHẬN ẢNH
+
+POST /api/bookings/{bookingId}/confirm-delivery
+
+- Chỉ Customer sở hữu booking được gọi.
+- Chỉ chấp nhận booking "Đã đặt lịch", đã trả đủ 70% và có link cuối.
+- Thiếu điều kiện hoặc đã xác nhận trước đó trả 409 INVALID_STATE_TRANSITION theo contract.
+- Trong cùng một transaction, cập nhật booking sang "Hoàn thành", ghi completedAt và updatedAt, rồi chuyển hội thoại liên kết sang "Hoàn thành". Cập nhật timestamp hội thoại theo quy ước hiện có.
+- Trả đúng booking summary và conversationStatus theo contract.
+- Khi một bước ghi lỗi, rollback cả hai thay đổi. Không để booking Hoàn thành trong khi hội thoại vẫn Đã chốt lịch.
+- Không cho request sửa tiền, người sở hữu hoặc trạng thái tùy ý.
+
+Cả hai API dùng truy vấn tham số hóa. Tái sử dụng thứ tự khóa owner → booking hiện có và kiểm tra lại điều kiện sau khi lấy khóa. Gắn link, cập nhật Chỉnh ảnh và xác nhận nhận ảnh không được ghi đè trạng thái của nhau khi có request đồng thời.
+
+4. NỐI GIAO DIỆN VÀ CHUẨN BỊ FILE DEMO
+
+Admin:
+- Gửi form giao ảnh vào API thật. Hiện link và báo lưu thành công.
+- Hiện lỗi từng field hoặc lý do DELIVERY_LOCKED từ server.
+- Giữ dữ liệu đang nhập nếu lưu lỗi. Chặn gửi trùng khi đang chờ.
+
+Customer:
+- Chỉ bật "Nhận ảnh" khi đủ điều kiện theo dữ liệu server.
+- Sau khi xác nhận, hiển thị booking Hoàn thành và mở được link.
+- Reload vẫn thấy trạng thái và link đúng. Màn hội thoại phải đọc được trạng thái Hoàn thành từ backend.
+
+Bổ sung ZIP mẫu nhỏ tại: client/public/assets/deliveries/gs-1025-final.zip
+
+ZIP phải mở được offline và chứa nội dung minh họa dùng cho demo. Dùng nội dung không riêng tư. Giữ cơ chế đọc ảnh preview qua Bearer của G8. Kiểm tra bản build Vite phục vụ được đúng đường dẫn ZIP.
+
+5. TEST TRƯỚC VÀ NGHIỆM THU
+
+Viết test HTTP có mã R6 ở đầu tên, chạy trên PostgreSQL test riêng. Xác nhận test đỏ vì thiếu hành vi, commit test trước implementation. Giữ assertion đã có. Nếu contract cần chỉnh, ghi lý do và ## Changes, commit contract trước phần code tương ứng.
+
+Bao phủ ít nhất:
+- Admin gắn link thành công trên GS-1025, GET đọc lại đúng.
+- Thiếu tiền, Chỉnh ảnh chưa hoàn thành hoặc sai trạng thái bị khóa.
+- URL/note không hợp lệ bị từ chối, link cũ và timestamp không đổi.
+- Thiếu token, sai vai trò, sai chủ booking và booking không tồn tại. Mỗi nhóm quyền có ca thành công trên endpoint thật.
+- Khách chưa đủ tiền hoặc chưa có link không thể xác nhận.
+- Linh xác nhận thành công. Booking và hội thoại cùng Hoàn thành.
+- Xác nhận lần nữa trả 409 và không thay đổi completedAt.
+- Cố tình làm bước ghi thứ hai thất bại để kiểm tra rollback cả hai.
+- Hai request xác nhận đồng thời chỉ có một lần chuyển trạng thái.
+- Sau gắn link, Staff không thể đưa task Chỉnh ảnh về trạng thái trước.
+
+Chạy toàn bộ npm test trong server, test frontend liên quan, lint, production build và git diff --check. Kiểm tra diff server/test để xác nhận không có assertion cũ bị sửa yếu đi.
+
+Nếu có môi trường trình duyệt, mở Vite preview với Express và database test. Đăng nhập Thảo, gắn ZIP mẫu cho GS-1025. Đăng nhập
+Linh, bấm Nhận ảnh, reload, mở ZIP và kiểm tra hội thoại Hoàn thành. Ghi rõ phần kiểm chứng được thực hiện. Fixture đã trả tiền dùng cho nghiệm thu giao ảnh, không tính là bằng chứng VNPay Sandbox.
+
+6. TÀI LIỆU VÀ BÀN GIAO
+
+Cập nhật BACKEND.md, FRONTEND.md và các ghi chú contract về ZIP mẫu theo kết quả thực tế. Thêm entry PA#4 theo quy ước repo
+và yêu cầu hiện hành của người dùng.
+
+Báo cáo hai endpoint, kết quả test và browser, hash commit test đỏ và implementation. Ghi rõ lỗi thật đã phát hiện, test bắt lỗi, yêu cầu sửa và cách kiểm tra assertion được giữ nguyên.
