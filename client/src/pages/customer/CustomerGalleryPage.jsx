@@ -23,7 +23,7 @@ function Delivery({ booking, endpoint, token, onConfirmed }) {
       const result = await apiFetch(endpoint + '/confirm-delivery', { method: 'POST', token })
       onConfirmed(result.booking)
     } catch (error) {
-      setError(error.code === 'INVALID_STATE_TRANSITION' ? error.message : 'Không thể xác nhận nhận ảnh.')
+      if (error.status !== 401) setError(error.code ? error.message : 'Không thể xác nhận nhận ảnh.')
     } finally {
       sending.current = false
       setPending(false)
@@ -33,6 +33,7 @@ function Delivery({ booking, endpoint, token, onConfirmed }) {
   return (
     <section className="booking-card grid gap-3" aria-labelledby="gallery-delivery">
       <h2 id="gallery-delivery">Ảnh đã chỉnh sửa</h2>
+      {booking.finalFileUrl && booking.deliveryNote && <p className="whitespace-pre-wrap">{booking.deliveryNote}</p>}
       {completed && <p role="status">Đã xác nhận nhận ảnh.</p>}
       {completed && booking.finalFileUrl ? (
         <a className="booking-button justify-self-start" href={booking.finalFileUrl}>Mở file ảnh</a>

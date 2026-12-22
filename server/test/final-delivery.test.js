@@ -85,7 +85,8 @@ test('R6 final delivery through Express and PostgreSQL', async t => {
     assert.equal((await booking()).finalFileUrl, null);
     await task(completed).expect(200);
     await patch().expect(200);
-    await pool.query('UPDATE gradstudio.bookings SET status=$2 WHERE id=$1', [bookingId, 'Đã hủy']);
+    await pool.query('UPDATE gradstudio.bookings SET status=$2,cancel_reason=$3 WHERE id=$1',
+      [bookingId, 'Đã hủy', 'Fixture kiểm tra trạng thái.']);
     const before = await snapshot();
     await expectError(await patch(), 409, 'DELIVERY_LOCKED');
     await expectError(await receive(), 409, 'INVALID_STATE_TRANSITION');

@@ -93,6 +93,14 @@ Nếu lưu lỗi, gallery hiển thị thông báo và giữ lựa chọn đang 
 
 Đã kiểm tra trên Edge với Vite preview, Express và PostgreSQL test. Linh lưu 2 ảnh ở GS-1023 và thấy cả hai sau tải lại. Khi bỏ chọn `IMG_1001.PNG`, nút 70% khóa cho đến khi lưu. Tải lại lần nữa chỉ còn `IMG_1002.PNG` được chọn và nút 70% sẵn sàng. GS-1025 hiển thị ảnh đã lưu ở trạng thái khóa. GS-1027 hiển thị lý do công việc Chụp ảnh chưa hoàn thành. HTTP test kiểm tra mở phiên checkout từ lựa chọn vừa lưu bằng API.
 
+## G9 và G10 — Giao và nhận ảnh
+
+Trong `/admin/bookings/GS-1025`, Thảo nhập link ZIP và ghi chú tùy chọn rồi bấm **Lưu link file cuối**. Form dùng PATCH giao ảnh, chặn gửi trùng trong lúc lưu, hiển thị lỗi theo trường hoặc lý do `DELIVERY_LOCKED` và giữ nội dung đang nhập nếu API từ chối. Khi lưu thành công, Admin thấy xác nhận và link đã lưu.
+
+Trong `/gallery/GS-1025`, Linh thấy nút **Nhận ảnh** hoạt động khi GET trả booking Đã đặt lịch, đã trả phần 70% và có link cuối. Sau khi POST xác nhận thành công, giao diện cập nhật trạng thái **Hoàn thành** và hiện **Mở file ảnh**. Trang hội thoại đọc trạng thái Hoàn thành từ API.
+
+Nghiệm thu Edge trên Vite preview, Express và PostgreSQL 17 từ seed mới. Thảo gửi URL và ghi chú không hợp lệ, thấy hai lỗi mà nội dung nhập vẫn còn, rồi lưu link `/assets/deliveries/gs-1025-final.zip`. Link và ghi chú còn đúng sau tải lại. Linh bấm **Nhận ảnh**, tải lại để kiểm tra trạng thái và ghi chú, tải ZIP bằng **Mở file ảnh** và thấy hội thoại GS-1025 Hoàn thành. Bản ZIP tải từ Edge mở được offline và chứa README cùng PNG minh họa. GS-1025 dùng khoản 70% lịch sử đã có trong seed.
+
 ## Luồng thanh toán
 
 ### Cọc 30%

@@ -194,7 +194,7 @@ Before **each** contract file and each BACKEND check, stop the server, seed agai
 
 Seed Mai busy on 24/10/2026 08:00–12:00 and leave Mai 13:00–14:00 and Tuấn/Phòng B 14:00–16:00 free. Each newly confirmed booking blocks only its required half-open intervals. Data persists across restarts without seed. `npm run seed` restores the same initial state on empty or seeded databases; it is not run automatically on startup.
 
-Private previews are stored outside `server/src`, under `UPLOAD_DIR`, and opened only through the authenticated `/api/bookings/{bookingId}/previews/{photoId}` route defined in 08. Seeded previews must also have real image bytes under UPLOAD_DIR and protected URLs (GS-1023/prv_01, GS-1023/prv_02 and GS-1025/prv_1025_01); metadata alone is insufficient. They are not public client build assets. Public portfolio images remain public. The PNG at `mock/data/preview-sample.png` may be used as an upload input fixture; accepted bytes must actually be stored. Final-link examples use the existing local delivery path contract. The repository currently has no `client/public/assets/deliveries/gs-1025-final.zip`; the offline delivery fixture still needs to be provided in a later authorized task. This documentation update does not create it or claim that the link already opens.
+Private previews are stored outside `server/src`, under `UPLOAD_DIR`, and opened only through the authenticated `/api/bookings/{bookingId}/previews/{photoId}` route defined in 08. Seeded previews must also have real image bytes under UPLOAD_DIR and protected URLs (GS-1023/prv_01, GS-1023/prv_02 and GS-1025/prv_1025_01); metadata alone is insufficient. They are not public client build assets. Public portfolio images remain public. The PNG at `mock/data/preview-sample.png` may be used as an upload input fixture; accepted bytes must actually be stored. The public demonstration ZIP at `client/public/assets/deliveries/gs-1025-final.zip` contains a non-personal illustration and opens offline. Use the URL `/assets/deliveries/gs-1025-final.zip` with GS-1025 from a fresh seed. Its applied seed payment evidence supports the delivery demo.
 
 ## 8. Validation and security shared by every endpoint
 
@@ -220,11 +220,13 @@ These decisions were supplied by the team on 2026-12-12; they clarify implementa
 | Booking PATCH | Keep current required date/shoot-slot schema; no count-only PATCH (05). |
 | GS-1027 editing fixture | Editing is dated the same day as the shoot, 25/10/2026; date-filtered Tuấn list includes the locked editing task (08). |
 
-Still outstanding: working merchant sandbox credentials and merchant configuration, an actual checkout and signed success/failure/cancel return for both phases, exact callback optional-field variations for this sandbox account, real expiry behavior, replay and tampering checks, and SMTP delivery evidence. See 06's verification checklist; this document is not an integration-success claim. No real credentials or fabricated provider signatures appear here. The local final-delivery ZIP remains missing, as noted in section 7. Existing past/same-day permissions remain unchanged; a new restriction would require another decision.
+Still outstanding: working merchant sandbox credentials and merchant configuration, an actual checkout and signed success/failure/cancel return for both phases, exact callback optional-field variations for this sandbox account, real expiry behavior, replay and tampering checks, and SMTP delivery evidence. See 06's verification checklist; this document is not an integration-success claim. No real credentials or fabricated provider signatures appear here. Existing past/same-day permissions remain unchanged; a new restriction would require another decision.
 
 ---
 
 ## Changes
+
+- 2026-12-22 — Record the offline GS-1025 final-delivery fixture and use its pre-paid seed state for the standalone 05 delivery flow.
 
 - 2026-12-12 — Record the team decisions: VNPay signed browser return and fixed client route, real JWT/payment clocks, active-account checks/no denylist, reminder command/retry/history, unchanged full PATCH and same-day GS-1027 editing. Register payment verification errors and distinguish outstanding real-sandbox evidence from resolved product choices so README matches 01/05–09.
 

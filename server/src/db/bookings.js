@@ -6,6 +6,7 @@ const projection = `SELECT b.*,to_char(b.shoot_date,'YYYY-MM-DD') AS date,
   EXISTS(SELECT 1 FROM gradstudio.payment_evidence e WHERE e.booking_id=b.id AND e.phase='deposit' AND e.applied_to_booking) AS deposit_paid,
   EXISTS(SELECT 1 FROM gradstudio.payment_evidence e WHERE e.booking_id=b.id AND e.phase='final' AND e.applied_to_booking) AS remaining_paid,
   EXISTS(SELECT 1 FROM gradstudio.staff_tasks t WHERE t.booking_id=b.id AND t.task_type='photography' AND t.status='Hoàn thành') AS photography_done,
+  EXISTS(SELECT 1 FROM gradstudio.staff_tasks t WHERE t.booking_id=b.id AND t.task_type='editing' AND t.status='Hoàn thành') AS editing_done,
   (SELECT s.failure_reason FROM gradstudio.payment_sessions s WHERE s.booking_id=b.id AND s.processed_at IS NOT NULL ORDER BY s.processed_at DESC,s.created_at DESC,s.id DESC LIMIT 1) AS last_payment_error,
   COALESCE((SELECT jsonb_agg(jsonb_build_object('id',p.id,'filename',p.original_filename) ORDER BY p.display_order,p.id) FROM gradstudio.preview_photos p WHERE p.booking_id=b.id),'[]'::jsonb) AS previews,
   COALESCE((SELECT jsonb_agg(s.photo_id ORDER BY s.position) FROM gradstudio.photo_selections s WHERE s.booking_id=b.id),'[]'::jsonb) AS selected_ids
@@ -59,4 +60,17 @@ export async function replaceSelection(client,bookingId,photoIds,now) {
   await client.query('INSERT INTO gradstudio.photo_selections (booking_id,photo_id,position)\n'+
     'SELECT $1, photo_id, position FROM unnest($2::text[]) WITH ORDINALITY AS selection(photo_id,position)',[bookingId,photoIds]);
   await client.query('UPDATE gradstudio.bookings SET updated_at=$2 WHERE id=$1',[bookingId,now]);
+}
+
+export async function saveFinalDelivery(client,id,url,note,now) {
+  return (await client.query(`UPDATE gradstudio.bookings
+    SET final_file_url=$2,delivery_note=COALESCE($3,delivery_note),updated_at=$4
+    WHERE id=$1 RETURNING id,status,final_file_url,delivery_note,updated_at`,
+  [id,url,note ?? null,now])).rows[0];
+}
+
+export async function completeBooking(client,id,now) {
+  return (await client.query(`UPDATE gradstudio.bookings
+    SET status='Hoàn thành',completed_at=$2,updated_at=$2
+    WHERE id=$1 RETURNING id,status,final_file_url,completed_at`,[id,now])).rows[0];
 }

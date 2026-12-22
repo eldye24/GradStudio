@@ -72,9 +72,9 @@ export async function insertConversation(client, customerId, inquiry, now) {
 }
 
 export async function updateConversation(client, id, status, now, inquiry) {
-  await client.query(`UPDATE gradstudio.conversations SET status=$2,updated_at=$3,
+  return (await client.query(`UPDATE gradstudio.conversations SET status=$2,updated_at=$3,
     inquiry=CASE WHEN $4::boolean THEN $5::jsonb ELSE inquiry END WHERE id=$1`,
-  [id,status,now,inquiry!==undefined,inquiry ?? null]);
+  [id,status,now,inquiry!==undefined,inquiry ?? null])).rowCount;
 }
 
 export async function insertMessage(client, id, user, type, content, now, { inquiry=null,proposalId=null }={}) {

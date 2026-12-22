@@ -1,5 +1,5 @@
 import { HttpError } from '../middleware/http-error.js';
-import { transaction, conversationById } from '../db/chat.js';
+import { transaction, conversationById, updateConversation } from '../db/chat.js';
 import { findPackage } from '../db/catalog.js';
 import { lockBooking } from '../db/payments.js';
 import * as db from '../db/bookings.js';
@@ -120,16 +120,7 @@ export async function selectPhotos({pool,config},user,bookingId,body) {
   }
 
   return transaction(pool,async client=>{
-    const initial=await db.readBooking(client,bookingId);
-    if(!initial) throw missing('Booking was not found.');
-    if(initial.customer_id!==user.id) throw new HttpError(403,'FORBIDDEN','You do not own this booking.');
-
-    // Checkout, settlement and staff mutations all lock the owner before the booking.
-    const {rows:[owner]}=await client.query('SELECT active FROM gradstudio.users WHERE id=$1 FOR UPDATE',[user.id]);
-    if(!owner?.active) throw new HttpError(401,'UNAUTHORIZED','Account is missing or inactive.');
-    if(!await lockBooking(client,bookingId)) throw missing('Booking was not found.');
-    const booking=await db.readBooking(client,bookingId);
-    if(booking.customer_id!==user.id) throw new HttpError(403,'FORBIDDEN','You do not own this booking.');
+    const booking=await loadLockedBooking(client,bookingId,user);
     if(booking.remaining_paid) {
       throw conflict('PHOTO_SELECTION_LOCKED','Selected photos are locked after the remaining 70% payment is completed.',
         [field('selectedPhotoIds','Booking '+bookingId+' has already completed final payment.')]);
@@ -155,6 +146,92 @@ export async function selectPhotos({pool,config},user,bookingId,body) {
   });
 }
 
+function validDeliveryUrl(value) {
+  if(typeof value!=='string' || [...value].length>500 || /[\s\\\x00-\x1f\x7f]/u.test(value)) return false;
+  const local=value.startsWith('/assets/deliveries/');
+  const absolute=/^https?:\/\/([^/?#]+)([^?#]*)/iu.exec(value);
+  if(!local && (!absolute || absolute[1].includes('@'))) return false;
+
+  try {
+    const url=local ? new URL(value,'http://localhost') : new URL(value);
+    const rawPath=local ? value.split(/[?#]/u,1)[0] : absolute[2];
+    let path=decodeURIComponent(rawPath);
+    // Check the original path because URL parsing resolves dot segments before inspection.
+    // Decode additional layers of separators, dots and controls used in traversal.
+    for (;;) {
+      if(/[\\\x00-\x1f\x7f]/u.test(path) || /\[[^\]]*\]\(/u.test(path)
+        || path.split(/[?#]/u,1)[0].split('/').some(part=>part==='.' || part==='..')) return false;
+      const decoded=path.replace(/%(?:25|2e|2f|5c|3f|23|0[0-9a-f]|1[0-9a-f]|7f)/giu,
+        escape=>String.fromCharCode(Number.parseInt(escape.slice(1),16)));
+      if(decoded===path) break;
+      path=decoded;
+    }
+    if(!local) return true;
+    const directory='/assets/deliveries/';
+    return url.pathname.startsWith(directory) && path.startsWith(directory)
+      && Boolean(path.split(/[?#]/u,1)[0].slice(directory.length).replaceAll('/',''));
+  } catch {
+    return false;
+  }
+}
+
+async function loadLockedBooking(client,bookingId,customer) {
+  const initial=await db.readBooking(client,bookingId);
+  if(!initial) throw missing('Booking was not found.');
+  if(customer && initial.customer_id!==customer.id) throw new HttpError(403,'FORBIDDEN','You do not own this booking.');
+
+  // The same owner -> booking lock order serializes staff changes, checkout and settlement.
+  const {rows:[owner]}=await client.query('SELECT active FROM gradstudio.users WHERE id=$1 FOR UPDATE',[initial.customer_id]);
+  if(customer && !owner?.active) throw new HttpError(401,'UNAUTHORIZED','Account is missing or inactive.');
+  if(!await lockBooking(client,bookingId)) throw missing('Booking was not found.');
+  const booking=await db.readBooking(client,bookingId);
+  if(customer && booking.customer_id!==customer.id) throw new HttpError(403,'FORBIDDEN','You do not own this booking.');
+  return booking;
+}
+
+export async function attachFinalDelivery({pool,config},bookingId,body) {
+  if(!id(bookingId)) throw invalid([field('bookingId','Must be a non-empty string without NUL characters.')]);
+  if(!object(body)) throw invalid([field('finalFileUrl','Provide a valid final delivery URL.')]);
+  const {finalFileUrl,deliveryNote}=body;
+  const errors=[];
+  if(!validDeliveryUrl(finalFileUrl)) errors.push(field('finalFileUrl','Nhập URL HTTP(S) hợp lệ hoặc đường dẫn file dưới /assets/deliveries/, tối đa 500 ký tự.'));
+  if(deliveryNote!==undefined && (typeof deliveryNote!=='string' || [...deliveryNote].length>300 || deliveryNote.includes('\0'))) {
+    errors.push(field('deliveryNote','Ghi chú phải là văn bản tối đa 300 ký tự.'));
+  }
+  if(errors.length) throw invalid(errors);
+
+  return transaction(pool,async client=>{
+    const booking=await loadLockedBooking(client,bookingId);
+    if(booking.status!=='Đã đặt lịch' || !booking.remaining_paid || !booking.editing_done) {
+      const reason=booking.status!=='Đã đặt lịch' ? 'Booking phải ở trạng thái Đã đặt lịch.'
+        : 'Công việc Chỉnh ảnh chưa ở trạng thái Hoàn thành hoặc khách chưa thanh toán đủ 70%.';
+      throw conflict('DELIVERY_LOCKED','Cannot attach final delivery link until 70% balance is paid and retouching task is completed.',
+        [field('finalFileUrl',reason)]);
+    }
+    const row=await db.saveFinalDelivery(client,bookingId,finalFileUrl,deliveryNote,config.appNow || new Date());
+    return {booking:{id:row.id,bookingCode:row.id,status:row.status,finalFileUrl:row.final_file_url,
+      deliveryNote:row.delivery_note,updatedAt:iso(row.updated_at)}};
+  });
+}
+
+export async function confirmDelivery({pool,config},customer,bookingId) {
+  if(!id(bookingId)) throw invalid([field('bookingId','Must be a non-empty string without NUL characters.')]);
+  return transaction(pool,async client=>{
+    const booking=await loadLockedBooking(client,bookingId,customer);
+    if(booking.status!=='Đã đặt lịch' || !booking.remaining_paid || !booking.final_file_url) {
+      throw conflict('INVALID_STATE_TRANSITION','Booking is not ready for delivery confirmation.');
+    }
+    const now=config.appNow || new Date();
+    const row=await db.completeBooking(client,bookingId,now);
+    const conversationStatus='Hoàn thành';
+    if(await updateConversation(client,booking.conversation_id,conversationStatus,now)!==1) {
+      throw new Error('Delivery confirmation did not update the linked conversation.');
+    }
+    return {booking:{id:row.id,bookingCode:row.id,status:row.status,finalFileUrl:row.final_file_url,
+      completedAt:iso(row.completed_at)},conversationStatus};
+  });
+}
+
 export async function bookingDetail({pool},user,bookingId) {
   if(!id(bookingId)) throw invalid([field('bookingId','Must be a non-empty string without NUL characters.')]);
   return transaction(pool,async client=>{
@@ -162,7 +239,7 @@ export async function bookingDetail({pool},user,bookingId) {
     if((user.role==='Customer' && row.customer_id!==user.id)
       || (user.role==='Staff' && ![row.makeup_staff_id,row.photographer_id,row.retoucher_id].includes(user.id))) throw new HttpError(403,'FORBIDDEN','You do not own or have an assignment to this booking.');
     const {booking}=await full(client,row,user);
-    return {booking:{...booking,photographyCompleted:row.photography_done}};
+    return {booking:{...booking,photographyCompleted:row.photography_done,deliveryNote:row.delivery_note}};
   },{readOnly:true});
 }
 export async function bookingList({pool},user,params) {

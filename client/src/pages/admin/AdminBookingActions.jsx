@@ -3,42 +3,24 @@ import { chatButton } from '../../chat/ChatHistory.jsx'
 import AdminChatField, { FormError } from './AdminChatField.jsx'
 import { formError, heading, panel } from './adminChatData.js'
 
-function validDeliveryUrl(value) {
-  const local = value.startsWith('/assets/deliveries/')
-  const absolute = /^https?:\/\/([^/?#]+)([^?#]*)/i.exec(value)
-  if ((!local && !absolute) || value.length > 500 || /[\s\\]/u.test(value)) return false
-
-  try {
-    const rawPath = local ? value.split(/[?#]/, 1)[0] : absolute[2]
-    const path = decodeURIComponent(rawPath)
-    if (path.includes('\\') || path.split('/').some((part) => part === '.' || part === '..')) return false
-    const url = new URL(value, window.location.origin)
-    return local ? url.pathname !== '/assets/deliveries/' : !absolute[1].includes('@')
-  } catch {
-    return false
-  }
-}
-
 export function FinalDelivery({ booking, busy, onSave }) {
   const [url, setUrl] = useState(booking.finalFileUrl ?? '')
+  const [note, setNote] = useState(booking.deliveryNote ?? '')
   const [feedback, setFeedback] = useState({ errors: {} })
   const canAttach = booking.status === 'Đã đặt lịch' && booking.paymentSummary.remainingPaid
 
   async function submit(event) {
     event.preventDefault()
     if (busy || !canAttach) return
-    const finalFileUrl = url.trim()
-    if (!validDeliveryUrl(finalFileUrl)) {
-      setFeedback({ errors: { finalFileUrl: 'Nhập URL HTTP(S) hợp lệ hoặc đường dẫn file dưới /assets/deliveries/.' } })
-      return
-    }
-
     setFeedback({ errors: {} })
     try {
-      const saved = await onSave({ finalFileUrl })
-      if (saved) setUrl(saved.finalFileUrl)
+      const saved = await onSave({ finalFileUrl: url.trim(), deliveryNote: note })
+      if (saved) {
+        setUrl(saved.finalFileUrl)
+        setNote(saved.deliveryNote ?? '')
+      }
     } catch (error) {
-      setFeedback(formError(error, { finalFileUrl: 'finalFileUrl' }))
+      setFeedback(formError(error, { finalFileUrl: 'finalFileUrl', deliveryNote: 'deliveryNote' }))
     }
   }
 
@@ -46,14 +28,22 @@ export function FinalDelivery({ booking, busy, onSave }) {
     <section className={`${panel} space-y-3 p-4`}>
       <h2 className={heading}>File ảnh cuối</h2>
       {booking.finalFileUrl ? (
-        <a className="block text-indigo-800" href={booking.finalFileUrl}>{booking.finalFileUrl}</a>
+        <>
+          <a className="block break-all text-indigo-800" href={booking.finalFileUrl}>{booking.finalFileUrl}</a>
+          {booking.deliveryNote && <p className="m-0 whitespace-pre-wrap text-sm">{booking.deliveryNote}</p>}
+        </>
       ) : <p className="m-0 text-sm text-slate-600">Chưa có link file ảnh cuối.</p>}
       {canAttach ? (
         <form noValidate onSubmit={submit}>
           <fieldset disabled={busy} className="m-0 min-w-0 space-y-2 border-0 p-0">
-            <AdminChatField name="finalFileUrl" label="URL file ảnh cuối" type="url" required maxLength={500}
+            <AdminChatField name="finalFileUrl" label="URL file ảnh cuối" inputMode="url" required
               value={url} error={feedback.errors.finalFileUrl} onChange={(event) => {
                 setUrl(event.target.value)
+                setFeedback({ errors: {} })
+              }} />
+            <AdminChatField name="deliveryNote" label="Ghi chú giao ảnh (tùy chọn)" rows={3}
+              value={note} error={feedback.errors.deliveryNote} onChange={(event) => {
+                setNote(event.target.value)
                 setFeedback({ errors: {} })
               }} />
             <FormError>{feedback.failure}</FormError>

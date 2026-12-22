@@ -128,7 +128,7 @@ Chạy `npm test` từ `server/`. Các bước C1–C9 nằm trong mục 5 và m
 | R3 — Server tính tiền | Booking snapshot gói/giá đọc từ PostgreSQL; BigInt tính tổng/cọc làm tròn VND/còn lại, từ chối vượt safe integer. Không có payment mutation. | `bookings.test.js`: giá mẫu 1800000/540000/1260000, bỏ qua overrides, kỷ yếu/count/rounding, catalog đổi không sửa lịch sử, held/late payment evidence và lỗi thanh toán mới nhất. | C5; POST/list/detail contract 05. |
 | R4 — Cọc mới giữ lịch | Callback xác nhận cọc trong transaction; khóa tài nguyên rồi đọc lại lịch; slot bị chiếm thì bảo lưu cọc, không giữ lịch/giao việc/tạo reminder. | `payment-callback.test.js`: free/held deposit, hai owner tranh slot, quan sát resource-lock wait, replay và rollback. | C7 bên dưới; proof local PostgreSQL, chưa có capture sandbox thật. |
 | R5 — Chọn ảnh | `PUT /api/bookings/{bookingId}/selected-photos`. Customer sở hữu booking lưu danh sách preview có thứ tự trong giới hạn gói. Khóa lựa chọn khi khoản 70% đã áp dụng. | `photo-selection.test.js` kiểm tra API, checkout từ lựa chọn vừa lưu, rollback và hai thứ tự với settlement. | [C9](#c9--kiểm-tra-r5-từ-seed-mới) và contract 05. |
-| R6 — Thứ tự hoàn thành | `server/src/services/staff.js` kiểm tra điều kiện cập nhật task, gồm booking đã hủy, thanh toán 70%, `finalFileUrl` và điều kiện chỉnh ảnh. Phiên thanh toán 70% còn hạn khóa việc lùi trạng thái của task trang điểm và chụp ảnh đã hoàn thành. | `staff.test.js` — `R6 each permanent task lock and editing prerequisites`, `R6 pending final payment blocks both completed jobs only while unexpired`. `preview-read.test.js` — `R6 signed final settlement and completed task regression serialize with preserved eligibility`. | [C8](#c8--kiểm-tra-g8-từ-seed-mới) kiểm chứng phần cập nhật công việc. C9 kiểm chứng điều kiện checkout 70%. API giao/nhận ảnh còn thiếu. |
+| R6 — Thứ tự hoàn thành | Gắn link yêu cầu booking Đã đặt lịch, khoản 70% đã áp dụng và Chỉnh ảnh Hoàn thành. Khách sở hữu booking xác nhận nhận ảnh sau khi có link. Khi xác nhận, booking và hội thoại cùng chuyển Hoàn thành trong một transaction. | `staff.test.js`, `preview-read.test.js` và `final-delivery.test.js` bao phủ điều kiện, quyền, khóa công việc, rollback và request đồng thời. | [C8](#c8--kiểm-tra-g8-từ-seed-mới) kiểm tra cập nhật công việc, C9 kiểm tra checkout 70%, C10 kiểm tra giao nhận ảnh. |
 | R7 — Đổi/hủy | Có service R1 tái sử dụng; chưa có endpoint đổi/hủy và cập nhật công việc/reminder. | Chưa có HTTP test R7. | Chưa thực thi được; contract 05. |
 | R8 — VNPay sandbox | Checkout ký HMAC-SHA512; callback verify raw return/binding, settlement/reconciliation và replay bền vững; GET session. | `payments.test.js`, `payment-callback.test.js`: local key, oracle độc lập, malformed/tampered returns, outcomes, concurrency, rollback, app/pool recreation. | C6/C7 bên dưới; vẫn thiếu giao dịch sandbox thật cho R8. |
 | R9 — Nhắc lịch | Chưa có SMTP sender, runner hoặc API reminder. | Chưa có test R9. | Chưa có `npm run reminders`; contract 07 và mục 8. |
@@ -381,6 +381,17 @@ R5 ghi toàn bộ lựa chọn và `updatedAt` trong một giao dịch theo th�
 
 Chạy `node --test test/photo-selection.test.js` từ `server/` trên database test. Bộ test kiểm tra `photographyCompleted` khi công việc đã hoàn thành, đang làm hoặc chưa được tạo. Các ca còn lại bao phủ giới hạn, validation, quyền, trạng thái, rollback và cả hai thứ tự tranh khóa. Callback ký bằng khóa test kiểm chứng xử lý local. Kiểm tra Edge trên bản build xác nhận thao tác ở thư viện và trạng thái nút 70%. Nghiệm thu giao dịch VNPay sandbox vẫn đang chờ.
 
+### C10 — Kiểm tra giao nhận ảnh R6 từ seed mới
+
+1. Khởi động Express với PostgreSQL test đã seed. Đăng nhập Thảo và Linh qua `POST /api/auth/login` như mục 4. GET chi tiết GS-1025 trả `Đã đặt lịch`, `remainingPaid: true`, `finalFileUrl: null` và `deliveryNote: null`.
+2. Với Bearer của Thảo, gửi `PATCH /api/bookings/GS-1025/final-delivery` với `{"finalFileUrl":"/assets/deliveries/gs-1025-final.zip","deliveryNote":"Album mẫu GS-1025."}`. Kỳ vọng 200. GET lại booking trả link và ghi chú đã lưu. Booking vẫn Đã đặt lịch và hội thoại vẫn Đã chốt lịch. Nếu Tuấn lùi trạng thái `task_1025_edit`, API trả `409 TASK_LOCKED`.
+3. Với Bearer của Linh, gửi `POST /api/bookings/GS-1025/confirm-delivery`. Kỳ vọng 200 với status Hoàn thành, link, `completedAt` và `conversationStatus: "Hoàn thành"`. GET booking và `/api/conversations/conv_1025` cùng trả Hoàn thành. Gửi lại POST nhận `409 INVALID_STATE_TRANSITION` và giữ nguyên `completedAt`.
+4. Với bản production build, tải `/assets/deliveries/gs-1025-final.zip` qua Vite preview. ZIP mẫu chứa `README.txt` và một PNG minh họa có thể mở offline. Ảnh preview tiếp tục được đọc qua API có Bearer.
+
+Hai API khóa owner → booking rồi đọc lại điều kiện từ PostgreSQL. Server chỉ kiểm tra định dạng URL. Xác nhận ghi booking và hội thoại trong một transaction, dùng cùng thời điểm nghiệp vụ cho `completed_at`, `updated_at` của booking và `updated_at` của hội thoại. Chạy `node --test test/final-delivery.test.js` trong `server/` để kiểm tra quyền, khoản chưa áp dụng hoặc phiên còn chờ, URL/note, khóa Chỉnh ảnh, rollback khi ghi hội thoại lỗi và xác nhận đồng thời. Khoản 70% lịch sử trong seed GS-1025 phục vụ nghiệm thu giao ảnh. Nghiệm thu VNPay Sandbox vẫn đang chờ.
+
+Kết quả ngày 2026-12-22 gồm toàn bộ 193 test server đạt trên Node 22.24.0 và PostgreSQL 17.12, cùng nghiệm thu GS-1025 trên Edge qua Vite preview và Express. Tệp ZIP tải qua giao diện mở được offline. Các bước đã thực hiện được ghi trong [FRONTEND.md](FRONTEND.md#g9-và-g10--giao-và-nhận-ảnh).
+
 ## 9. Quyết định của product owner
 
 [FRONTEND.md](FRONTEND.md#quyết-định-của-product-owner) đang dẫn [bài trao đổi trong nhóm lớp](https://www.facebook.com/groups/wad.fit.hcmus/permalink/28572365245795609/), nhưng chưa ghi nội dung quyết định và ngày áp dụng. Chưa coi liên kết đơn lẻ này là bằng chứng của một quy tắc cụ thể.
@@ -389,11 +400,10 @@ Khi áp dụng giải đáp, ghi rõ: liên kết bài trả lời, ngày, quy�
 
 ## 10. Chưa hoàn thành
 
-- API contract 05 còn thiếu đổi/hủy booking và giao/nhận ảnh. POST/list/detail đã có HTTP proof R2/R3/S1/S4; chưa có ghi chú hoàn tiền ngoài hệ thống.
+- API contract 05 còn thiếu đổi/hủy booking và ghi chú hoàn tiền ngoài hệ thống.
 - API contract 06: checkout deposit/final, callback/settlement và xem session đã có code/HTTP tests. Local merchant/secret có cấu hình nhưng chưa xác minh tính hợp lệ; chưa có sandbox transaction/test account được kiểm chứng hoặc toàn luồng browser thanh toán 70%.
 - API contract 07: xem nhắc lịch, SMTP và `npm run reminders`; thiếu các biến SMTP trong `.env.example`, chưa có bằng chứng Mailpit/R9.
 - API contract 09: quản lý Admin và system settings. Schedule đã đọc settings từ DB nhưng chưa có API để Superadmin thay đổi.
-- R4 có HTTP proof local; R8 có verification/settlement proof local nhưng thiếu sandbox acceptance. Các phần còn lại của R6, R7, R9 và S1/S4 trên các API chưa triển khai, test S3 với positive control thành công vẫn chưa hoàn tất. Constraints schema/fixture không thay thế kiểm tra nghiệp vụ qua HTTP.
+- R4 và R6 có HTTP proof local. R8 có verification/settlement proof local, còn chờ sandbox acceptance. R7, R9, S1/S4 trên các API chưa triển khai và test S3 với positive control thành công vẫn chưa hoàn tất. Constraints schema/fixture không thay thế kiểm tra nghiệp vụ qua HTTP.
 - Chưa kiểm chứng toàn bộ G1–G11, restart process giữ dữ liệu mới hoặc browser payment/login recovery với VNPay Sandbox. Việc tạo lại Express app trong test không được coi là kiểm tra restart process thủ công.
-- Chưa có file giao ảnh mẫu `client/public/assets/deliveries/gs-1025-final.zip` theo ghi chú contract; chưa chứng minh đường dẫn giao ảnh mở được offline.
 - Các bằng chứng/check request cho phần chưa triển khai trong bảng mục 5 cần bổ sung khi chức năng hoàn thành. Không tuyên bố hoàn thành PA#4 từ kết quả các nhóm test hiện có.

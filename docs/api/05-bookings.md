@@ -1291,7 +1291,7 @@ Content-Type: application/json
 
 ## `PATCH /api/bookings/{bookingId}/final-delivery`
 
-Admin attaches the final edited photo album URL to the booking (G10). The local ZIP path in the example is the retained target fixture; the ZIP is not currently present in the repository. Providing a usable offline sample delivery asset is outstanding (README section 9), not part of this contract-only edit.
+Admin attaches the final edited photo album URL to the booking (G10). Vite serves the example ZIP from `client/public/assets/deliveries/gs-1025-final.zip`. It contains a sample image and a README for offline demonstration.
 
 - **Preconditions:** Allowed **only** on a `"Đã đặt lịch"` booking when `paymentSummary.remainingPaid === true` **AND** the `"Chỉnh ảnh"` staff task has status `"Hoàn thành"`; otherwise returns `409 Conflict` (`DELIVERY_LOCKED`).
 - **Allowed Roles:** `Admin`
@@ -1330,7 +1330,7 @@ None
 
 ### Error Responses
 
-- **`400 Bad Request`** — Malformed URL or empty `finalFileUrl`.
+- **`400 Bad Request`** — Missing or invalid `finalFileUrl`, or invalid `deliveryNote`.
 - **`401 Unauthorized`** — Missing or invalid Bearer token.
 - **`403 Forbidden`** — Caller role is not `Admin`.
 - **`404 Not Found`** — Booking `bookingId` does not exist.
@@ -1595,6 +1595,8 @@ Booking status is not an editable field. Server-controlled status supplied along
 ---
 
 ## Changes
+
+- 2026-12-22 — Provide the offline GS-1025 ZIP used in the delivery examples and document both request fields covered by validation.
 
 - 2026-12-22 — Expose the persisted delivery note in GET booking detail so both roles can read it after reload. Document how PATCH preserves or clears the optional note.
 
