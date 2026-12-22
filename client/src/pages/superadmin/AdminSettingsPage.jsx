@@ -139,7 +139,7 @@ export default function AdminSettingsPage() {
       <div className={`${panel} space-y-4 p-4 sm:p-5`}>
         <h2 className={heading}>Giờ mở cửa và nhắc lịch</h2>
         <BookingResourceState resource={resource} label="cài đặt hệ thống" />
-        {!resource.loading && !resource.error && <SettingsForm initialSettings={resource.data?.settings} token={token} />}
+        {!resource.loading && !resource.error && <SettingsForm key={token} initialSettings={resource.data?.settings} token={token} />}
       </div>
     </section>
   )

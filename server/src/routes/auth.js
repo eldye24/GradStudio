@@ -1,18 +1,15 @@
 import { Router } from 'express';
-import { z } from 'zod';
+import { validEmail, validPassword } from './auth-validation.js';
 import { login } from '../services/auth.js';
 import { authenticate } from '../middleware/auth.js';
 import { HttpError } from '../middleware/http-error.js';
 
-// HTML email syntax accepts valid local-part characters such as apostrophes and '='.
-const emailSchema = z.email({pattern:z.regexes.html5Email}).max(120);
-
 function loginPayload(body) {
   const details = [];
-  if (!emailSchema.safeParse(body?.email).success) {
+  if (!validEmail(body?.email)) {
     details.push({field:'email', message:'Email must be a valid email address.'});
   }
-  if (typeof body?.password !== 'string' || body.password.length < 6 || body.password.length > 72) {
+  if (!validPassword(body?.password)) {
     details.push({field:'password', message:body?.password === undefined || body?.password === ''
       ? 'Password is required.' : 'Password must be a string between 6 and 72 characters.'});
   }

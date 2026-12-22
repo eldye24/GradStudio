@@ -29,4 +29,3 @@ export function createApp({ apiRouter = express.Router(), pool, config } = {}) {
   app.use(errorHandler);
   return app;
 }
-

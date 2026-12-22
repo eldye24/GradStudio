@@ -11,7 +11,7 @@ const accountsPath = '/api/admin/accounts'
 const emptyAccount = { fullName: '', email: '', password: '' }
 const errorFields = { fullName: 'fullName', email: 'email', password: 'password' }
 
-export default function AdminAccountsPage() {
+function AccountsSession() {
   const { token } = useAuth()
   const resource = useApiResource(accountsPath)
   const [createdAccounts, setCreatedAccounts] = useState([])
@@ -23,7 +23,7 @@ export default function AdminAccountsPage() {
   const submitting = useRef(false)
 
   const accountsById = new Map(createdAccounts.map((account) => [account.id, account]))
-  for (const account of resource.data?.accounts ?? []) accountsById.set(account.id, account)
+  for (const account of resource.data?.accounts ?? []) if (!accountsById.has(account.id)) accountsById.set(account.id, account)
   const accounts = [...accountsById.values()]
 
   function changeField(event) {
@@ -71,6 +71,25 @@ export default function AdminAccountsPage() {
     }
   }
 
+  async function toggleAccount(account) {
+    if (submitting.current) return
+    submitting.current = true
+    setPending(true)
+    setFailure('')
+    try {
+      const { account: updated } = await apiFetch(`${accountsPath}/${encodeURIComponent(account.id)}/status`, {
+        method: 'PATCH', token, body: { active: !account.active },
+      })
+      setCreatedAccounts(previous => [updated, ...previous.filter(a => a.id !== updated.id)])
+      setSuccess(`Đã ${updated.active ? 'mở khóa' : 'khóa'} ${updated.fullName}.`)
+    } catch (error) {
+      setFailure(error.message)
+    } finally {
+      submitting.current = false
+      setPending(false)
+    }
+  }
+
   return (
     <section className="customer-chat mx-auto max-w-5xl space-y-5 px-4 py-6 text-left text-slate-950 [color-scheme:light] sm:px-6">
       <h1 className="m-0 text-2xl font-bold">Quản lý tài khoản Admin</h1>
@@ -106,6 +125,7 @@ export default function AdminAccountsPage() {
                   <span className={`rounded-full px-2 py-1 text-xs font-semibold ${active ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-700'}`}>
                     {active ? 'Đang hoạt động' : 'Đã khóa'}
                   </span>
+                  <button type="button" className={chatButton} disabled={pending} onClick={() => toggleAccount({ id, active, fullName })}>{active ? 'Khóa' : 'Mở khóa'}</button>
                 </li>
               ))}
             </ul>
@@ -117,4 +137,9 @@ export default function AdminAccountsPage() {
       </div>
     </section>
   )
+}
+
+export default function AdminAccountsPage() {
+  const { token } = useAuth()
+  return <AccountsSession key={token} />
 }
