@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { authenticate, requireRoles } from '../middleware/auth.js';
 import { HttpError } from '../middleware/http-error.js';
-import { validEmail, validPassword } from './auth-validation.js';
+import { validEmail, validNewPassword } from './auth-validation.js';
 import * as service from '../services/admin.js';
 
 const invalid = (details, message = 'Invalid Admin account payload.') =>
@@ -16,8 +16,8 @@ function accountPayload(body) {
     details.push({ field: 'fullName', message: 'Full name must contain 2 to 80 characters.' });
   }
   if (!validEmail(body?.email)) details.push({ field: 'email', message: 'Email must be a valid email address.' });
-  if (!validPassword(body?.password)) {
-    details.push({ field: 'password', message: 'Password must be a string between 6 and 72 characters.' });
+  if (!validNewPassword(body?.password)) {
+    details.push({ field: 'password', message: 'Password must be at least 6 characters and at most 72 UTF-8 bytes.' });
   }
   if (details.length) throw invalid(details);
   return { fullName, email: body.email, password: body.password };

@@ -47,7 +47,9 @@ function AccountsSession() {
       || event.currentTarget.elements.namedItem('email').validity.typeMismatch) {
       validation.email = 'Nhập địa chỉ email hợp lệ, tối đa 120 ký tự.'
     }
-    if (password.length < 6 || password.length > 72) validation.password = 'Mật khẩu phải có từ 6 đến 72 ký tự.'
+    if (password.length < 6 || new TextEncoder().encode(password).length > 72) {
+      validation.password = 'Mật khẩu phải có ít nhất 6 ký tự và tối đa 72 byte UTF-8.'
+    }
 
     setErrors(validation)
     setFailure('')
@@ -76,6 +78,7 @@ function AccountsSession() {
     submitting.current = true
     setPending(true)
     setFailure('')
+    setSuccess('')
     try {
       const { account: updated } = await apiFetch(`${accountsPath}/${encodeURIComponent(account.id)}/status`, {
         method: 'PATCH', token, body: { active: !account.active },
@@ -102,7 +105,7 @@ function AccountsSession() {
             <AdminChatField name="email" label="Email" type="email" value={draft.email} onChange={changeField}
               error={errors.email} required maxLength={120} autoComplete="section-new-admin email" />
             <AdminChatField name="password" label="Mật khẩu" type="password" value={draft.password} onChange={changeField}
-              error={errors.password} required minLength={6} maxLength={72} autoComplete="new-password" />
+              error={errors.password} required minLength={6} autoComplete="new-password" />
             <button type="submit" disabled={pending} className={chatButton}>
               {pending ? 'Đang tạo…' : 'Tạo tài khoản'}
             </button>
