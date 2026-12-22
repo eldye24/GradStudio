@@ -157,7 +157,7 @@ Create a new `Admin` account. *(Mandatory)* Store only a password hash, never re
 | :--- | :--- | :--- | :--- |
 | `fullName` | `string` | Yes | Non-empty display name, min 2 characters, max 80 characters |
 | `email` | `string` | Yes | Valid unique email address, max 120 characters |
-| `password` | `string` | Yes | Min 6 characters, max 72 characters |
+| `password` | `string` | Yes | Min 6 characters, max 72 UTF-8 bytes |
 
 ### Success Response (`201 Created`)
 
@@ -176,14 +176,14 @@ Create a new `Admin` account. *(Mandatory)* Store only a password hash, never re
 
 ### Error Responses
 
-- **`400 Bad Request`** — Missing fields, invalid email format, or short password:
+- **`400 Bad Request`** — Missing fields, invalid email format, or a password outside the documented length limits:
   ```json
   {
     "error": {
       "code": "VALIDATION_ERROR",
       "message": "Invalid Admin account payload.",
       "details": [
-        { "field": "password", "message": "Password must be at least 6 characters." }
+        { "field": "password", "message": "Password must be at least 6 characters and at most 72 UTF-8 bytes." }
       ]
     }
   }
@@ -585,6 +585,8 @@ Content-Type: application/json
 ---
 
 ## Changes
+
+- 2026-12-23 — Limit new Admin passwords to 72 UTF-8 bytes to reject inputs bcrypt would truncate. The minimum and login validation for existing accounts stay the same.
 
 - 2026-12-12 — Resolve locked-account behavior: check current account active status on every protected request, even with a valid JWT, without a denylist. Add a self-contained login for the created Admin before locking and a 401 request after locking to prove the agreed behavior; settings behavior remains unchanged.
 
