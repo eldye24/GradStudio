@@ -455,6 +455,16 @@ Test đầu đỏ `959ce70`: endpoint thiếu trả 404 thay 200. Test đỏ b�
 
 Kết quả cuối Node 22.24.0: toàn bộ `npm test` backend **216/216** (~60.5 giây); frontend **13/13**; lint, production build, `git diff --check` pass. `npm ci --ignore-scripts --offline` pass trong thư mục tạm riêng (125 packages), không thay node_modules của dev server. Kiểm tra diff test: assertions của hai commit test đỏ giữ nguyên, chỉ thêm regression; function/trigger fault-injection được cleanup sau test. Một lần full suite trước cleanup đã fail vì function thử nghiệm còn sót, đã sửa setup/teardown và chạy lại toàn bộ đạt 216/216. Các API/preview process do nghiệm thu tạo đã dừng; không dừng dev server có sẵn.
 
+### R9 follow-up — SMTP chậm và lỗi chờ khóa (2026-12-22)
+
+Review P2 được tái hiện trên PostgreSQL test và Node 22.24.0 bằng SMTP double gửi mất **4,2 giây**: hủy booking trả 500 sau **3.021 ms**, đổi lịch trả 500 sau **3.026 ms**. Nguyên nhân là owner/booking locks được giữ qua SMTP, còn query_timeout và statement_timeout đều 3 giây; các test cạnh tranh trước đây giải phóng SMTP ngay nên không bắt được.
+
+`db/pool.js` nay đặt PostgreSQL **lock_timeout=2000 ms**, ngắn hơn hai deadline 3000 ms. Shared error handler chỉ ánh xạ SQLSTATE **55P03** thành **503 RESOURCE_BUSY**, `Retry-After: 2`, `details: []` và thông báo “Hệ thống đang xử lý lịch hẹn. Vui lòng thử lại sau 2 giây.” Transaction rollback trước khi trả response; không tự replay mutation và không đổi timeout cho truy vấn không chờ khóa. Các lỗi DB khác vẫn đi qua xử lý lỗi hiện có. Chính sách áp dụng cho tất cả connection từ createPool, gồm những API khác chờ cùng owner/booking lock. Runner vẫn giữ thứ tự khóa, đảm bảo lịch đã hủy/đổi không bị gửi sau khi mutation thành công; nếu chính runner chờ khóa quá lâu, command kết thúc lỗi và invocation sau có thể thử lại occurrence chưa được thử.
+
+Contract `76c088e` → test đỏ `be030de` (cả hủy/đổi trả 500 thay 503). Sau sửa, cùng test trả **503 sau 2.013 ms / 2.024 ms**, khi SMTP vẫn đang chạy. Snapshot booking/reminders/tasks/reservations giữ nguyên sau request bị từ chối; SMTP gửi đúng một lần; retry trả 200, giữ sentAt/attempt và lịch sử. `server/test/reminder-lock-contention.test.js` giữ nguyên các assertion đỏ, dùng DB test riêng; không sửa các test trước đó. Client Admin hiện hiển thị nguyên message API qua formError, giữ draft và cho người dùng gửi lại; không cần sửa giao diện.
+
+Kiểm chứng sau sửa trên Node 22.24.0: toàn bộ backend **219/219** (~76 giây), frontend **13/13**, lint, production build và git diff --check pass. Không chạy browser/Mailpit mới cho follow-up này; lỗi chờ khóa được kiểm chứng bằng HTTP thật, PostgreSQL test và SMTP double 4,2 giây.
+
 ## 9. Quyết định của product owner
 
 [FRONTEND.md](FRONTEND.md#quyết-định-của-product-owner) đang dẫn [bài trao đổi trong nhóm lớp](https://www.facebook.com/groups/wad.fit.hcmus/permalink/28572365245795609/), nhưng chưa ghi nội dung quyết định và ngày áp dụng. Chưa coi liên kết đơn lẻ này là bằng chứng của một quy tắc cụ thể.
