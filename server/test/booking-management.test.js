@@ -237,4 +237,41 @@ test('R7 Admin booking management on isolated PostgreSQL', {timeout:120_000}, as
     await move().expect(200);
     await cancel().expect(200);
   });
+
+  await t.test('R7 two owners moving to one slot produce one winner and preserve the losing plan',async()=>{
+    // Historical confirmed booking with photography reset only in the disposable fixture.
+    await sql("UPDATE gradstudio.staff_tasks SET status='Chưa bắt đầu' WHERE booking_id='GS-1023' AND task_type='photography'");
+    await sql("UPDATE gradstudio.conversations SET customer_id='usr_customer2' WHERE id='conv_1023'");
+    const ids=[confirmed,'GS-1023'];
+    const before=await Promise.all(ids.map(snapshot));
+    const responses=await Promise.all(ids.map(id=>move(schedule(),id)));
+    assert.deepEqual(responses.map(r=>r.status).sort(),[200,409]);
+    const loser=responses.findIndex(r=>r.status===409);
+    assert.equal(responses[loser].body.error.code,'SCHEDULE_CONFLICT');
+    assert.deepEqual(await snapshot(ids[loser]),before[loser]);
+    const winner=1-loser;
+    assert.equal((await booking(ids[winner])).schedule.shootDate,schedule().shootDate);
+    assert.deepEqual(await sql("SELECT DISTINCT booking_id FROM gradstudio.resource_intervals WHERE busy_date=$1 AND resource_id='room_b'",[schedule().shootDate]),
+      [{booking_id:ids[winner]}]);
+    assert.equal((await effects(ids[winner]))[2].filter(r=>r.is_current).length,1);
+  });
+
+  await t.test('R7 task and reservation write failures restore booking and reminder state',async()=>{
+    const before=await snapshot(confirmed);
+    await sql("CREATE FUNCTION gradstudio.r7_fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'controlled rollback'; END $$");
+    try {
+      for(const [table,event] of [['staff_tasks','UPDATE'],['resource_intervals','INSERT']]){
+        await sql(`CREATE TRIGGER r7_fail AFTER ${event} ON gradstudio.${table} FOR EACH ROW EXECUTE FUNCTION gradstudio.r7_fail()`);
+        try {
+          await move().expect(500);
+          assert.deepEqual(await snapshot(confirmed),before);
+        } finally {
+          await sql(`DROP TRIGGER r7_fail ON gradstudio.${table}`);
+        }
+      }
+    } finally {
+      await sql('DROP FUNCTION gradstudio.r7_fail()');
+    }
+    await move().expect(200);
+  });
 });

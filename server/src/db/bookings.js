@@ -6,6 +6,7 @@ const projection = `SELECT b.*,to_char(b.shoot_date,'YYYY-MM-DD') AS date,
   EXISTS(SELECT 1 FROM gradstudio.payment_evidence e WHERE e.booking_id=b.id AND e.phase='deposit' AND e.applied_to_booking) AS deposit_paid,
   EXISTS(SELECT 1 FROM gradstudio.payment_evidence e WHERE e.booking_id=b.id AND e.phase='final' AND e.applied_to_booking) AS remaining_paid,
   EXISTS(SELECT 1 FROM gradstudio.staff_tasks t WHERE t.booking_id=b.id AND t.task_type='photography' AND t.status='Hoàn thành') AS photography_done,
+  EXISTS(SELECT 1 FROM gradstudio.staff_tasks t WHERE t.booking_id=b.id AND t.task_type='photography' AND t.status<>'Chưa bắt đầu') AS photography_started,
   EXISTS(SELECT 1 FROM gradstudio.staff_tasks t WHERE t.booking_id=b.id AND t.task_type='editing' AND t.status='Hoàn thành') AS editing_done,
   (SELECT s.failure_reason FROM gradstudio.payment_sessions s WHERE s.booking_id=b.id AND s.processed_at IS NOT NULL ORDER BY s.processed_at DESC,s.created_at DESC,s.id DESC LIMIT 1) AS last_payment_error,
   COALESCE((SELECT jsonb_agg(jsonb_build_object('id',p.id,'filename',p.original_filename) ORDER BY p.display_order,p.id) FROM gradstudio.preview_photos p WHERE p.booking_id=b.id),'[]'::jsonb) AS previews,
@@ -73,4 +74,23 @@ export async function completeBooking(client,id,now) {
   return (await client.query(`UPDATE gradstudio.bookings
     SET status='Hoàn thành',completed_at=$2,updated_at=$2
     WHERE id=$1 RETURNING id,status,final_file_url,completed_at`,[id,now])).rows[0];
+}
+
+export async function saveSchedule(client,id,input,money,now) {
+  const { date, makeupSlot, shootSlot, soLuongNguoi, reason }=input;
+  await client.query(`UPDATE gradstudio.bookings SET shoot_date=$2,shoot_start=$3,shoot_end=$4,
+    photographer_id=$5,room_id=$6,makeup_staff_id=$7,makeup_start=$8,makeup_end=$9,
+    so_luong_nguoi=COALESCE($10,so_luong_nguoi),total_amount=COALESCE($11,total_amount),
+    deposit_amount=COALESCE($12,deposit_amount),remaining_amount=COALESCE($13,remaining_amount),
+    last_reschedule_reason=COALESCE($14,last_reschedule_reason),updated_at=$15 WHERE id=$1`,
+  [id,date,shootSlot.startTime,shootSlot.endTime,shootSlot.staffId,shootSlot.roomId,
+    makeupSlot?.staffId,makeupSlot?.startTime,makeupSlot?.endTime,soLuongNguoi,
+    money?.total,money?.deposit,money?.remaining,reason,now]);
+}
+
+export async function saveCancellation(client,id,reason,now) {
+  const { rows:[row] }=await client.query(`UPDATE gradstudio.bookings b SET status='Đã hủy',cancel_reason=$2,updated_at=$3
+    FROM gradstudio.conversations c WHERE b.id=$1 AND c.id=b.conversation_id
+    RETURNING b.id,b.status,b.cancel_reason,b.updated_at,c.status AS conversation_status`,[id,reason,now]);
+  return row;
 }

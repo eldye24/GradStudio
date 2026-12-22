@@ -68,8 +68,9 @@ Bảng màn hình trên mô tả các API giao diện gọi, không khẳng đ�
 | Cọc 30%, trả 70% và nhận kết quả VNPay | Đã nối checkout/return với Express. Checkout 70% dùng lựa chọn đã lưu từ API. Chưa ghi nhận nghiệm thu giao dịch sandbox thật cho cả hai đợt. |
 | Công việc Staff và upload/xem preview | Đã nối Express cho danh sách, cập nhật trạng thái, upload và xem preview của Staff được giao và Customer sở hữu booking. |
 | Chọn ảnh | Đã nối Express để lưu, thay lựa chọn và khôi phục sau khi tải lại. |
-| Giao/nhận ảnh | Có giao diện. API giao/nhận ảnh đang chờ triển khai. |
-| Đổi/hủy booking, xem nhắc lịch, quản lý Admin và settings | Có giao diện; API tương ứng chưa hoàn tất. |
+| Giao/nhận ảnh | Đã nối Express và nghiệm thu riêng tại mục G9 và G10 — Giao và nhận ảnh. |
+| Đổi/hủy booking | Đã nối Express, xem trước xung đột, chọn nhân viên/phòng, đổi số người Kỷ yếu lớp trước cọc và giữ dữ liệu nhập khi API từ chối. |
+| Xem nhắc lịch, quản lý Admin và settings | Có giao diện; API tương ứng chưa hoàn tất. |
 
 ## G8 — Công việc Staff và ảnh preview
 
@@ -104,6 +105,16 @@ Trong `/gallery/GS-1025`, Linh thấy nút **Nhận ảnh** hoạt động khi G
 Nghiệm thu Edge trên Vite preview, Express và PostgreSQL 17 từ seed mới. Thảo gửi URL và ghi chú không hợp lệ, thấy hai lỗi mà nội dung nhập vẫn còn, rồi lưu link `/assets/deliveries/gs-1025-final.zip`. Link và ghi chú còn đúng sau tải lại. Linh bấm **Nhận ảnh**, tải lại để kiểm tra trạng thái và ghi chú, tải ZIP bằng **Mở file ảnh** và thấy hội thoại GS-1025 Hoàn thành. Bản ZIP tải từ Edge mở được offline và chứa README cùng PNG minh họa. GS-1025 dùng khoản 70% lịch sử đã có trong seed.
 
 Kiểm tra lại trên Edge với seed mới. Khi Tuấn chuyển Chỉnh ảnh sang **Đang làm**, Thảo thấy lý do khóa và chưa thể nhập link. Khi Tuấn hoàn thành việc, Thảo mở lại booking và lưu được link. Linh xác nhận trong một tab rồi bấm **Nhận ảnh** trong tab còn ở trạng thái cũ. Tab đó hiện **Mở file ảnh** sau khi đọc lại booking. Test frontend mô phỏng mất phản hồi POST và lỗi GET để kiểm tra **Thử lại** chỉ gửi GET.
+
+## G10 — Đổi và hủy booking
+
+Admin mở chi tiết booking, chọn Đổi lịch để xem trước bằng `POST /api/schedule/check`. Nguồn chọn nhân viên và phòng là `GET /api/schedule/availability` theo ngày. Form gửi `shootDate`, đầy đủ shootSlot/makeupSlot và reason tùy chọn qua PATCH. Số người chỉ hiện với Kỷ yếu lớp đang chờ cọc và chưa nhận cọc, gửi cùng lịch đầy đủ khi số người thay đổi. Sau lưu, trang lấy dữ liệu booking từ response, giữ nguyên form khi lỗi và chặn gửi lặp bằng khóa đang gửi của trang.
+
+API kiểm tra lịch lại khi PATCH. Xung đột mới trả lý do và gợi ý để chọn lại. Form hiển thị lỗi từng trường, lý do trạng thái và thời điểm hết hạn phiên thanh toán từ API. Hủy yêu cầu lý do 3–300 ký tự, giữ nội dung khi lỗi. Thành công cập nhật trạng thái, đóng form và ẩn thao tác quản lý.
+
+Seed hiện có hai photographer, một nhân viên trang điểm và Phòng B. Phòng khác chỉ xuất hiện khi API availability thực sự trả về. PATCH hiện hỗ trợ đổi người chụp/người trang điểm, giữ người chỉnh ảnh vì contract chưa có field để đổi retoucher.
+
+Nghiệm thu 22/12/2026 trên Edge với production build + Express tại cổng 4187, PostgreSQL test riêng từ seed mới. Thảo đổi GS-1027 sang 24/10/2026, thấy Mai bận 08:00–12:00 và nút lưu bị khóa. Chọn gợi ý trang điểm 13:00–14:00, chụp 14:00–16:00, lưu và reload thấy lịch mới. Sau hủy với lý do và reload, trạng thái là Đã hủy. Các bước browser đổi photographer/phòng/số người và hiển thị khóa thanh toán còn chưa chạy riêng trong lượt này. Test HTTP đã kiểm tra các nhánh tương ứng. GET reminders và SMTP được thực hiện ở R9.
 
 ## Luồng thanh toán
 

@@ -2,6 +2,7 @@ import { HttpError } from '../middleware/http-error.js';
 import { transaction } from '../db/chat.js';
 import { readBooking } from '../db/bookings.js';
 import { lockBooking } from '../db/payments.js';
+import { lockResources, confirmSchedule } from '../db/booking-schedule.js';
 import * as db from '../db/payment-settlement.js';
 import { gatewayConfig } from './vnpay.js';
 import { parseReturn, verifyReturn } from './vnpay-return.js';
@@ -76,7 +77,7 @@ export async function settleReturn({pool,config},user,body) {
       else if(b.status==='Đã hủy') reason='captured-for-cancelled-booking';
       else if(!eligible(b,s.phase)) reason='captured-for-ineligible-phase';
       else if(s.phase==='deposit') {
-        await db.lockResources(client,b);
+        await lockResources(client,b);
         // Fresh statement after waiting for resource locks; a competing owner
         // may have committed a reservation since this checkout was issued.
         b=await readBooking(client,b.id);
@@ -87,7 +88,7 @@ export async function settleReturn({pool,config},user,body) {
             makeupSlot:b.makeup_enabled?{staffId:b.makeup_staff_id,startTime:b.makeup_start.slice(0,5),endTime:b.makeup_end.slice(0,5)}:null,
             shootSlot:{staffId:b.photographer_id,roomId:b.room_id,startTime:b.shoot_start.slice(0,5),endTime:b.shoot_end.slice(0,5)}});
           applied=true;
-          if(!checked.hasConflict) {await db.confirmDeposit(client,b,config.appNow || new Date());b.status='Đã đặt lịch';}
+          if(!checked.hasConflict) {await confirmSchedule(client,b,config.appNow || new Date());b.status='Đã đặt lịch';}
         }
       } else applied=true;
     } else failure=f.vnp_ResponseCode==='24'?'Khách hàng đã hủy thanh toán trên VNPay.':f.vnp_ResponseCode==='51'?'VNPay: tài khoản không đủ số dư.':'VNPay: thanh toán không thành công.';

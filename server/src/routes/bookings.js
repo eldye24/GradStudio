@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { authenticate, requireRoles } from '../middleware/auth.js';
 import { HttpError } from '../middleware/http-error.js';
-import { createBooking, bookingList, bookingDetail, selectPhotos, attachFinalDelivery, confirmDelivery } from '../services/bookings.js';
+import { createBooking, bookingList, bookingDetail, selectPhotos, attachFinalDelivery, confirmDelivery, rescheduleBooking, cancelBooking } from '../services/bookings.js';
 import { uploadPreviews, readPreview } from '../services/previews.js';
 
 export function bookingsRouter(dependencies) {
@@ -22,6 +22,12 @@ export function bookingsRouter(dependencies) {
   });
   router.post('/:bookingId/confirm-delivery',requireRoles(['Customer']),async (req,res)=>{
     res.json(await confirmDelivery(dependencies,req.auth.user,req.params.bookingId));
+  });
+  router.patch('/:bookingId',requireRoles(['Admin']),async(req,res)=>{
+    res.json(await rescheduleBooking(dependencies,req.auth.user,req.params.bookingId,req.body));
+  });
+  router.post('/:bookingId/cancel',requireRoles(['Admin']),async(req,res)=>{
+    res.json(await cancelBooking(dependencies,req.params.bookingId,req.body));
   });
   router.get('/:bookingId',requireRoles(['Customer','Admin','Staff']),async (req,res)=>res.json(await bookingDetail(dependencies,req.auth.user,req.params.bookingId)));
   router.use((error,req,res,next)=>{

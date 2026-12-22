@@ -90,7 +90,7 @@ function BookingDetail({ initialBooking, path }) {
       </section>
       {canManage && (
         <div className="flex flex-wrap gap-2">
-          {!editing && <button type="button" className={chatButton} disabled={busy} onClick={() => setEditing(true)}>Đổi giờ</button>}
+          {!editing && <button type="button" className={chatButton} disabled={busy} onClick={() => setEditing(true)}>Đổi lịch</button>}
           <CancelBooking busy={busy} onCancel={(body) => mutate({
             suffix: '/cancel', method: 'POST', body, success: 'Đã hủy booking.',
           })} />
@@ -99,7 +99,7 @@ function BookingDetail({ initialBooking, path }) {
       {canManage && editing && (
         <AdminRescheduleForm booking={booking} token={token} busy={busy} onClose={() => setEditing(false)}
           onSave={async (body) => {
-            if (await mutate({ method: 'PATCH', body, success: 'Đã cập nhật giờ chụp.' })) setEditing(false)
+            if (await mutate({ method: 'PATCH', body, success: 'Đã cập nhật booking.' })) setEditing(false)
           }} />
       )}
       <FinalDelivery booking={booking} busy={busy} onSave={(body) => mutate({

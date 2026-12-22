@@ -1,9 +1,10 @@
 import { HttpError } from '../middleware/http-error.js';
 import { transaction, conversationById, updateConversation } from '../db/chat.js';
 import { findPackage } from '../db/catalog.js';
-import { lockBooking } from '../db/payments.js';
+import { lockBooking, pendingSessions } from '../db/payments.js';
+import { lockResources, releaseReservations, disableReminders, confirmSchedule } from '../db/booking-schedule.js';
 import * as db from '../db/bookings.js';
-import { checkSchedule } from './schedule.js';
+import { checkSchedule, validateSchedule } from './schedule.js';
 
 const object=v=>v!==null && typeof v==='object' && !Array.isArray(v);
 const id=v=>typeof v==='string' && Boolean(v.trim()) && !v.includes('\0');
@@ -15,6 +16,15 @@ const conflict=(code,message,details=[])=>new HttpError(409,code,message,details
 const statuses=['Chờ cọc 30%','Đã đặt lịch','Hoàn thành','Đã hủy'];
 const stages=['unpaid_deposit','deposit_paid','fully_paid'];
 const field=(name,message)=>({field:name,message});
+const validCount=value=>Number.isInteger(value) && value>=1 && value<=1000;
+const validText=(value,max)=>typeof value==='string' && !value.includes('\0') && [...value].length<=max;
+
+function priceBooking(unitPrice,quantity) {
+  const total=BigInt(unitPrice)*BigInt(quantity);
+  if(total>BigInt(Number.MAX_SAFE_INTEGER)) throw invalid([field('soLuongNguoi','Calculated total exceeds the supported integer VND range.')]);
+  const deposit=(total*30n+50n)/100n;
+  return {total,deposit,remaining:total-deposit};
+}
 
 function inputBody(body) {
   if(!object(body)) throw invalid([field('body','Must be an object.')]);
@@ -84,7 +94,7 @@ export async function createBooking({pool,config},user,body) {
     if(!pkg) throw missing('Package was not found.');
     const errors=[];
     if(pkg.service_type==='Kỷ yếu lớp') {
-      if(!Number.isInteger(input.soLuongNguoi) || input.soLuongNguoi<1 || input.soLuongNguoi>1000) errors.push(field('soLuongNguoi','Must be an integer from 1 to 1000 for Kỷ yếu lớp.'));
+      if(!validCount(input.soLuongNguoi)) errors.push(field('soLuongNguoi','Must be an integer from 1 to 1000 for Kỷ yếu lớp.'));
     } else if(input.soLuongNguoi!=null) errors.push(field('soLuongNguoi','Omit or pass null for a fixed-price package.'));
     const defaults={makeup:pkg.makeup_included || (c.inquiry ? c.inquiry.extras.includes('makeup') : Boolean(p.makeup_staff_id)),costume:c.inquiry?.extras.includes('costume') ?? false};
     input.extras={makeup:input.extras?.makeup ?? defaults.makeup,costume:input.extras?.costume ?? defaults.costume};
@@ -99,15 +109,13 @@ export async function createBooking({pool,config},user,body) {
       if(staff.role!=='Staff' || !staff.active || !staff.staff_specialties.includes(specialty)) errors.push(field('staffAssignments.'+key,'Must identify active Staff with the required specialty.'));
     }
     if(errors.length) throw invalid(errors);
-    const total=BigInt(pkg.price)*BigInt(pkg.price_unit==='per_person'?input.soLuongNguoi:1);
-    if(total>BigInt(Number.MAX_SAFE_INTEGER)) throw invalid([field('soLuongNguoi','Calculated total exceeds the supported integer VND range.')]);
-    const deposit=(total*30n+50n)/100n;
+    const money=priceBooking(pkg.price,pkg.price_unit==='per_person'?input.soLuongNguoi:1);
     const checked=await checkSchedule({pool:client},{date:p.date,makeupSlot:p.makeup_staff_id?{startTime:p.makeup_start.slice(0,5),endTime:p.makeup_end.slice(0,5),staffId:p.makeup_staff_id}:null,
       shootSlot:{startTime:p.shoot_start.slice(0,5),endTime:p.shoot_end.slice(0,5),staffId:p.photographer_id,roomId:p.room_id}});
     if(checked.hasConflict) throw conflict('SCHEDULE_CONFLICT',checked.conflicts.map(x=>x.reason).join('; '),checked.conflicts.map(x=>field(x.resourceId===p.makeup_staff_id?'makeupSlot':'shootSlot',x.reason)));
     const bookingId=await db.allocateBookingId(client);
     const now=iso(config.appNow || new Date());
-    await db.insertBooking(client,bookingId,c,p,pkg,input,{total,deposit,remaining:total-deposit},now);
+    await db.insertBooking(client,bookingId,c,p,pkg,input,money,now);
     return full(client,await db.readBooking(client,bookingId),user);
   });
 }
@@ -187,6 +195,120 @@ async function loadLockedBooking(client,bookingId,customer) {
   const booking=await db.readBooking(client,bookingId);
   if(customer && booking.customer_id!==customer.id) throw new HttpError(403,'FORBIDDEN','You do not own this booking.');
   return booking;
+}
+
+function rescheduleInput(body,bookingId) {
+  if(!object(body)) throw invalid([field('body','Must be an object.')]);
+  const { shootDate, makeupSlot, shootSlot, soLuongNguoi, reason }=body;
+  const errors=[];
+  let schedule;
+  try {
+    schedule=validateSchedule({date:shootDate,makeupSlot,shootSlot,excludeBookingId:bookingId});
+  } catch(error) {
+    if(!(error instanceof HttpError) || error.code!=='VALIDATION_ERROR') throw error;
+    errors.push(...error.details.map(detail=>detail.field==='date'?{...detail,field:'shootDate'}:detail));
+  }
+  if(soLuongNguoi!==undefined && !validCount(soLuongNguoi)) errors.push(field('soLuongNguoi','Nhập số nguyên từ 1 đến 1000.'));
+  if(reason!==undefined && !validText(reason,300)) errors.push(field('reason','Lý do phải là văn bản tối đa 300 ký tự.'));
+  if(errors.length) throw invalid(errors);
+  return {...schedule,soLuongNguoi,reason};
+}
+
+async function assertNoPendingPayment(client,bookingId) {
+  const sessions=await pendingSessions(client,bookingId);
+  const session=sessions.find(row=>row.expires_at.getTime()>Date.now());
+  if(!session) return;
+  const expiry=iso(session.expires_at);
+  throw conflict('PENDING_PAYMENT_BLOCK',
+    `Không thể đổi lịch hoặc hủy booking ${bookingId} vì khách đang có giao dịch thanh toán còn hiệu lực đến ${expiry}.`,
+    [field('bookingId',`Giao dịch thanh toán ${session.id} hết hạn lúc ${expiry}.`)]);
+}
+
+function assertManageable(booking,action) {
+  if(!['Chờ cọc 30%','Đã đặt lịch'].includes(booking.status)) {
+    throw conflict('INVALID_STATE_TRANSITION',`Không thể ${action} booking ở trạng thái ${booking.status}.`);
+  }
+}
+
+async function assertScheduleStaff(client,input) {
+  const assignments=[['shootSlot',input.shootSlot.staffId,'photography']];
+  if(input.makeupSlot) assignments.push(['makeupSlot',input.makeupSlot.staffId,'makeup']);
+  const { rows }=await client.query('SELECT id,role,active,staff_specialties FROM gradstudio.users WHERE id=ANY($1::text[])',
+    [assignments.map(([,staffId])=>staffId)]);
+  const errors=[];
+  for(const [slot,staffId,specialty] of assignments) {
+    const staff=rows.find(row=>row.id===staffId);
+    if(!staff) throw missing('Assigned staff was not found.');
+    if(staff.role!=='Staff' || !staff.active || !staff.staff_specialties.includes(specialty)) {
+      errors.push(field(slot+'.staffId','Chọn nhân viên đang hoạt động có chuyên môn phù hợp.'));
+    }
+  }
+  if(errors.length) throw invalid(errors);
+}
+
+export async function rescheduleBooking({pool,config},user,bookingId,body) {
+  if(!id(bookingId)) throw invalid([field('bookingId','Must be a non-empty string without NUL characters.')]);
+  const input=rescheduleInput(body,bookingId);
+  return transaction(pool,async client=>{
+    const booking=await loadLockedBooking(client,bookingId);
+    await assertNoPendingPayment(client,bookingId);
+    assertManageable(booking,'đổi lịch');
+    if(booking.photography_started) {
+      throw conflict('INVALID_STATE_TRANSITION','Không thể đổi lịch khi công việc Chụp ảnh đang làm hoặc đã hoàn thành.');
+    }
+    if(booking.makeup_enabled!==Boolean(input.makeupSlot)) {
+      throw invalid([field('makeupSlot',booking.makeup_enabled?'Cần nhập lịch trang điểm.':'Booking này không có trang điểm.')]);
+    }
+    let money;
+    if(input.soLuongNguoi!==undefined) {
+      if(booking.deposit_paid || booking.status!=='Chờ cọc 30%') {
+        throw conflict('INVALID_STATE_TRANSITION','Chỉ đổi số người khi booking đang chờ và chưa nhận cọc.');
+      }
+      if(booking.service_type!=='Kỷ yếu lớp' || booking.price_unit!=='per_person') {
+        throw invalid([field('soLuongNguoi','Chỉ áp dụng cho gói Kỷ yếu lớp.')]);
+      }
+      money=priceBooking(booking.unit_price,input.soLuongNguoi);
+    }
+
+    // Owner and booking remain locked while we wait for the shared resource order.
+    await lockResources(client,booking,input);
+    const checked=await checkSchedule({pool:client},input);
+    await assertScheduleStaff(client,input);
+    if(checked.hasConflict) {
+      const details=checked.conflicts.map(item=>field(
+        item.resourceType==='staff' && item.resourceId===input.makeupSlot?.staffId?'makeupSlot':'shootSlot',item.reason));
+      details[0].suggestedSlots=checked.suggestedSlots;
+      throw conflict('SCHEDULE_CONFLICT',checked.conflicts.map(item=>item.reason).join('. '),details);
+    }
+
+    const now=config.appNow || new Date();
+    await db.saveSchedule(client,bookingId,input,money,now);
+    if(booking.status==='Đã đặt lịch' || booking.deposit_paid) {
+      await releaseReservations(client,bookingId);
+      await disableReminders(client,bookingId);
+      await confirmSchedule(client,await db.readBooking(client,bookingId),now);
+    }
+    return full(client,await db.readBooking(client,bookingId),user);
+  });
+}
+
+export async function cancelBooking({pool,config},bookingId,body) {
+  if(!id(bookingId)) throw invalid([field('bookingId','Must be a non-empty string without NUL characters.')]);
+  const reason=typeof body?.cancelReason==='string'?body.cancelReason.trim():'';
+  if(!validText(body?.cancelReason,300) || [...reason].length<3) {
+    throw invalid([field('cancelReason','Nhập lý do hủy từ 3 đến 300 ký tự.')]);
+  }
+  return transaction(pool,async client=>{
+    const booking=await loadLockedBooking(client,bookingId);
+    await assertNoPendingPayment(client,bookingId);
+    assertManageable(booking,'hủy');
+    if(booking.status==='Đã đặt lịch') await lockResources(client,booking);
+    const row=await db.saveCancellation(client,bookingId,reason,config.appNow || new Date());
+    await releaseReservations(client,bookingId);
+    await disableReminders(client,bookingId);
+    return {booking:{id:row.id,bookingCode:row.id,status:row.status,cancelReason:row.cancel_reason,updatedAt:iso(row.updated_at)},
+      conversationStatus:row.conversation_status};
+  });
 }
 
 export async function attachFinalDelivery({pool,config},bookingId,body) {
