@@ -2099,3 +2099,137 @@ Chạy toàn bộ npm test trong server, test frontend liên quan, lint, product
 
 Cập nhật BACKEND.md, FRONTEND.md và AI-LOG PA#4 theo quy ước repo và yêu cầu hiện hành. Ghi hash test đỏ/implementation, kết quả kiểm tra thật và bằng chứng assertion cũ được giữ nguyên.
 Nêu rõ các bước browser chưa chạy. Không tính việc cập nhật bản ghi reminder là đã gửi mail qua SMTP.
+
+## Prompt 22:
+Hoàn thiện R9 theo docs/api/07-reminders.md:
+1. GET /api/reminders
+2. npm run reminders trong server/
+3. Gửi email qua SMTP bằng Nodemailer.
+4. Hiển thị đúng nhắc lịch trên tài khoản Customer.
+5. Kiểm chứng gửi, gửi lặp, lỗi và retry qua Mailpit.
+
+Nodemailer đã có trong dependencies. Schema reminders và reminder_attempts đã có. Cọc/đổi/hủy booking đã quản lý occurrence
+nhắc lịch. Tái sử dụng dữ liệu và vòng đời đó.
+
+1. ĐỌC VÀ KIỂM TRA
+
+Đọc AGENT.md, rubric PA#4, docs/api/07-reminders.md và phần liên quan trong README, 05-bookings.md, 06-payments.md.
+
+Kiểm tra:
+- Schema, seed reminders/reminder_attempts.
+- server/src/db/booking-schedule.js.
+- Thứ tự khóa owner → booking của đổi/hủy và settlement.
+- Module cấu hình tập trung, error handler và auth.
+- CustomerBookingDetailPage.jsx và các thành phần hiển thị nhắc lịch.
+- BACKEND.md và FRONTEND.md.
+
+Kiểm tra git status, giữ thay đổi của người dùng và tuân thủ workflow checkpoint/test-first/commit trong AGENT.md. Dùng database test riêng. Không hiển thị hoặc commit thông tin SMTP bí mật.
+
+2. GET /api/reminders
+
+- Chỉ Customer và Admin.
+- Customer chỉ thấy reminder thuộc booking của mình.
+- Admin được xem tất cả, hỗ trợ filter bookingId.
+- Validate bookingId scalar, giá trị lặp/object/array và ID không hợp lệ.
+- Filter booking không tồn tại trả 404.
+- Customer filter booking người khác trả 403.
+- Staff/Superadmin trả 403, token không hợp lệ hoặc account inactive trả 401.
+- Trả đúng fields, kiểu dữ liệu và timestamp theo contract, gồm isCurrent, emailStatus, sentAt và channels.
+- Bao gồm occurrence lịch sử theo contract, giữ thứ tự ổn định.
+- Không trả lỗi SMTP nội bộ, secret hoặc trường dữ liệu ngoài contract.
+- API GET chỉ đọc, không gửi email hoặc tự đổi trạng thái reminder.
+
+3. CẤU HÌNH SMTP
+
+Đọc tập trung các biến: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM.
+
+Bổ sung .env.example và giải thích từng biến trong BACKEND.md. Hỗ trợ mail catcher không yêu cầu đăng nhập, đồng thời dùng auth
+khi cấu hình user/password. Validate cấu hình runner với thông báo an toàn, không đưa mật khẩu vào output.
+
+Giữ khả năng khởi động các API khác theo cấu hình hiện có. Runner cần báo rõ nếu thiếu cấu hình gửi mail.
+
+Dùng Nodemailer hiện có. Cấu hình timeout hữu hạn để SMTP treo không giữ command hoặc khóa database vô thời hạn. Đóng transporter và database pool khi command kết thúc, kể cả khi lỗi.
+
+4. LỆNH npm run reminders
+
+Mỗi lần chạy có run_id riêng.
+
+- Dùng APP_NOW làm đồng hồ nghiệp vụ khi được cấu hình.
+- Chỉ gửi occurrence isCurrent=true, đến hạn, emailStatus là Chưa gửi hoặc Gửi lỗi, có channel email và booking đủ điều kiện.
+- Kiểm tra lại booking chưa hủy và occurrence còn current ngay trước khi gửi.
+- Mỗi occurrence được thử tối đa một lần trong một invocation.
+- Gửi thành công mới đánh dấu Đã gửi và đặt sentAt.
+- Gửi lỗi để Gửi lỗi, sentAt null, giữ nguyên occurrence ID.
+- Lần chạy sau được retry lỗi, không gửi lại occurrence Đã gửi.
+- Ghi reminder_attempts theo schema, gồm run_id, thời gian, outcome và smtp_message_id khi có.
+- Email phải tới recipientEmail, có mã booking, ngày/giờ mốc sớm nhất và địa điểm, khớp thông báo trong tài khoản.
+- Dùng nội dung occurrence đã lưu. Settings mới không tự tính lại scheduledSendAt của occurrence cũ.
+- Output chỉ cần thống kê đủ để biết đã thử, gửi, lỗi hoặc bỏ qua. Nếu có lỗi hạ tầng hoặc gửi thất bại, phản ánh rõ bằng kết quả command theo quy ước được ghi trong BACKEND.md.
+
+5. KHÓA ĐỒNG THỜI VÀ LỊCH SỬ
+
+Thiết kế locking/claiming nhất quán với đổi/hủy booking:
+- Hai runner đồng thời không gửi cùng occurrence hai lần.
+- Runner gửi lỗi không được tạo vòng retry liên tục trong một lần chạy.
+- Đổi lịch/hủy và runner phải được tuần tự hóa để occurrence đã mất hiệu lực hoặc booking đã hủy không được gửi sau đó.
+- Giữ lịch sử đã gửi, sentAt, attempts và lỗi cũ.
+- Reminder mới sau đổi lịch được gửi đúng một lần riêng biệt.
+- Dùng thứ tự khóa phù hợp với owner → booking hiện có để tránh deadlock. Giải thích ngắn cách phối hợp với R7.
+
+SMTP và PostgreSQL không có transaction chung. Nêu rõ cách xử lý và giới hạn khi SMTP đã nhận thư nhưng process dừng trước khi lưu kết quả. Không tuyên bố exactly-once qua mọi tình huống crash nếu chưa có cơ chế chứng minh. Tận dụng outcome unknown nếu thiết kế cần, tránh tự retry mù một lần gửi có kết quả chưa xác định.
+
+6. TÍCH HỢP GIAO DIỆN
+
+Màn Customer booking detail đã gọi /api/reminders.
+Kiểm tra màn hình hoạt động với API thật:
+- Loading, lỗi/thử lại và danh sách trống.
+- Mốc nhắc lịch, trạng thái email và thời điểm gửi đúng múi giờ.
+- Phân biệt occurrence hiện hành với lịch sử đổi/hủy để khách không hiểu lịch cũ là lịch sắp tới.
+- Sau reload hiển thị trạng thái đã lưu.
+- Không đưa chi tiết cấu hình SMTP hoặc lỗi nội bộ vào giao diện.
+
+7. TEST TRƯỚC
+
+Viết test phù hợp, có R9/S4 ở đầu tên. Chạy thấy fail đúng lý do, commit test đỏ, rồi triển khai và commit code riêng.
+
+Test offline, tự tạo dữ liệu trên DB test. Có thể dùng SMTP server local/double có kiểm soát trong test, không gửi email thật ra ngoài.
+
+Bao phủ:
+- API quyền truy cập và filter, có success controls.
+- Chưa đến hạn không gửi, đúng thời điểm bắt đầu gửi.
+- Nội dung/địa chỉ thư khớp occurrence và thông báo tài khoản.
+- Chạy lần hai không gửi thêm, giữ sentAt.
+- Hai runner riêng biệt cùng chạy chỉ gửi một lần.
+- SMTP từ chối hoặc mất kết nối làm Gửi lỗi, giữ ID.
+- Khôi phục SMTP rồi chạy invocation mới gửi được.
+- Mỗi invocation không retry cùng occurrence quá một lần.
+- Booking hủy không gửi, kể cả reminder trước đó Gửi lỗi.
+- Đổi lịch giữ lịch sử, occurrence cũ không gửi, occurrence mới gửi theo thời điểm mới.
+- Kiểm tra cạnh tranh runner với đổi/hủy và cleanup khi command lỗi.
+- APP_NOW điều khiển thời điểm đến hạn, không làm thay đổi thời hạn JWT hoặc payment.
+- Nếu cần chỉnh R7 để phối hợp locking, thêm test hồi quy trước và chỉ sửa phần có liên quan.
+
+8. NGHIỆM THU MAILPIT VÀ BROWSER
+
+Dùng Mailpit và PostgreSQL test biệt lập. Không gửi tới SMTP cá nhân hay dịch vụ email thật.
+
+Từ fresh seed:
+- Đặt APP_NOW=2026-10-24T09:00:00+07:00 theo contract.
+- Chạy npm run reminders, xác nhận Mailpit nhận thư của GS-1027.
+- Chạy lại và kiểm tra không tăng số thư.
+- Kiểm tra API và màn Linh có Đã gửi, sentAt và nội dung đúng.
+- Tạo một ca SMTP lỗi, xác nhận Gửi lỗi; khôi phục rồi chạy lại để kiểm tra retry trên cùng occurrence.
+- Hủy hoặc đổi booking qua API rồi xác nhận occurrence cũ không gửi.
+
+Không sửa trực tiếp status thành Đã gửi để tạo bằng chứng.
+Nếu có giới hạn môi trường, báo chính xác bước chưa thực hiện.
+
+9. HOÀN THIỆN
+
+Chạy toàn bộ npm test backend, test frontend liên quan, lint, production build và git diff --check. Kiểm tra với Node 22 nếu
+môi trường có sẵn.
+
+Cập nhật BACKEND.md về cấu hình, command, cơ chế khóa, kết quả Mailpit, bằng chứng R9 và giới hạn crash. Cập nhật FRONTEND.md, AI-LOG theo yêu cầu hiện hành.
+
+Báo cáo file chính, kết quả test/browser/Mailpit, hash test đỏ và implementation, lỗi thực tế phát hiện và phần còn thiếu.
+Chỉ ghi R9 hoàn thành khi có bằng chứng gửi SMTP thực tế.
