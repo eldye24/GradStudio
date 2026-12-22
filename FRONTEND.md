@@ -97,9 +97,13 @@ Nếu lưu lỗi, gallery hiển thị thông báo và giữ lựa chọn đang 
 
 Trong `/admin/bookings/GS-1025`, Thảo nhập link ZIP và ghi chú tùy chọn rồi bấm **Lưu link file cuối**. Form dùng PATCH giao ảnh, chặn gửi trùng trong lúc lưu, hiển thị lỗi theo trường hoặc lý do `DELIVERY_LOCKED` và giữ nội dung đang nhập nếu API từ chối. Khi lưu thành công, Admin thấy xác nhận và link đã lưu.
 
-Trong `/gallery/GS-1025`, Linh thấy nút **Nhận ảnh** hoạt động khi GET trả booking Đã đặt lịch, đã trả phần 70% và có link cuối. Sau khi POST xác nhận thành công, giao diện cập nhật trạng thái **Hoàn thành** và hiện **Mở file ảnh**. Trang hội thoại đọc trạng thái Hoàn thành từ API.
+Khi khách đã trả đủ nhưng `editingCompleted` từ GET là `false`, Admin thấy lý do khóa trước khi nhập link. PATCH vẫn kiểm tra trạng thái Chỉnh ảnh tại lúc lưu.
+
+Trong `/gallery/GS-1025`, Linh thấy nút **Nhận ảnh** hoạt động khi GET trả booking Đã đặt lịch, đã trả phần 70% và có link cuối. Sau khi POST xác nhận thành công, giao diện cập nhật trạng thái **Hoàn thành** và hiện **Mở file ảnh**. Nếu POST trả 409 hoặc chưa rõ kết quả, gallery đọc lại booking và hiển thị link ngay khi GET trả Hoàn thành. Nếu GET lỗi, **Thử lại** đọc lại booking. Trang hội thoại đọc trạng thái Hoàn thành từ API.
 
 Nghiệm thu Edge trên Vite preview, Express và PostgreSQL 17 từ seed mới. Thảo gửi URL và ghi chú không hợp lệ, thấy hai lỗi mà nội dung nhập vẫn còn, rồi lưu link `/assets/deliveries/gs-1025-final.zip`. Link và ghi chú còn đúng sau tải lại. Linh bấm **Nhận ảnh**, tải lại để kiểm tra trạng thái và ghi chú, tải ZIP bằng **Mở file ảnh** và thấy hội thoại GS-1025 Hoàn thành. Bản ZIP tải từ Edge mở được offline và chứa README cùng PNG minh họa. GS-1025 dùng khoản 70% lịch sử đã có trong seed.
+
+Kiểm tra lại trên Edge với seed mới. Khi Tuấn chuyển Chỉnh ảnh sang **Đang làm**, Thảo thấy lý do khóa và chưa thể nhập link. Khi Tuấn hoàn thành việc, Thảo mở lại booking và lưu được link. Linh xác nhận trong một tab rồi bấm **Nhận ảnh** trong tab còn ở trạng thái cũ. Tab đó hiện **Mở file ảnh** sau khi đọc lại booking. Test frontend mô phỏng mất phản hồi POST và lỗi GET để kiểm tra **Thử lại** chỉ gửi GET.
 
 ## Luồng thanh toán
 

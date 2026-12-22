@@ -850,8 +850,10 @@ Content-Type: application/json
     "originalRequest": { "date": "2026-10-24", "startTime": "09:00", "changeReason": "Mai bận 08:00–12:00" },
     "previewPhotos": [],
     "photographyCompleted": false,
+    "editingCompleted": false,
     "selectedPhotoIds": [],
     "finalFileUrl": null,
+    "deliveryNote": null,
     "createdAt": "2026-10-18T02:20:00Z",
     "updatedAt": "2026-10-18T02:20:00Z"
   }

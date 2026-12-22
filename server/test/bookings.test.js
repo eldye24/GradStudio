@@ -105,7 +105,7 @@ test('R2 R3 S1 S4 booking create/read on isolated PostgreSQL', {timeout:120000},
       const before=await snapshot();
       const b=await create({...body,totalAmount:1,depositAmount:1,remainingAmount:0,status:'Hoàn thành',customerId:'usr_customer2',owner:'usr_customer2',role:'Superadmin',schedule:{shootDate:'1900-01-01'},notes:'Internal note',unknown:'discard'});
       assert.deepEqual(b,{id:'GS-1024',bookingCode:'GS-1024',conversationId:'conv_1024',proposalId:'prop_1024_1',customerId:'usr_linh',customerName:'Nguyễn Thúy Linh',customerEmail:'linh@gradstudio.test',packageId:'pkg_grad_premium',packageName:'Gói Tốt nghiệp Premium',serviceType:'Tốt nghiệp cá nhân',durationMinutes:120,editedPhotoLimit:30,soLuongNguoi:null,extras:{makeup:true,costume:false},status:'Chờ cọc 30%',paymentSummary:summary,schedule:{shootDate:'2026-10-24',makeupSlot:{...afternoon.makeupSlot,staffName:'Mai'},shootSlot:{...afternoon.shootSlot,staffName:'Tuấn',roomName:'Phòng B'},retoucherStaffId:'usr_tuan',retoucherStaffName:'Tuấn'},originalRequest:{date:'2026-10-24',startTime:'09:00',changeReason:afternoon.changeReason},previewPhotos:[],selectedPhotoIds:[],finalFileUrl:null,createdAt:'2026-10-23T07:00:00Z',updatedAt:'2026-10-23T07:00:00Z',paymentReconciliation:[]});
-      assert.deepEqual(await detail(),{...b,photographyCompleted:false,deliveryNote:null});
+      assert.deepEqual(await detail(),{...b,photographyCompleted:false,editingCompleted:false,deliveryNote:null});
       const after=await snapshot();
       for(const name of ['messages','schedule_proposals','resource_intervals','staff_tasks','reminders','reminder_attempts','payment_evidence','payment_sessions','conversations']) assert.deepEqual(after[name],before[name],name);
       assert.equal((await pool.query("SELECT notes FROM gradstudio.bookings WHERE id='GS-1024'")).rows[0].notes,'Internal note');
@@ -121,7 +121,7 @@ test('R2 R3 S1 S4 booking create/read on isolated PostgreSQL', {timeout:120000},
       const b=await create({...body,soLuongNguoi:3});
       assert.equal(b.paymentSummary.totalAmount,1050015); assert.equal(b.paymentSummary.depositAmount,315005); assert.equal(b.paymentSummary.remainingAmount,735010); assert.equal(b.soLuongNguoi,3);
       await pool.query('UPDATE gradstudio.packages SET price=1,name=$2,duration_minutes=1,edited_photo_limit=1 WHERE id=$1',[pkg.id,'Changed catalog']);
-      assert.deepEqual(await detail(),{...b,photographyCompleted:false,deliveryNote:null});
+      assert.deepEqual(await detail(),{...b,photographyCompleted:false,editingCompleted:false,deliveryNote:null});
     });
     await t.test('R3 safe-integer overflow refuses instead of truncating money; largest valid fixed price stays exact',async () => {
       const body=await setup();
@@ -270,7 +270,7 @@ test('R2 R3 S1 S4 booking create/read on isolated PostgreSQL', {timeout:120000},
     });
     await t.test('R2 PostgreSQL persists booking through app and pool recreation without reseeding',async () => {
       const b=await create(await setup()); const freshPool=createPool({databaseUrl:url.href});
-      try { const freshApp=createApp({pool:freshPool,config}); assert.deepEqual(await detail('GS-1024','thao',freshApp),{...b,photographyCompleted:false,deliveryNote:null}); }
+      try { const freshApp=createApp({pool:freshPool,config}); assert.deepEqual(await detail('GS-1024','thao',freshApp),{...b,photographyCompleted:false,editingCompleted:false,deliveryNote:null}); }
       finally { await freshPool.end(); }
     });
   } finally { await pool.end(); }

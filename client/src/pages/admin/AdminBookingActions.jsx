@@ -7,7 +7,8 @@ export function FinalDelivery({ booking, busy, onSave }) {
   const [url, setUrl] = useState(booking.finalFileUrl ?? '')
   const [note, setNote] = useState(booking.deliveryNote ?? '')
   const [feedback, setFeedback] = useState({ errors: {} })
-  const canAttach = booking.status === 'Đã đặt lịch' && booking.paymentSummary.remainingPaid
+  const paid = booking.paymentSummary.remainingPaid
+  const canAttach = booking.status === 'Đã đặt lịch' && paid && booking.editingCompleted === true
 
   async function submit(event) {
     event.preventDefault()
@@ -51,7 +52,10 @@ export function FinalDelivery({ booking, busy, onSave }) {
           </fieldset>
         </form>
       ) : booking.status === 'Đã đặt lịch' && (
-        <p className="m-0 text-sm text-slate-600">Khách cần thanh toán đủ trước khi thêm link file cuối.</p>
+        <p className="m-0 text-sm text-slate-600">
+          {paid ? 'Công việc Chỉnh ảnh cần Hoàn thành trước khi thêm link file cuối.'
+            : 'Khách cần thanh toán đủ trước khi thêm link file cuối.'}
+        </p>
       )}
     </section>
   )

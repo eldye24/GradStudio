@@ -6,27 +6,38 @@ import { useAuth } from '../../context/AuthContext.jsx'
 import BookingCheckout from './BookingCheckout.jsx'
 import { BookingDataError, BookingStatus } from './CustomerBookingUi.jsx'
 import { bookingPath, formatAmount, useBookingResource } from './customerBookingData.js'
+import { canConfirmDelivery, resolveDelivery } from './delivery.js'
 
-function Delivery({ booking, endpoint, token, onConfirmed }) {
+function Delivery({ booking, endpoint, token, onBooking }) {
   const sending = useRef(false)
-  const [pending, setPending] = useState(false)
+  const [pending, setPending] = useState(null)
   const [error, setError] = useState('')
+  const [needsRefresh, setNeedsRefresh] = useState(false)
   const completed = booking.status === 'Hoàn thành'
-  const canReceive = booking.status === 'Đã đặt lịch' && booking.paymentSummary.remainingPaid && booking.finalFileUrl
+  const canReceive = canConfirmDelivery(booking)
 
-  async function confirmDelivery() {
-    if (!canReceive || sending.current) return
+  async function updateDelivery(refreshOnly = false) {
+    if (sending.current || (!refreshOnly && (!canReceive || needsRefresh))) return
     sending.current = true
-    setPending(true)
+    setPending(refreshOnly ? 'refresh' : 'confirm')
     setError('')
     try {
-      const result = await apiFetch(endpoint + '/confirm-delivery', { method: 'POST', token })
-      onConfirmed(result.booking)
+      const result = await resolveDelivery(endpoint, token, { refreshOnly })
+      if (result.refreshError) {
+        setNeedsRefresh(true)
+        if (result.refreshError.status !== 401) setError('Chưa tải được trạng thái nhận ảnh. Hãy thử tải lại.')
+        return
+      }
+      setNeedsRefresh(false)
+      onBooking(result.booking)
+      if (result.refreshed && canConfirmDelivery(result.booking)) {
+        setError('Booking chưa xác nhận nhận ảnh. Bạn có thể bấm Nhận ảnh để thử lại.')
+      }
     } catch (error) {
       if (error.status !== 401) setError(error.code ? error.message : 'Không thể xác nhận nhận ảnh.')
     } finally {
       sending.current = false
-      setPending(false)
+      setPending(null)
     }
   }
 
@@ -39,8 +50,9 @@ function Delivery({ booking, endpoint, token, onConfirmed }) {
         <a className="booking-button justify-self-start" href={booking.finalFileUrl}>Mở file ảnh</a>
       ) : (
         <>
-          <button type="button" className="booking-button justify-self-start" onClick={confirmDelivery}
-            disabled={!canReceive || pending} aria-describedby={!canReceive ? 'delivery-unavailable' : undefined}>
+          <button type="button" className="booking-button justify-self-start" onClick={() => updateDelivery()}
+            disabled={!canReceive || Boolean(pending) || needsRefresh}
+            aria-describedby={!canReceive ? 'delivery-unavailable' : undefined}>
             Nhận ảnh
           </button>
           {!canReceive && (
@@ -52,8 +64,9 @@ function Delivery({ booking, endpoint, token, onConfirmed }) {
           )}
         </>
       )}
-      {pending && <p role="status">Đang xác nhận nhận ảnh…</p>}
-      {error && <BookingDataError message={error} onRetry={confirmDelivery} />}
+      {pending && <p role="status">{pending === 'refresh' ? 'Đang tải trạng thái nhận ảnh…' : 'Đang xác nhận nhận ảnh…'}</p>}
+      {error && (needsRefresh ? <BookingDataError message={error} onRetry={() => updateDelivery(true)} />
+        : <p role="alert">{error}</p>)}
     </section>
   )
 }
@@ -206,8 +219,10 @@ function GalleryContent({ initialBooking, endpoint, token }) {
               </>
             )}
       </section>
-      <Delivery booking={booking} endpoint={endpoint} token={token}
-        onConfirmed={(confirmed) => setBooking((current) => ({ ...current, ...confirmed }))} />
+      <Delivery booking={booking} endpoint={endpoint} token={token} onBooking={(latest) => {
+        setBooking((current) => ({ ...current, ...latest }))
+        if (latest.selectedPhotoIds) setDraft(latest.selectedPhotoIds)
+      }} />
     </>
   )
 }

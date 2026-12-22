@@ -239,7 +239,7 @@ export async function bookingDetail({pool},user,bookingId) {
     if((user.role==='Customer' && row.customer_id!==user.id)
       || (user.role==='Staff' && ![row.makeup_staff_id,row.photographer_id,row.retoucher_id].includes(user.id))) throw new HttpError(403,'FORBIDDEN','You do not own or have an assignment to this booking.');
     const {booking}=await full(client,row,user);
-    return {booking:{...booking,photographyCompleted:row.photography_done,deliveryNote:row.delivery_note}};
+    return {booking:{...booking,photographyCompleted:row.photography_done,editingCompleted:row.editing_done,deliveryNote:row.delivery_note}};
   },{readOnly:true});
 }
 export async function bookingList({pool},user,params) {
