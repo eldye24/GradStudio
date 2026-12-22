@@ -202,7 +202,8 @@ function listBookings(req, res) {
 }
 
 function getBooking(req, res, booking) {
-  return sendJson(res, 200, { booking: bookingView(booking) }, req);
+  const photographyCompleted = taskStatus(booking, 'Chụp ảnh') === completed;
+  return sendJson(res, 200, { booking: { ...bookingView(booking), photographyCompleted } }, req);
 }
 
 async function reschedule(req, res, booking) {

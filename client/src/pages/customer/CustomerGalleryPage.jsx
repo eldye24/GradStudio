@@ -67,12 +67,9 @@ function GalleryContent({ initialBooking, endpoint, token }) {
   const { editedPhotoLimit, previewPhotos, selectedPhotoIds, paymentSummary: payment } = booking
   const atLimit = draft.length >= editedPhotoLimit
   const PhotoCaption = lockedSelectionSync ? 'span' : 'label'
-  // The booking contract gives the photography prerequisite through its payment lock reason.
-  const photographyDone = !payment.remainingPaymentLocked ||
-    payment.remainingPaymentLockReason === 'Khách chưa lưu danh sách ảnh chọn.'
   const selectionLockReason = payment.remainingPaid ? 'Lựa chọn ảnh đã khóa sau khi thanh toán phần còn lại.'
     : booking.status !== 'Đã đặt lịch' ? 'Chỉ có thể chọn ảnh khi lịch chụp đã được xác nhận.'
-      : photographyDone ? null : 'Công việc Chụp ảnh chưa Hoàn thành.'
+      : booking.photographyCompleted === true ? null : 'Công việc Chụp ảnh chưa Hoàn thành.'
   const editable = selectionLockReason === null
   const changed = draft.length !== selectedPhotoIds.length || draft.some((id, index) => id !== selectedPhotoIds[index])
   const canSave = editable && changed && draft.length > 0 && draft.length <= editedPhotoLimit

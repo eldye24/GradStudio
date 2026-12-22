@@ -377,9 +377,9 @@ Các tình huống cần đối chiếu với response trong contract 06:
 3. Gửi `POST /api/payments/checkout` với `{"bookingId":"GS-1023","phase":"final"}`. Với cấu hình ký hợp lệ, kỳ vọng 201 và số tiền 1.260.000 VND. Khi phiên còn chờ, PUT lại với `{"selectedPhotoIds":["prv_02"]}` vẫn trả 200. GET trả đúng danh sách thay thế.
 4. Để kiểm tra trạng thái đã thanh toán từ seed, gửi PUT tới GS-1025 với `{"selectedPhotoIds":["prv_1025_01"]}`. Kỳ vọng 409 PHOTO_SELECTION_LOCKED và GET vẫn trả ảnh đó.
 
-R5 ghi toàn bộ lựa chọn và `updatedAt` trong một giao dịch theo thứ tự khóa tài khoản → booking như checkout và settlement. GET và PUT dùng cùng projection cho thứ tự và điều kiện mở thanh toán. Khoản 70% đến muộn hoặc chưa được áp dụng không đánh dấu đã trả.
+R5 ghi toàn bộ lựa chọn và `updatedAt` trong một giao dịch theo thứ tự khóa tài khoản → booking như checkout và settlement. GET và PUT dùng cùng projection cho thứ tự và điều kiện mở thanh toán. Booking GET trả `photographyCompleted` từ trạng thái công việc Chụp ảnh, kể cả khi khách chưa lưu lựa chọn. Khoản 70% đến muộn hoặc chưa được áp dụng không đánh dấu đã trả.
 
-Chạy `node --test test/photo-selection.test.js` từ `server/` trên database test. Kết quả 9/9 gồm giới hạn, validation, quyền, trạng thái, rollback và cả hai thứ tự tranh khóa. Toàn bộ `npm test` đạt 181/181 trên PostgreSQL 17. Callback ký bằng khóa test kiểm chứng xử lý local. Kiểm tra Edge trên bản build xác nhận thao tác ở thư viện và trạng thái nút 70%. Nghiệm thu giao dịch VNPay sandbox vẫn đang chờ.
+Chạy `node --test test/photo-selection.test.js` từ `server/` trên database test. Bộ test kiểm tra `photographyCompleted` khi công việc đã hoàn thành, đang làm hoặc chưa được tạo. Các ca còn lại bao phủ giới hạn, validation, quyền, trạng thái, rollback và cả hai thứ tự tranh khóa. Callback ký bằng khóa test kiểm chứng xử lý local. Kiểm tra Edge trên bản build xác nhận thao tác ở thư viện và trạng thái nút 70%. Nghiệm thu giao dịch VNPay sandbox vẫn đang chờ.
 
 ## 9. Quyết định của product owner
 

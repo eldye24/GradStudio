@@ -89,7 +89,7 @@ Từ `client/`, chạy `node --test test/*.test.mjs`, `npm run lint` và `npm ru
 
 Mở `/gallery/GS-1023` với tài khoản Linh. Chọn preview rồi bấm **Xác nhận chọn ảnh**. Giao diện hiển thị số ảnh đã lưu và mở nút **Thanh toán 70% còn lại** khi booking đủ điều kiện. Tải lại trang lấy lựa chọn từ booking GET. Khách có thể thay lựa chọn trong lúc phiên thanh toán còn chờ.
 
-Nếu lưu lỗi, gallery hiển thị thông báo và giữ lựa chọn đang sửa để thử lại. Khi API trả `PHOTO_SELECTION_LOCKED`, gallery khóa thao tác và đọc lại danh sách đã lưu. Trong khi chờ hoặc khi tải lại lỗi, gallery ẩn dấu chọn và số ảnh để tránh hiển thị ảnh nháp như ảnh đã khóa. Nút **Thử lại** tải lại booking. Trạng thái booking, công việc Chụp ảnh và việc khoản 70% đã được áp dụng quyết định khi nào khách được chọn ảnh.
+Nếu lưu lỗi, gallery hiển thị thông báo và giữ lựa chọn đang sửa để thử lại. Khi API trả `PHOTO_SELECTION_LOCKED`, gallery khóa thao tác và đọc lại danh sách đã lưu. Trong khi chờ hoặc khi tải lại lỗi, gallery ẩn dấu chọn và số ảnh để tránh hiển thị ảnh nháp như ảnh đã khóa. Nút **Thử lại** tải lại booking. Gallery dùng `booking.photographyCompleted` từ booking GET cùng trạng thái booking và `paymentSummary.remainingPaid` để xác định khi nào khách được chọn ảnh.
 
 Đã kiểm tra trên Edge với Vite preview, Express và PostgreSQL test. Linh lưu 2 ảnh ở GS-1023 và thấy cả hai sau tải lại. Khi bỏ chọn `IMG_1001.PNG`, nút 70% khóa cho đến khi lưu. Tải lại lần nữa chỉ còn `IMG_1002.PNG` được chọn và nút 70% sẵn sàng. GS-1025 hiển thị ảnh đã lưu ở trạng thái khóa. GS-1027 hiển thị lý do công việc Chụp ảnh chưa hoàn thành. HTTP test kiểm tra mở phiên checkout từ lựa chọn vừa lưu bằng API.
 
