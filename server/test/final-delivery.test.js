@@ -52,6 +52,20 @@ test('R6 final delivery through Express and PostgreSQL', async t => {
     assert.deepEqual([editing.status, editing.isLocked], [completed, true]);
   });
 
+  await t.test('R6 Admin booking GET exposes completed, incomplete and absent editing tasks', async () => {
+    await reset();
+    assert.equal((await booking('thao')).editingCompleted, true);
+    await task('Đang làm').expect(200);
+    const inProgress = await booking('thao');
+    assert.equal(inProgress.editingCompleted, false);
+    assert.equal(inProgress.paymentSummary.remainingPaid, true);
+    await expectError(await patch(), 409, 'DELIVERY_LOCKED');
+    await task(completed).expect(200);
+    assert.equal((await booking('thao')).editingCompleted, true);
+    await pool.query('DELETE FROM gradstudio.staff_tasks WHERE id=$1', ['task_1025_edit']);
+    assert.equal((await booking('thao')).editingCompleted, false);
+  });
+
   await t.test('R6 rejects both actions when capture exists but was not applied', async () => {
     await reset();
     await patch().expect(200);
