@@ -691,6 +691,7 @@ Content-Type: application/json
 
 Retrieve full booking details including package limits, confirmed slots, payment breakdown, 70% payment lock flags (`remainingPaymentLocked`, `remainingPaymentLockReason`), deposit conflict reason (`depositHeldReason`), preview photos, customer photo selections, and final delivery link.
 
+- **Photography completion:** The detail response always includes `booking.photographyCompleted` (boolean). It is `true` when the booking has a `"Chụp ảnh"` task with status `"Hoàn thành"` and `false` when that task is absent or in any other status. The field is independent of saved selections and payment. Use it for the photography prerequisite to select previews. The booking status and applied final payment still determine whether selection is allowed. `remainingPaymentLockReason` is display text and may change.
 - **Allowed Roles:** `Customer` (own booking), `Admin`, `Staff` (assigned to booking)
 
 ### Path Parameters
@@ -765,6 +766,7 @@ None
       { "id": "prv_01", "url": "/api/bookings/GS-1024/previews/prv_01", "filename": "IMG_1001.JPG" },
       ...
     ],
+    "photographyCompleted": true,
     "selectedPhotoIds": ["prv_01", ...],
     "finalFileUrl": null,
     "createdAt": "2026-10-18T02:20:00Z",
@@ -843,6 +845,7 @@ Content-Type: application/json
     },
     "originalRequest": { "date": "2026-10-24", "startTime": "09:00", "changeReason": "Mai bận 08:00–12:00" },
     "previewPhotos": [],
+    "photographyCompleted": false,
     "selectedPhotoIds": [],
     "finalFileUrl": null,
     "createdAt": "2026-10-18T02:20:00Z",
@@ -1590,6 +1593,8 @@ Booking status is not an editable field. Server-controlled status supplied along
 ---
 
 ## Changes
+
+- 2026-12-22 — Add the photographyCompleted boolean to booking detail GET for G9. Separate the photography prerequisite from the payment lock message so wording edits cannot change selection eligibility.
 
 - 2026-12-13 — Correct the preceding lastPaymentError clarification to use the latest processed session, including its null failure reason on success, matching 06's success-clears-error rule. Define stable timestamp ties and keep pending attempts from erasing the prior processed result.
 
