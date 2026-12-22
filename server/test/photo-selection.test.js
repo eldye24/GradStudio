@@ -95,6 +95,22 @@ test('R5 photo selection through HTTP on isolated PostgreSQL', { timeout: 90000 
   }
   t.beforeEach(reset);
 
+
+  await t.test('R5 booking detail reports photography completion independently of selection and payment', async () => {
+    const ready = await get();
+    assert.equal(ready.photographyCompleted, true);
+    assert.deepEqual(ready.selectedPhotoIds, []);
+    assert.equal(ready.paymentSummary.remainingPaymentLocked, true);
+    assert.equal(ready.paymentSummary.remainingPaid, false);
+    assert.equal((await get('GS-1025')).photographyCompleted, true);
+
+    await pool.query("UPDATE gradstudio.staff_tasks SET status='Đang làm' WHERE id='task_1023_shoot'");
+    assert.equal((await get()).photographyCompleted, false);
+
+    await pool.query("DELETE FROM gradstudio.staff_tasks WHERE id='task_1023_shoot'");
+    assert.equal((await get()).photographyCompleted, false);
+  });
+
   await t.test('R5 saves and replaces in request order, updates GET and enables checkout from persisted selection', async () => {
     const initial = await get();
     const before = await effects();
