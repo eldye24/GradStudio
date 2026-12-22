@@ -10,3 +10,6 @@ export async function createAccount(pool,body,now){
  }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
 }
 export async function setStatus(pool,id,active,now){const {rows:[row]}=await pool.query("UPDATE gradstudio.users SET active=$2,updated_at=$3 WHERE id=$1 AND role='Admin' RETURNING *",[id,active,now]);return row?{account:accountView({...row,status_update:true})}:null;}
+export const settingsView=r=>({weekdayHours:{openTime:r.weekday_open.slice(0,5),closeTime:r.weekday_close.slice(0,5)},weekendHours:{openTime:r.weekend_open.slice(0,5),closeTime:r.weekend_close.slice(0,5)},reminderHoursBefore:r.reminder_hours_before,updatedAt:r.updated_at.toISOString()});
+export async function readSettings(pool){return {settings:settingsView((await pool.query('SELECT * FROM gradstudio.studio_settings WHERE id=1')).rows[0])};}
+export async function saveSettings(pool,b,now){const {rows:[row]}=await pool.query('UPDATE gradstudio.studio_settings SET weekday_open=$1,weekday_close=$2,weekend_open=$3,weekend_close=$4,reminder_hours_before=$5,updated_at=$6 WHERE id=1 RETURNING *',[b.weekdayHours.openTime,b.weekdayHours.closeTime,b.weekendHours.openTime,b.weekendHours.closeTime,b.reminderHoursBefore,now]);return {settings:settingsView(row)};}
