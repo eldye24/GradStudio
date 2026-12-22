@@ -43,3 +43,27 @@ test('S1 S4 G11 accounts HTTP lifecycle', async t=>{
  await request(app).post('/api/auth/login').send(payload).expect(200);
  const list=(await api('get','/admin/accounts').expect(200)).body.accounts;assert.ok(list.every(a=>a.role==='Admin'));assert.doesNotMatch(JSON.stringify(list),/password|hash/);
 });
+
+test('S1 G11 Admin create rejects bcrypt truncation and accepts exactly 72 UTF-8 bytes', async t => {
+  const { app, auth } = await setup(t);
+  const account = { fullName: 'Unicode Admin', email: 'unicode@gradstudio.test' };
+  const create = password => auth(request(app).post('/api/admin/accounts'), 'superadmin')
+    .send({ ...account, password });
+  const boundary = 'é'.repeat(36);
+
+  for (const password of [boundary + 'x', 'é'.repeat(48)]) {
+    const response = await create(password).expect(400);
+    assert.equal(response.body.error.code, 'VALIDATION_ERROR');
+    assert.deepEqual(response.body.error.details, [{
+      field: 'password',
+      message: 'Password must be at least 6 characters and at most 72 UTF-8 bytes.',
+    }]);
+  }
+
+  await create(boundary).expect(201);
+  const result = await request(app).post('/api/auth/login')
+    .send({ email: account.email, password: boundary }).expect(200);
+  assert.equal(result.body.user.role, 'Admin');
+  await request(app).post('/api/auth/login')
+    .send({ email: account.email, password: boundary.slice(0, -1) + 'ê' }).expect(401);
+});
