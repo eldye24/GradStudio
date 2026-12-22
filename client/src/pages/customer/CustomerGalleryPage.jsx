@@ -63,9 +63,10 @@ function GalleryContent({ initialBooking, endpoint, token }) {
   const saving = useRef(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
-  const [refreshFailed, setRefreshFailed] = useState(false)
+  const [lockedSelectionSync, setLockedSelectionSync] = useState(null)
   const { editedPhotoLimit, previewPhotos, selectedPhotoIds, paymentSummary: payment } = booking
   const atLimit = draft.length >= editedPhotoLimit
+  const PhotoCaption = lockedSelectionSync ? 'span' : 'label'
   // The booking contract gives the photography prerequisite through its payment lock reason.
   const photographyDone = !payment.remainingPaymentLocked ||
     payment.remainingPaymentLockReason === 'Khách chưa lưu danh sách ảnh chọn.'
@@ -86,13 +87,14 @@ function GalleryContent({ initialBooking, endpoint, token }) {
   }
 
   async function refreshLockedSelection() {
-    setRefreshFailed(false)
+    setLockedSelectionSync('loading')
     try {
       const { booking: latest } = await apiFetch(endpoint, { token })
       setBooking(latest)
       setDraft(latest.selectedPhotoIds)
+      setLockedSelectionSync(null)
     } catch (error) {
-      if (error.status !== 401) setRefreshFailed(true)
+      if (error.status !== 401) setLockedSelectionSync('failed')
     }
   }
 
@@ -141,11 +143,18 @@ function GalleryContent({ initialBooking, endpoint, token }) {
       <section className="booking-card grid gap-4" aria-labelledby="gallery-previews">
         <h2 id="gallery-previews">Chọn ảnh để chỉnh sửa</h2>
         {selectionLockReason && <p>{selectionLockReason}</p>}
+        {lockedSelectionSync === 'loading' && <p role="status">Đang tải lựa chọn đã khóa…</p>}
+        {lockedSelectionSync === 'failed' && (
+          <BookingDataError message="Chưa đồng bộ được lựa chọn đã khóa. Hãy thử tải lại để xem ảnh đã lưu."
+            onRetry={refreshLockedSelection} />
+        )}
         {previewPhotos.length === 0 ? <p>Studio chưa thêm ảnh preview</p> : (
           <>
-            <p id="gallery-limit" role="status" className="font-semibold text-indigo-900">
-              {atLimit ? 'đã chọn đủ' : 'Đã chọn'} {draft.length}/{editedPhotoLimit} ảnh
-            </p>
+            {!lockedSelectionSync && (
+              <p id="gallery-limit" role="status" className="font-semibold text-indigo-900">
+                {atLimit ? 'đã chọn đủ' : 'Đã chọn'} {draft.length}/{editedPhotoLimit} ảnh
+              </p>
+            )}
             <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
               {previewPhotos.map((photo) => {
                 const checked = draft.includes(photo.id)
@@ -154,13 +163,15 @@ function GalleryContent({ initialBooking, endpoint, token }) {
                     <div className="relative grid h-full overflow-hidden rounded-xl border border-solid border-slate-200 bg-slate-50 has-checked:border-indigo-600 has-checked:bg-indigo-50">
                       <PrivatePreviewImage className="aspect-[4/3] w-full object-contain bg-slate-100"
                         bookingId={booking.id} photo={photo} />
-                      <label className="flex min-h-11 items-center gap-2 px-3 py-2 text-sm after:absolute after:inset-0">
-                        <input type="checkbox" className="size-5 shrink-0 accent-indigo-700"
-                          checked={checked} onChange={() => togglePhoto(photo.id)}
-                          disabled={!editable || pending || (!checked && atLimit)}
-                          aria-describedby={!checked && atLimit ? 'gallery-limit' : undefined} />
+                      <PhotoCaption className="flex min-h-11 items-center gap-2 px-3 py-2 text-sm after:absolute after:inset-0">
+                        {!lockedSelectionSync && (
+                          <input type="checkbox" className="size-5 shrink-0 accent-indigo-700"
+                            checked={checked} onChange={() => togglePhoto(photo.id)}
+                            disabled={!editable || pending || (!checked && atLimit)}
+                            aria-describedby={!checked && atLimit ? 'gallery-limit' : undefined} />
+                        )}
                         {photo.filename}
-                      </label>
+                      </PhotoCaption>
                     </div>
                   </li>
                 )
@@ -170,10 +181,9 @@ function GalleryContent({ initialBooking, endpoint, token }) {
               <button type="button" className="booking-button justify-self-start" disabled={!canSave || pending}
                 onClick={saveSelection}>Xác nhận chọn ảnh</button>
             )}
-            {pending && <p role="status">Đang lưu ảnh đã chọn…</p>}
+            {pending && !lockedSelectionSync && <p role="status">Đang lưu ảnh đã chọn…</p>}
             {error && (canSave ? <BookingDataError message={error} onRetry={saveSelection} /> : <p role="alert">{error}</p>)}
-            {refreshFailed && <BookingDataError message="Không thể tải lại lựa chọn đã lưu." onRetry={refreshLockedSelection} />}
-            {!changed && selectedPhotoIds.length > 0 && (
+            {!lockedSelectionSync && !changed && selectedPhotoIds.length > 0 && (
               <p role="status">Đã lưu {selectedPhotoIds.length} ảnh để chỉnh sửa.</p>
             )}
           </>
