@@ -10,12 +10,12 @@ export default function RoleLayout() {
   const role = user.role.toLowerCase()
   const bookingMatch = useMatch({ path: '/my-bookings', end: false })
   const adminBookingMatch = useMatch({ path: '/admin/bookings', end: false })
-  const testPaymentMatch = useMatch('/payment/test')
+  const paymentReturnMatch = useMatch('/payment/vnpay-return')
   const galleryMatch = useMatch('/gallery/:bookingId')
   const staffJobsMatch = useMatch({ path: '/staff/jobs', end: false })
   const styledLayout = (['customer', 'admin'].includes(role) && Boolean(chatMatch))
     || (role === 'admin' && Boolean(adminBookingMatch))
-    || (role === 'customer' && Boolean(bookingMatch || testPaymentMatch || galleryMatch))
+    || (role === 'customer' && Boolean(bookingMatch || paymentReturnMatch || galleryMatch))
     || (role === 'staff' && Boolean(staffJobsMatch))
     || role === 'superadmin'
 
