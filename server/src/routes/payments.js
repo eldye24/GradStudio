@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { authenticate, requireRoles } from '../middleware/auth.js';
 import { HttpError } from '../middleware/http-error.js';
-import { createCheckout, sessionDetail } from '../services/payments.js';
+import { createCheckout, sessionDetail, pendingPayment } from '../services/payments.js';
 import { settleReturn } from '../services/payment-settlement.js';
 
 export function paymentsRouter(dependencies) {
@@ -22,6 +22,10 @@ export function paymentsRouter(dependencies) {
   router.post('/callback',requireRoles(['Customer']),noQuery,async(req,res)=>{
     const result=await settleReturn(dependencies,req.auth.user,req.body);
     res.status(result.status).json(result.body);
+  });
+  router.get('/pending/:bookingId/:phase',requireRoles(['Customer']),noQuery,async(req,res)=>{
+    res.set('Cache-Control','private, no-store');
+    res.json(await pendingPayment(dependencies,req.auth.user,req.params.bookingId,req.params.phase));
   });
   router.get('/:sessionId',requireRoles(['Customer','Admin']),noQuery,async(req,res)=>res.json(await sessionDetail(dependencies,req.auth.user,req.params.sessionId)));
   router.use((error,req,res,next)=>next(error instanceof URIError

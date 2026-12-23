@@ -206,3 +206,14 @@ Hai màn Superadmin dùng API Express qua đường dẫn tương đối. Trang 
 Trang settings tải và lưu giờ mở cửa theo nhóm ngày cùng số giờ nhắc trước. Cả hai màn dùng phiên Bearer chung, có loading và thử lại khi tải lỗi, đồng thời gỡ state của phiên cũ khi đổi token. Route UI vẫn giới hạn Superadmin. Admin được phép đọc API settings theo contract.
 
 Edge với preview 4174 → Express 3002 xác nhận Superadmin mở danh sách, tạo tài khoản thử và thấy tài khoản sau reload. Quyền điều khiển Edge bị mất khi tiếp tục, nên các bước khóa/mở và lưu settings có bằng chứng HTTP trong BACKEND.md C13.
+
+
+## Tiếp tục thanh toán VNPay — 23/12/2026
+
+Tại chi tiết lịch chụp (cọc 30%) hoặc thư viện ảnh (70%), khách mở lại trang sẽ thấy **Tiếp tục thanh toán** nếu phiên cũ còn hạn và đủ điều kiện. Hạn thanh toán hiển thị ngày, giờ và giây theo Asia/Ho_Chi_Minh, ghi rõ giờ Việt Nam. Nút mở lại đúng URL cũ, không tạo phiên mới hoặc gia hạn.
+
+BookingCheckout dùng endpoint Customer `GET /api/payments/pending/{bookingId}/{phase}` để tải trạng thái khi mount/reload, khi quay lại tab và khi đến hạn. Trước mỗi lần mở VNPay, controller đọc lại dữ liệu; khi checkout gặp PENDING_PAYMENT_BLOCK thì chỉ đọc lại phiên cũ để hiện nút tiếp tục, không tự lặp POST. Request dùng apiFetch chung với đường dẫn /api tương đối và xử lý 401 hiện có. Có loading, khóa bấm lặp, lỗi tiếng Việt và nút thử lại chỉ tải GET. Khi POST mất phản hồi, thử lại cũng đọc trạng thái server trước, tránh tạo trùng.
+
+Phiên hết hạn hoặc đã xử lý không có URL tiếp tục. Server quyết định có thể checkout mới theo trạng thái booking và bằng chứng tiền; cọc đã nhận/bảo lưu không cho thanh toán cọc lại. Phiên cần đối soát hoặc dữ liệu cũ không đủ để tiếp tục có thông báo liên hệ studio. Một URL vừa tải có thể hết hạn hoặc được xử lý ngay sau đó; kết quả vẫn dựa trên xác minh server. Không suy ra hủy/thất bại từ đóng trang hay lỗi mạng.
+
+Kiểm tra Node 22: 20/20 frontend tests, lint và build đạt. Bộ test mới chạy controller được component dùng trực tiếp, không phải bằng chứng render/click trình duyệt hay thanh toán sandbox thật. client/dist đã được build lại; các thay đổi dist có từ đầu nhiệm vụ được giữ ngoài commit để tránh gom công việc có sẵn của người dùng.

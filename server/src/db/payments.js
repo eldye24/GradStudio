@@ -29,3 +29,13 @@ export async function insertSession(client,s) {
 export async function readSession(client,id) {
   return (await client.query('SELECT * FROM gradstudio.payment_sessions WHERE id=$1',[id])).rows[0];
 }
+
+export async function latestSession(client,bookingId,phase,now) {
+  return (await client.query(`SELECT * FROM gradstudio.payment_sessions WHERE booking_id=$1 AND phase=$2
+    ORDER BY (status='Chờ thanh toán' AND expires_at>$3) DESC,created_at DESC,id DESC LIMIT 1`,[bookingId,phase,now])).rows[0];
+}
+
+export async function hasActiveSession(client,bookingId,now) {
+  return (await client.query(`SELECT EXISTS(SELECT 1 FROM gradstudio.payment_sessions
+    WHERE booking_id=$1 AND status='Chờ thanh toán' AND expires_at>$2) AS active`,[bookingId,now])).rows[0].active;
+}

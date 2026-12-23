@@ -45,3 +45,44 @@ export async function startPayment(bookingId, phase, token, request = apiFetch) 
   const { session } = await request('/api/payments/checkout', { method: 'POST', token, body: { bookingId, phase } })
   return checkoutUrl(session.checkoutUrl)
 }
+
+// Each mounted checkout owns its in-flight lock; navigation always re-reads durable state.
+export function createPaymentCheckout({ bookingId, phase, token, request = apiFetch,
+  navigate = url => window.location.assign(url), onChange = () => {} }) {
+  const endpoint = '/api/payments/pending/' + encodeURIComponent(bookingId) + '/' + encodeURIComponent(phase)
+  let state = { busy: false, data: null, error: '' }
+  let disposed = false
+  const update = patch => { state = { ...state, ...patch }; if (!disposed) onChange(state) }
+  const read = async () => {
+    const data = await request(endpoint, { token })
+    update({ data })
+    return data
+  }
+  async function run(action) {
+    if (state.busy || disposed) return
+    update({ busy: true, error: '' })
+    try { await action() } catch (error) {
+      if (error.status !== 401) update({ error: 'Chưa tải được thông tin thanh toán. Vui lòng thử lại trước khi thanh toán.' })
+    } finally { update({ busy: false }) }
+  }
+  return {
+    get state() { return state },
+    load: () => run(read),
+    start: () => run(async () => {
+      const latest = await read()
+      if (disposed) return
+      if (latest.session?.checkoutUrl) {
+        navigate(checkoutUrl(latest.session.checkoutUrl))
+      } else if (latest.canCheckout) {
+        try {
+          const url = await startPayment(bookingId, phase, token, request)
+          if (!disposed) navigate(url)
+        } catch (error) {
+          if (['PENDING_PAYMENT_BLOCK', 'DUPLICATE_PAYMENT', 'INVALID_STATE_TRANSITION', 'PAYMENT_RECONCILIATION_REQUIRED'].includes(error.code)) await read()
+          else throw error
+        }
+      }
+    }),
+    dispose: () => { disposed = true },
+  }
+}

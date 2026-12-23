@@ -50,6 +50,55 @@ function basic(row) {
   return {sessionId:row.id,bookingId:row.booking_id,phase:row.phase,amount:Number(row.expected_amount),currency:row.currency,status:row.status};
 }
 
+// Reuse only the persisted original PAY request, never reconstruct or re-sign it.
+// The database is trusted storage; validate its legacy bindings without returning it on mismatch.
+function storedCheckout(row) {
+  try {
+    const url=new URL(row.checkout_url), q=url.searchParams;
+    if(row.provider!=='vnpay' || url.origin!=='https://sandbox.vnpayment.vn'
+      || url.pathname!=='/paymentv2/vpcpay.html' || url.username || url.password || url.hash
+      || [...q.keys()].length!==new Set(q.keys()).size) return null;
+    const time=date=>new Date(date.getTime()+7*3600000).toISOString().slice(0,19).replace(/[-:T]/g,'');
+    const expected={vnp_Version:'2.1.0',vnp_Command:'pay',vnp_TmnCode:row.merchant_code,
+      vnp_TxnRef:row.provider_txn_ref,vnp_Amount:(BigInt(row.expected_amount)*100n).toString(),
+      vnp_CurrCode:row.currency,vnp_CreateDate:time(row.created_at),vnp_ExpireDate:time(row.expires_at),
+      vnp_OrderInfo:row.order_info,vnp_IpAddr:row.request_ip,vnp_OrderType:'other',vnp_Locale:'vn',
+      vnp_ReturnUrl:'http://localhost:4173/payment/vnpay-return'};
+    if([...q.keys()].length!==Object.keys(expected).length+1 || !/^[a-f0-9]{128}$/i.test(q.get('vnp_SecureHash') ?? '')
+      || Object.entries(expected).some(([key,value])=>!value || q.get(key)!==value)) return null;
+    return row.checkout_url;
+  } catch {return null;}
+}
+
+export async function pendingPayment({pool},user,bookingId,phase) {
+  if(!validId(bookingId)) throw invalid([field('bookingId','Must be a non-empty string without NUL characters.')]);
+  if(!['deposit','final'].includes(phase)) throw invalid([field('phase','Must be deposit or final.')]);
+  return transaction(pool,async client=>{
+    const booking=await readBooking(client,bookingId);
+    if(!booking) throw missing();
+    if(user.role!=='Customer' || booking.customer_id!==user.id) throw new HttpError(403,'FORBIDDEN','You do not own this booking.');
+    const now=new Date(), row=await db.latestSession(client,bookingId,phase,now);
+    const risk=await db.phaseRisk(client,bookingId,phase);
+    let allowed=true;
+    try {eligible(booking,phase);} catch(error) {
+      if(!(error instanceof HttpError) || error.status!==409) throw error;
+      allowed=false;
+    }
+    const result={session:null,bookingStatus:booking.status,
+      depositHeldReason:booking.status==='Chờ cọc 30%' && booking.deposit_paid?'schedule-taken-by-other-booking':null,
+      canCheckout:allowed && !risk && !await db.hasActiveSession(client,bookingId,now)};
+    if(!row) return result;
+    const expired=row.status==='Chờ thanh toán' && !row.processed_at && !row.reconciliation_required && now>=row.expires_at;
+    const url=storedCheckout(row);
+    const reason=risk?'reconciliation-required':row.processed_at || row.status!=='Chờ thanh toán'?'processed'
+      :expired?'expired':!allowed?'ineligible':!url?'checkout-unavailable':null;
+    result.session={...basic(row),status:expired?'Thất bại':row.status,...provider(row),
+      createdAt:iso(row.created_at),expiresAt:iso(row.expires_at),processedAt:row.processed_at?iso(row.processed_at):null,
+      failureReason:expired?'timeout':row.failure_reason,checkoutUrl:reason?null:url,resumeUnavailableReason:reason};
+    return result;
+  },{readOnly:true});
+}
+
 export async function createCheckout({pool,config},user,body,ip) {
   const input=inputBody(body);
   return transaction(pool,async client=>{
