@@ -21,7 +21,7 @@ HTTP/1.1 200 OK
 Content-Type: application/json
 
 {
-  "token": "{{token:superadmin}}",
+  "token": "…",
   "tokenType": "Bearer",
   "user": {
     "id": "usr_superadmin",
@@ -48,7 +48,7 @@ HTTP/1.1 200 OK
 Content-Type: application/json
 
 {
-  "token": "{{token:thao}}",
+  "token": "…",
   "tokenType": "Bearer",
   "user": {
     "id": "usr_thao",
@@ -135,7 +135,7 @@ Content-Type: application/json
       "email": "thao@gradstudio.test",
       "role": "Admin",
       "active": true,
-      "createdAt": "2026-09-01T00:00:00Z"
+      "createdAt": "…"
     }
   ]
 }
@@ -229,7 +229,7 @@ Content-Type: application/json
     "email": "quan@gradstudio.test",
     "role": "Admin",
     "active": true,
-    "createdAt": "2026-10-18T05:00:00Z"
+    "createdAt": "…"
   }
 }
 ```
@@ -299,7 +299,7 @@ HTTP/1.1 200 OK
 Content-Type: application/json
 
 {
-  "token": "{{token:quan}}",
+  "token": "…",
   "tokenType": "Bearer",
   "user": {
     "id": "usr_admin_02",
@@ -334,7 +334,7 @@ Content-Type: application/json
     "email": "quan@gradstudio.test",
     "role": "Admin",
     "active": false,
-    "updatedAt": "2026-10-18T05:20:00Z"
+    "updatedAt": "…"
   }
 }
 ```
@@ -421,7 +421,7 @@ Content-Type: application/json
       "closeTime": "20:00"
     },
     "reminderHoursBefore": 24,
-    "updatedAt": "2026-10-01T00:00:00Z"
+    "updatedAt": "…"
   }
 }
 ```
@@ -515,7 +515,7 @@ Content-Type: application/json
       "closeTime": "20:00"
     },
     "reminderHoursBefore": 24,
-    "updatedAt": "2026-10-18T05:10:00Z"
+    "updatedAt": "…"
   }
 }
 ```
@@ -585,6 +585,8 @@ Content-Type: application/json
 ---
 
 ## Changes
+
+- Strict-value review — Keep fixed statuses, amounts, IDs and field shapes explicit; mark runtime tokens, timestamps, signed checkout data and generated UUIDs with `…`. Complete list examples and align error text with the existing validation order. Provider-dependent and binary-body checks are labelled manual; no backend or business rule changed.
 
 - Contract-check review — Keep the locked-new-Admin JWT check as a manual request using the previously captured token; the tool cannot resolve token:quan from an earlier response.
 

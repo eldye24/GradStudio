@@ -21,7 +21,7 @@ HTTP/1.1 200 OK
 Content-Type: application/json
 
 {
-  "token": "{{token:thao}}",
+  "token": "…",
   "tokenType": "Bearer",
   "user": {
     "id": "usr_thao",
@@ -200,6 +200,23 @@ Content-Type: application/json
     {
       "date": "2026-10-24",
       "makeupSlot": {
+        "startTime": "12:00",
+        "endTime": "13:00",
+        "staffId": "usr_mai",
+        "staffName": "Mai"
+      },
+      "shootSlot": {
+        "startTime": "13:00",
+        "endTime": "15:00",
+        "staffId": "usr_tuan",
+        "roomId": "room_b",
+        "staffName": "Tuấn",
+        "roomName": "Phòng B"
+      }
+    },
+    {
+      "date": "2026-10-24",
+      "makeupSlot": {
         "startTime": "13:00",
         "endTime": "14:00",
         "staffId": "usr_mai",
@@ -209,8 +226,25 @@ Content-Type: application/json
         "startTime": "14:00",
         "endTime": "16:00",
         "staffId": "usr_tuan",
-        "staffName": "Tuấn",
         "roomId": "room_b",
+        "staffName": "Tuấn",
+        "roomName": "Phòng B"
+      }
+    },
+    {
+      "date": "2026-10-24",
+      "makeupSlot": {
+        "startTime": "14:00",
+        "endTime": "15:00",
+        "staffId": "usr_mai",
+        "staffName": "Mai"
+      },
+      "shootSlot": {
+        "startTime": "15:00",
+        "endTime": "17:00",
+        "staffId": "usr_tuan",
+        "roomId": "room_b",
+        "staffName": "Tuấn",
         "roomName": "Phòng B"
       }
     }
@@ -350,10 +384,29 @@ Content-Type: application/json
       "staffName": "Mai",
       "specialty": "Make-up",
       "busySlots": [
-        { "startTime": "08:00", "endTime": "12:00", "reason": "Mai bận 08:00–12:00" }
+        {
+          "startTime": "08:00",
+          "endTime": "12:00",
+          "reason": "Mai bận 08:00–12:00"
+        }
       ],
       "freeSlots": [
-        { "startTime": "12:00", "endTime": "20:00" }
+        {
+          "startTime": "12:00",
+          "endTime": "20:00"
+        }
+      ]
+    },
+    {
+      "staffId": "usr_staff3",
+      "staffName": "Staff 3",
+      "specialty": "Photographer",
+      "busySlots": [],
+      "freeSlots": [
+        {
+          "startTime": "08:00",
+          "endTime": "20:00"
+        }
       ]
     },
     {
@@ -362,7 +415,10 @@ Content-Type: application/json
       "specialty": "Photographer",
       "busySlots": [],
       "freeSlots": [
-        { "startTime": "08:00", "endTime": "20:00" }
+        {
+          "startTime": "08:00",
+          "endTime": "20:00"
+        }
       ]
     }
   ],
@@ -372,7 +428,10 @@ Content-Type: application/json
       "roomName": "Phòng B",
       "busySlots": [],
       "freeSlots": [
-        { "startTime": "08:00", "endTime": "20:00" }
+        {
+          "startTime": "08:00",
+          "endTime": "20:00"
+        }
       ]
     }
   ]
@@ -432,6 +491,23 @@ Content-Type: application/json
     {
       "date": "2026-10-24",
       "makeupSlot": {
+        "startTime": "12:00",
+        "endTime": "13:00",
+        "staffId": "usr_mai",
+        "staffName": "Mai"
+      },
+      "shootSlot": {
+        "startTime": "13:00",
+        "endTime": "15:00",
+        "staffId": "usr_tuan",
+        "roomId": "room_b",
+        "staffName": "Tuấn",
+        "roomName": "Phòng B"
+      }
+    },
+    {
+      "date": "2026-10-24",
+      "makeupSlot": {
         "startTime": "13:00",
         "endTime": "14:00",
         "staffId": "usr_mai",
@@ -441,8 +517,25 @@ Content-Type: application/json
         "startTime": "14:00",
         "endTime": "16:00",
         "staffId": "usr_tuan",
-        "staffName": "Tuấn",
         "roomId": "room_b",
+        "staffName": "Tuấn",
+        "roomName": "Phòng B"
+      }
+    },
+    {
+      "date": "2026-10-24",
+      "makeupSlot": {
+        "startTime": "14:00",
+        "endTime": "15:00",
+        "staffId": "usr_mai",
+        "staffName": "Mai"
+      },
+      "shootSlot": {
+        "startTime": "15:00",
+        "endTime": "17:00",
+        "staffId": "usr_tuan",
+        "roomId": "room_b",
+        "staffName": "Tuấn",
         "roomName": "Phòng B"
       }
     }
@@ -491,6 +584,8 @@ Content-Type: application/json
 ---
 
 ## Changes
+
+- Strict-value review — Keep fixed statuses, amounts, IDs and field shapes explicit; mark runtime tokens, timestamps, signed checkout data and generated UUIDs with `…`. Complete list examples and align error text with the existing validation order. Provider-dependent and binary-body checks are labelled manual; no backend or business rule changed.
 
 - 2026-12-12 — Add Thảo login and fresh-seed prerequisites, direct Mai-at-09:00 conflict and accepted-afternoon success pairs; explicitly distinguish waiting versus confirmed resource blocking. Preserve half-open intervals and past/same-day behavior rather than invent a date policy (R1/R4/R7).
 

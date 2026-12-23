@@ -229,6 +229,10 @@ Acceptance update (2026-12-23): the implementer confirmed the real VNPay sandbox
 
 ## Running contract-check
 
+For `--strict-values`, `"…"` in a response denotes a runtime value: JWTs, timestamps affected by APP_NOW or real time, signed checkout URLs/references, merchant settings, and generated UUIDs. The surrounding fields are still checked. Fixed booking codes, roles, status names, money, error codes and seed dates remain explicit. The examples list the actual seed staff and suggested slots instead of implying a shorter list is exhaustive.
+
+Strict mode also flags non-empty binary bodies when an example omits the body. Binary success and uploaded-byte comparisons are therefore manual checks, not counted as automatic PASS. The same applies to gateway-return templates; a literal rawReturn placeholder does not test signature or amount verification.
+
 Start Express on a dedicated test database and run each file with `--only`, reseeding and restarting between files. Do not run against the development database. The tool reads the English `Demo accounts` heading in FRONTEND.md; that heading retains its Vietnamese label alongside it.
 
 Executable `http` and curl blocks are checked automatically. Requests requiring captured provider results, generated IDs or a JWT retained before an account lock are labelled manual and fenced as `text`. They remain required checks: follow their instructions and compare the stated responses. The tool cannot capture arbitrary response values or interact with VNPay. Never replace a genuine payment result with a fabricated signature.

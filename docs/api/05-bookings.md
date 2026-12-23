@@ -21,7 +21,7 @@ HTTP/1.1 200 OK
 Content-Type: application/json
 
 {
-  "token": "{{token:linh}}",
+  "token": "…",
   "tokenType": "Bearer",
   "user": {
     "id": "usr_linh",
@@ -48,7 +48,7 @@ HTTP/1.1 200 OK
 Content-Type: application/json
 
 {
-  "token": "{{token:thao}}",
+  "token": "…",
   "tokenType": "Bearer",
   "user": {
     "id": "usr_thao",
@@ -75,7 +75,7 @@ HTTP/1.1 200 OK
 Content-Type: application/json
 
 {
-  "token": "{{token:customer2}}",
+  "token": "…",
   "tokenType": "Bearer",
   "user": {
     "id": "usr_customer2",
@@ -102,7 +102,7 @@ HTTP/1.1 200 OK
 Content-Type: application/json
 
 {
-  "token": "{{token:staff3}}",
+  "token": "…",
   "tokenType": "Bearer",
   "user": {
     "id": "usr_staff3",
@@ -144,19 +144,19 @@ Content-Type: application/json
     "customerEmail": "linh@gradstudio.test",
     "status": "Chưa trả lời",
     "inquiry": {
-      "packageId": "pkg_grad_premium",
-      "packageName": "Gói Tốt nghiệp Premium",
-      "serviceType": "Tốt nghiệp cá nhân",
-      "preferredDate": "2026-10-24",
-      "preferredStartTime": "09:00",
       "extras": [
         "makeup"
       ],
-      "soLuongNguoi": null
+      "packageId": "pkg_grad_premium",
+      "packageName": "Gói Tốt nghiệp Premium",
+      "serviceType": "Tốt nghiệp cá nhân",
+      "soLuongNguoi": null,
+      "preferredDate": "2026-10-24",
+      "preferredStartTime": "09:00"
     },
     "bookingId": null,
-    "createdAt": "2026-10-18T02:00:00Z",
-    "updatedAt": "2026-10-18T02:00:00Z"
+    "createdAt": "…",
+    "updatedAt": "…"
   },
   "message": {
     "id": "msg_01",
@@ -166,17 +166,17 @@ Content-Type: application/json
     "senderRole": "Customer",
     "type": "booking_inquiry",
     "content": "Chào studio, mình muốn đặt Gói Tốt nghiệp Premium ngày 24/10/2026 lúc 09:00 có kèm make-up ạ.",
-    "createdAt": "2026-10-18T02:00:00Z",
+    "createdAt": "…",
     "inquiry": {
-      "packageId": "pkg_grad_premium",
-      "packageName": "Gói Tốt nghiệp Premium",
-      "serviceType": "Tốt nghiệp cá nhân",
-      "preferredDate": "2026-10-24",
-      "preferredStartTime": "09:00",
       "extras": [
         "makeup"
       ],
-      "soLuongNguoi": null
+      "packageId": "pkg_grad_premium",
+      "packageName": "Gói Tốt nghiệp Premium",
+      "serviceType": "Tốt nghiệp cá nhân",
+      "soLuongNguoi": null,
+      "preferredDate": "2026-10-24",
+      "preferredStartTime": "09:00"
     }
   }
 }
@@ -229,24 +229,24 @@ Content-Type: application/json
       "roomId": "room_b",
       "roomName": "Phòng B"
     },
-    "changeReason": "Mai bận 08:00–12:00",
     "note": "Make-up 13:00–14:00 với Mai, chụp 14:00–16:00 với Tuấn tại Phòng B.",
+    "changeReason": "Mai bận 08:00–12:00",
     "proposedBy": "Thảo",
-    "createdAt": "2026-10-18T02:10:00Z",
+    "createdAt": "…",
     "respondedAt": null
   },
   "supersededProposalIds": [],
   "conversationStatus": "Đang tư vấn",
   "message": {
-    "id": "msg_03",
+    "id": "msg_02",
     "conversationId": "conv_1024",
     "senderId": "usr_thao",
     "senderName": "Thảo",
     "senderRole": "Admin",
     "type": "schedule_proposal",
-    "proposalId": "prop_1024_1",
     "content": "Đề xuất lịch: Thứ Bảy 24/10/2026 — Make-up 13:00–14:00 (Mai), Chụp 14:00–16:00 (Tuấn, Phòng B).",
-    "createdAt": "2026-10-18T02:10:00Z"
+    "createdAt": "…",
+    "proposalId": "prop_1024_1"
   }
 }
 ```
@@ -286,7 +286,7 @@ Content-Type: application/json
     "details": [
       {
         "field": "proposalId",
-        "message": "Cannot create booking until the customer accepts the schedule proposal in chat."
+        "message": "Proposal 'prop_1024_1' has status 'pending', expected an active accepted proposal for this conversation."
       }
     ]
   }
@@ -315,7 +315,7 @@ Content-Type: application/json
     "id": "prop_1024_1",
     "conversationId": "conv_1024",
     "status": "accepted",
-    "respondedAt": "2026-10-18T02:15:00Z"
+    "respondedAt": "…"
   },
   "conversationStatus": "Đã chốt lịch",
   "canCreateBooking": true
@@ -544,8 +544,8 @@ Content-Type: application/json
     "previewPhotos": [],
     "selectedPhotoIds": [],
     "finalFileUrl": null,
-    "createdAt": "2026-10-23T07:00:00Z",
-    "updatedAt": "2026-10-23T07:00:00Z",
+    "createdAt": "…",
+    "updatedAt": "…",
     "paymentReconciliation": []
   }
 }
@@ -852,15 +852,19 @@ Content-Type: application/json
       "retoucherStaffId": "usr_tuan",
       "retoucherStaffName": "Tuấn"
     },
-    "originalRequest": { "date": "2026-10-24", "startTime": "09:00", "changeReason": "Mai bận 08:00–12:00" },
+    "originalRequest": {
+      "date": "2026-10-24",
+      "startTime": "09:00",
+      "changeReason": "Mai bận 08:00–12:00"
+    },
     "previewPhotos": [],
-    "photographyCompleted": false,
-    "editingCompleted": false,
     "selectedPhotoIds": [],
     "finalFileUrl": null,
-    "deliveryNote": null,
-    "createdAt": "2026-10-18T02:20:00Z",
-    "updatedAt": "2026-10-18T02:20:00Z"
+    "createdAt": "…",
+    "updatedAt": "…",
+    "photographyCompleted": false,
+    "editingCompleted": false,
+    "deliveryNote": null
   }
 }
 ```
@@ -1000,8 +1004,54 @@ Content-Type: application/json
         "suggestedSlots": [
           {
             "date": "2026-10-24",
-            "makeupSlot": { "startTime": "12:00", "endTime": "13:00", "staffId": "usr_mai", "staffName": "Mai" },
-            "shootSlot": { "startTime": "13:00", "endTime": "15:00", "staffId": "usr_tuan", "staffName": "Tuấn", "roomId": "room_b", "roomName": "Phòng B" }
+            "makeupSlot": {
+              "startTime": "12:00",
+              "endTime": "13:00",
+              "staffId": "usr_mai",
+              "staffName": "Mai"
+            },
+            "shootSlot": {
+              "startTime": "13:00",
+              "endTime": "15:00",
+              "staffId": "usr_tuan",
+              "roomId": "room_b",
+              "staffName": "Tuấn",
+              "roomName": "Phòng B"
+            }
+          },
+          {
+            "date": "2026-10-24",
+            "makeupSlot": {
+              "startTime": "13:00",
+              "endTime": "14:00",
+              "staffId": "usr_mai",
+              "staffName": "Mai"
+            },
+            "shootSlot": {
+              "startTime": "14:00",
+              "endTime": "16:00",
+              "staffId": "usr_tuan",
+              "roomId": "room_b",
+              "staffName": "Tuấn",
+              "roomName": "Phòng B"
+            }
+          },
+          {
+            "date": "2026-10-24",
+            "makeupSlot": {
+              "startTime": "14:00",
+              "endTime": "15:00",
+              "staffId": "usr_mai",
+              "staffName": "Mai"
+            },
+            "shootSlot": {
+              "startTime": "15:00",
+              "endTime": "17:00",
+              "staffId": "usr_tuan",
+              "roomId": "room_b",
+              "staffName": "Tuấn",
+              "roomName": "Phòng B"
+            }
           }
         ]
       }
@@ -1093,8 +1143,8 @@ Content-Type: application/json
     "previewPhotos": [],
     "selectedPhotoIds": [],
     "finalFileUrl": null,
-    "createdAt": "2026-10-18T02:00:00Z",
-    "updatedAt": "2026-10-23T07:00:00Z",
+    "createdAt": "…",
+    "updatedAt": "…",
     "paymentReconciliation": []
   }
 }
@@ -1173,7 +1223,7 @@ Content-Type: application/json
     "bookingCode": "GS-1027",
     "status": "Đã hủy",
     "cancelReason": "Khách báo hoãn lịch tốt nghiệp sang tháng sau.",
-    "updatedAt": "2026-10-20T03:00:00Z"
+    "updatedAt": "…"
   },
   "conversationStatus": "Đã chốt lịch"
 }
@@ -1291,7 +1341,7 @@ Content-Type: application/json
   ],
   "remainingPaymentLocked": false,
   "remainingPaymentLockReason": null,
-  "updatedAt": "2026-10-25T07:00:00Z"
+  "updatedAt": "…"
 }
 ```
 
@@ -1412,7 +1462,7 @@ Content-Type: application/json
     "status": "Đã đặt lịch",
     "finalFileUrl": "/assets/deliveries/gs-1025-final.zip",
     "deliveryNote": "Đã hoàn thiện 30 ảnh chỉnh sửa chi tiết và toàn bộ ảnh gốc.",
-    "updatedAt": "2026-10-27T09:00:00Z"
+    "updatedAt": "…"
   }
 }
 ```
@@ -1487,7 +1537,7 @@ Content-Type: application/json
     "bookingCode": "GS-1025",
     "status": "Hoàn thành",
     "finalFileUrl": "/assets/deliveries/gs-1025-final.zip",
-    "completedAt": "2026-10-27T10:15:00Z"
+    "completedAt": "…"
   },
   "conversationStatus": "Hoàn thành"
 }
@@ -1512,7 +1562,7 @@ Content-Type: application/json
 {
   "error": {
     "code": "FORBIDDEN",
-    "message": "You do not own this booking.",
+    "message": "You do not own or have an assignment to this booking.",
     "details": []
   }
 }
@@ -1531,7 +1581,7 @@ Content-Type: application/json
 {
   "error": {
     "code": "FORBIDDEN",
-    "message": "You are not assigned to this booking.",
+    "message": "You do not own or have an assignment to this booking.",
     "details": []
   }
 }
@@ -1602,7 +1652,7 @@ Content-Type: application/json
     "details": [
       {
         "field": "finalFileUrl",
-        "message": "Cannot attach final delivery link until 70% balance is paid and retouching task is completed."
+        "message": "Booking phải ở trạng thái Đã đặt lịch."
       }
     ]
   }
@@ -1623,7 +1673,13 @@ curl -i -X POST 'http://localhost:3001/api/bookings/GS-1024/previews' \
 HTTP/1.1 403 Forbidden
 Content-Type: application/json
 
-{"error":{"code":"FORBIDDEN","message":"You are not assigned to this booking.","details":[]}}
+{
+  "error": {
+    "code": "FORBIDDEN",
+    "message": "You are not assigned to this booking.",
+    "details": []
+  }
+}
 ```
 
 **Team decision (2026-12-12) — retain current PATCH:** `shootDate` and `shootSlot` remain required, including when changing `soLuongNguoi`. Count-only PATCH is not supported. Existing optional fields remain optional; a count-only request returns 400 with one details entry for each missing required schedule field.
@@ -1633,6 +1689,8 @@ Booking status is not an editable field. Server-controlled status supplied along
 ---
 
 ## Changes
+
+- Strict-value review — Keep fixed statuses, amounts, IDs and field shapes explicit; mark runtime tokens, timestamps, signed checkout data and generated UUIDs with `…`. Complete list examples and align error text with the existing validation order. Provider-dependent and binary-body checks are labelled manual; no backend or business rule changed.
 
 - Contract-check review — Include the full booking projection and paymentReconciliation in success responses; no API rule changed.
 

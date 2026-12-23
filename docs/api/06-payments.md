@@ -21,7 +21,7 @@ HTTP/1.1 200 OK
 Content-Type: application/json
 
 {
-  "token": "{{token:linh}}",
+  "token": "…",
   "tokenType": "Bearer",
   "user": {
     "id": "usr_linh",
@@ -48,7 +48,7 @@ HTTP/1.1 200 OK
 Content-Type: application/json
 
 {
-  "token": "{{token:thao}}",
+  "token": "…",
   "tokenType": "Bearer",
   "user": {
     "id": "usr_thao",
@@ -75,7 +75,7 @@ HTTP/1.1 200 OK
 Content-Type: application/json
 
 {
-  "token": "{{token:customer2}}",
+  "token": "…",
   "tokenType": "Bearer",
   "user": {
     "id": "usr_customer2",
@@ -117,19 +117,19 @@ Content-Type: application/json
     "customerEmail": "linh@gradstudio.test",
     "status": "Chưa trả lời",
     "inquiry": {
-      "packageId": "pkg_grad_premium",
-      "packageName": "Gói Tốt nghiệp Premium",
-      "serviceType": "Tốt nghiệp cá nhân",
-      "preferredDate": "2026-10-24",
-      "preferredStartTime": "09:00",
       "extras": [
         "makeup"
       ],
-      "soLuongNguoi": null
+      "packageId": "pkg_grad_premium",
+      "packageName": "Gói Tốt nghiệp Premium",
+      "serviceType": "Tốt nghiệp cá nhân",
+      "soLuongNguoi": null,
+      "preferredDate": "2026-10-24",
+      "preferredStartTime": "09:00"
     },
     "bookingId": null,
-    "createdAt": "2026-10-18T02:00:00Z",
-    "updatedAt": "2026-10-18T02:00:00Z"
+    "createdAt": "…",
+    "updatedAt": "…"
   },
   "message": {
     "id": "msg_01",
@@ -139,17 +139,17 @@ Content-Type: application/json
     "senderRole": "Customer",
     "type": "booking_inquiry",
     "content": "Chào studio, mình muốn đặt Gói Tốt nghiệp Premium ngày 24/10/2026 lúc 09:00 có kèm make-up ạ.",
-    "createdAt": "2026-10-18T02:00:00Z",
+    "createdAt": "…",
     "inquiry": {
-      "packageId": "pkg_grad_premium",
-      "packageName": "Gói Tốt nghiệp Premium",
-      "serviceType": "Tốt nghiệp cá nhân",
-      "preferredDate": "2026-10-24",
-      "preferredStartTime": "09:00",
       "extras": [
         "makeup"
       ],
-      "soLuongNguoi": null
+      "packageId": "pkg_grad_premium",
+      "packageName": "Gói Tốt nghiệp Premium",
+      "serviceType": "Tốt nghiệp cá nhân",
+      "soLuongNguoi": null,
+      "preferredDate": "2026-10-24",
+      "preferredStartTime": "09:00"
     }
   }
 }
@@ -202,24 +202,24 @@ Content-Type: application/json
       "roomId": "room_b",
       "roomName": "Phòng B"
     },
-    "changeReason": "Mai bận 08:00–12:00",
     "note": "Make-up 13:00–14:00 với Mai, chụp 14:00–16:00 với Tuấn tại Phòng B.",
+    "changeReason": "Mai bận 08:00–12:00",
     "proposedBy": "Thảo",
-    "createdAt": "2026-10-18T02:10:00Z",
+    "createdAt": "…",
     "respondedAt": null
   },
   "supersededProposalIds": [],
   "conversationStatus": "Đang tư vấn",
   "message": {
-    "id": "msg_03",
+    "id": "msg_02",
     "conversationId": "conv_1024",
     "senderId": "usr_thao",
     "senderName": "Thảo",
     "senderRole": "Admin",
     "type": "schedule_proposal",
-    "proposalId": "prop_1024_1",
     "content": "Đề xuất lịch: Thứ Bảy 24/10/2026 — Make-up 13:00–14:00 (Mai), Chụp 14:00–16:00 (Tuấn, Phòng B).",
-    "createdAt": "2026-10-18T02:10:00Z"
+    "createdAt": "…",
+    "proposalId": "prop_1024_1"
   }
 }
 ```
@@ -244,7 +244,7 @@ Content-Type: application/json
     "id": "prop_1024_1",
     "conversationId": "conv_1024",
     "status": "accepted",
-    "respondedAt": "2026-10-18T02:15:00Z"
+    "respondedAt": "…"
   },
   "conversationStatus": "Đã chốt lịch",
   "canCreateBooking": true
@@ -341,8 +341,8 @@ Content-Type: application/json
     "previewPhotos": [],
     "selectedPhotoIds": [],
     "finalFileUrl": null,
-    "createdAt": "2026-10-23T07:00:00Z",
-    "updatedAt": "2026-10-23T07:00:00Z",
+    "createdAt": "…",
+    "updatedAt": "…",
     "paymentReconciliation": []
   }
 }
@@ -545,7 +545,12 @@ Authorization: Bearer {{token:linh}}
 HTTP/1.1 200 OK
 Content-Type: application/json
 
-{"session":null,"bookingStatus":"Chờ cọc 30%","depositHeldReason":null,"canCheckout":true}
+{
+  "session": null,
+  "bookingStatus": "Chờ cọc 30%",
+  "depositHeldReason": null,
+  "canCheckout": true
+}
 ```
 
 After Example 4, repeat this GET manually: compare the exact session ID, URL and timestamps with checkout; resumeUnavailableReason must be null and canCheckout false. The tool does not capture session IDs or run provider interactions. The manual checks below remain required.
@@ -647,7 +652,7 @@ Content-Type: application/json
   ],
   "remainingPaymentLocked": false,
   "remainingPaymentLockReason": null,
-  "updatedAt": "{{updatedAt}}"
+  "updatedAt": "…"
 }
 ```
 
@@ -673,19 +678,19 @@ Content-Type: application/json
 
 {
   "session": {
-    "sessionId": "{{session:deposit}}",
+    "sessionId": "…",
     "bookingId": "GS-1024",
     "phase": "deposit",
     "amount": 540000,
     "currency": "VND",
     "status": "Chờ thanh toán",
     "timeoutMinutes": 15,
-    "checkoutUrl": "{{checkoutUrl:deposit}}",
+    "checkoutUrl": "…",
     "returnUrl": "/booking/GS-1024/payment-result",
-    "createdAt": "{{realCreatedAt:deposit}}",
-    "expiresAt": "{{realExpiresAt:deposit}}",
+    "createdAt": "…",
+    "expiresAt": "…",
     "provider": "vnpay",
-    "providerTxnRef": "{{txnRef:deposit}}",
+    "providerTxnRef": "…",
     "providerTransactionNo": null,
     "providerResponseCode": null,
     "providerTransactionStatus": null,
@@ -797,9 +802,11 @@ Content-Type: application/json
 
 ### Example 8 — Invalid signature before settlement
 
+Manual check: obtain a real raw provider query as described below. The unchanged checker cannot replace rawReturn placeholders; sending them literally tests payload syntax, not signature or verified-amount validation.
+
 Capture the actual raw return from the first deposit attempt. Change one hex digit of SecureHash, preserving its format and all other fields. rawReturn:badSignature is this tampered copy, not a fixed fabricated provider signature. Submit before the intact original; then submitting the intact original in Example 10 proves this refusal did not consume the session.
 
-```http
+```text
 POST /api/payments/callback HTTP/1.1
 Authorization: Bearer {{token:linh}}
 Content-Type: application/json
@@ -809,7 +816,7 @@ Content-Type: application/json
 }
 ```
 
-```http
+```text
 HTTP/1.1 400 Bad Request
 Content-Type: application/json
 
@@ -829,9 +836,11 @@ Content-Type: application/json
 
 ### Example 9 — Wrong amount: signature tampering versus verified mismatch
 
+Manual check: obtain a real raw provider query as described below. The unchanged checker cannot replace rawReturn placeholders; sending them literally tests payload syntax, not signature or verified-amount validation.
+
 Changing Amount while keeping the original signature returns PAYMENT_SIGNATURE_INVALID, as Example 8. The following **isolated negative template** requires a valid checksum but an amount different from the persisted session. A real sandbox cannot produce that simply by editing browser values. Use an explicitly controlled local verification fixture/test key if necessary for the denial check; never count it as VNPay success, alter the accepted seed/price contract to force it, or fabricate captured funds. Its eventual HTTP test creates its own session/setup; this scenario is not a dependency for the main sequence.
 
-```http
+```text
 POST /api/payments/callback HTTP/1.1
 Authorization: Bearer {{token:linh}}
 Content-Type: application/json
@@ -841,7 +850,7 @@ Content-Type: application/json
 }
 ```
 
-```http
+```text
 HTTP/1.1 400 Bad Request
 Content-Type: application/json
 
@@ -1260,6 +1269,8 @@ On 2026-12-23 the implementer confirmed the VNPay sandbox integration complete a
 - Verify capture after expiry/cancellation/ineligible phase goes to reconciliation without duplicate charge/slot/job/reminder; offline refund workflow remains outside this API.
 
 ## Changes
+
+- Strict-value review — Keep fixed statuses, amounts, IDs and field shapes explicit; mark runtime tokens, timestamps, signed checkout data and generated UUIDs with `…`. Complete list examples and align error text with the existing validation order. Provider-dependent and binary-body checks are labelled manual; no backend or business rule changed.
 
 - Contract-check review — Separate provider/session-dependent manual checks from runnable examples; do not send unresolved placeholders or fabricate signatures. Add runnable pending discovery before checkout.
 

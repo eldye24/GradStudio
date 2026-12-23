@@ -23,7 +23,7 @@ HTTP/1.1 200 OK
 Content-Type: application/json
 
 {
-  "token": "{{token:linh}}",
+  "token": "…",
   "tokenType": "Bearer",
   "user": {
     "id": "usr_linh",
@@ -50,7 +50,7 @@ HTTP/1.1 200 OK
 Content-Type: application/json
 
 {
-  "token": "{{token:thao}}",
+  "token": "…",
   "tokenType": "Bearer",
   "user": {
     "id": "usr_thao",
@@ -143,7 +143,7 @@ HTTP/1.1 200 OK
 Content-Type: application/json
 
 {
-  "token": "{{token:linh}}",
+  "token": "…",
   "tokenType": "Bearer",
   "user": {
     "id": "usr_linh",
@@ -391,20 +391,31 @@ Content-Type: application/json
 HTTP/1.1 400 Bad Request
 Content-Type: application/json
 
-{"error":{"code":"VALIDATION_ERROR","message":"Malformed JSON body.","details":[{"field":"body","message":"Request body must be valid JSON."}]}}
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Malformed JSON body.",
+    "details": [
+      {
+        "field": "body",
+        "message": "Request body must be valid JSON."
+      }
+    ]
+  }
+}
 ```
 
 ## Active account denial schema (not an additional execution step in this file)
 
 A valid JWT is necessary but insufficient. With the test account deactivated through the documented Superadmin status endpoint (see the independent setup in 09), the following request returns 401; the client clears stale auth and shows the login message. The same check applies to payment verification, private image bytes and all role-protected mutations.
 
-```http
+```text
 GET /api/auth/me HTTP/1.1
 Authorization: Bearer {{inactiveAccountJwt}}
 
 ```
 
-```http
+```text
 HTTP/1.1 401 Unauthorized
 Content-Type: application/json
 
@@ -418,6 +429,8 @@ Content-Type: application/json
 ```
 
 ## Changes
+
+- Strict-value review — Keep fixed statuses, amounts, IDs and field shapes explicit; mark runtime tokens, timestamps, signed checkout data and generated UUIDs with `…`. Complete list examples and align error text with the existing validation order. Provider-dependent and binary-body checks are labelled manual; no backend or business rule changed.
 
 - 2026-12-12 — Resolve logout to client-token clearing without a JWT denylist and require a current active account on every protected request, including valid unexpired JWTs from locked accounts. Clarify real JWT time and add the inactive-account 401 schema; no auth endpoints or token-storage choice change.
 

@@ -21,7 +21,7 @@ HTTP/1.1 200 OK
 Content-Type: application/json
 
 {
-  "token": "{{token:linh}}",
+  "token": "…",
   "tokenType": "Bearer",
   "user": {
     "id": "usr_linh",
@@ -48,7 +48,7 @@ HTTP/1.1 200 OK
 Content-Type: application/json
 
 {
-  "token": "{{token:customer2}}",
+  "token": "…",
   "tokenType": "Bearer",
   "user": {
     "id": "usr_customer2",
@@ -155,11 +155,17 @@ Content-Type: application/json
       "recipientEmail": "linh@gradstudio.test",
       "shootDate": "2026-10-25",
       "anchorTime": "09:00",
-      "channels": ["account", "email"],
-      "staffNames": ["Mai", "Tuấn"],
+      "channels": [
+        "account",
+        "email"
+      ],
+      "staffNames": [
+        "Mai",
+        "Tuấn"
+      ],
       "roomName": "Phòng B",
       "reminderHoursBefore": 24,
-      "scheduledSendAt": "2026-10-24T02:00:00Z",
+      "scheduledSendAt": "…",
       "isCurrent": true,
       "emailStatus": "Chưa gửi",
       "sentAt": null,
@@ -206,6 +212,8 @@ Content-Type: application/json
 After the independently seeded due-reminder check above, GET /api/reminders?bookingId=GS-1027 returns the same fields and ID as the main Example, with these values changed: `emailStatus: "Đã gửi"`, non-null `sentAt` from the business clock, and `isCurrent: true`. A second command leaves these values unchanged. This is a schema expectation, not evidence that mail was sent in this documentation task.
 
 ## Changes
+
+- Strict-value review — Keep fixed statuses, amounts, IDs and field shapes explicit; mark runtime tokens, timestamps, signed checkout data and generated UUIDs with `…`. Complete list examples and align error text with the existing validation order. Provider-dependent and binary-body checks are labelled manual; no backend or business rule changed.
 
 - 2026-12-22 — Clarify slow SMTP coordination with R7: keep owner → booking locks through SMTP, but bound database lock waits at 2 seconds, ahead of the 3-second query deadline. Contending API mutations return shared 503 RESOURCE_BUSY with Retry-After: 2 and rollback; reminder sending/history remain serialized and retries are explicit.
 

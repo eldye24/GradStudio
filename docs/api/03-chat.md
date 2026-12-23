@@ -21,7 +21,7 @@ HTTP/1.1 200 OK
 Content-Type: application/json
 
 {
-  "token": "{{token:linh}}",
+  "token": "…",
   "tokenType": "Bearer",
   "user": {
     "id": "usr_linh",
@@ -48,7 +48,7 @@ HTTP/1.1 200 OK
 Content-Type: application/json
 
 {
-  "token": "{{token:thao}}",
+  "token": "…",
   "tokenType": "Bearer",
   "user": {
     "id": "usr_thao",
@@ -75,7 +75,7 @@ HTTP/1.1 200 OK
 Content-Type: application/json
 
 {
-  "token": "{{token:han}}",
+  "token": "…",
   "tokenType": "Bearer",
   "user": {
     "id": "usr_han",
@@ -102,7 +102,7 @@ HTTP/1.1 200 OK
 Content-Type: application/json
 
 {
-  "token": "{{token:customer2}}",
+  "token": "…",
   "tokenType": "Bearer",
   "user": {
     "id": "usr_customer2",
@@ -314,18 +314,18 @@ Content-Type: application/json
     "status": "Đã chốt lịch",
     "inquiry": null,
     "bookingId": "GS-1023",
-    "createdAt": "2026-10-17T02:00:00Z",
-    "updatedAt": "2026-10-18T01:59:00Z"
+    "createdAt": "…",
+    "updatedAt": "…"
   },
   "message": {
-    "id": "msg_1023_followup",
+    "id": "msg_01",
     "conversationId": "conv_1023",
     "senderId": "usr_linh",
     "senderName": "Nguyễn Thúy Linh",
     "senderRole": "Customer",
     "type": "text",
     "content": "Studio ơi, mình xem ảnh preview của lịch trước ở đâu ạ?",
-    "createdAt": "2026-10-18T01:59:00Z"
+    "createdAt": "…"
   }
 }
 ```
@@ -360,39 +360,39 @@ Content-Type: application/json
     "customerEmail": "linh@gradstudio.test",
     "status": "Chưa trả lời",
     "inquiry": {
-      "packageId": "pkg_grad_premium",
-      "packageName": "Gói Tốt nghiệp Premium",
-      "serviceType": "Tốt nghiệp cá nhân",
-      "preferredDate": "2026-10-24",
-      "preferredStartTime": "09:00",
       "extras": [
         "makeup"
       ],
-      "soLuongNguoi": null
+      "packageId": "pkg_grad_premium",
+      "packageName": "Gói Tốt nghiệp Premium",
+      "serviceType": "Tốt nghiệp cá nhân",
+      "soLuongNguoi": null,
+      "preferredDate": "2026-10-24",
+      "preferredStartTime": "09:00"
     },
     "bookingId": null,
-    "createdAt": "2026-10-18T02:00:00Z",
-    "updatedAt": "2026-10-18T02:00:00Z"
+    "createdAt": "…",
+    "updatedAt": "…"
   },
   "message": {
-    "id": "msg_01",
+    "id": "msg_02",
     "conversationId": "conv_1024",
     "senderId": "usr_linh",
     "senderName": "Nguyễn Thúy Linh",
     "senderRole": "Customer",
     "type": "booking_inquiry",
     "content": "Chào studio, mình muốn đặt Gói Tốt nghiệp Premium ngày 24/10/2026 lúc 09:00 có kèm make-up ạ.",
-    "createdAt": "2026-10-18T02:00:00Z",
+    "createdAt": "…",
     "inquiry": {
-      "packageId": "pkg_grad_premium",
-      "packageName": "Gói Tốt nghiệp Premium",
-      "serviceType": "Tốt nghiệp cá nhân",
-      "preferredDate": "2026-10-24",
-      "preferredStartTime": "09:00",
       "extras": [
         "makeup"
       ],
-      "soLuongNguoi": null
+      "packageId": "pkg_grad_premium",
+      "packageName": "Gói Tốt nghiệp Premium",
+      "serviceType": "Tốt nghiệp cá nhân",
+      "soLuongNguoi": null,
+      "preferredDate": "2026-10-24",
+      "preferredStartTime": "09:00"
     }
   }
 }
@@ -498,7 +498,7 @@ Content-Type: application/json
       },
       "lastMessagePreview": "Chào studio, mình muốn đặt Gói Tốt nghiệp Premium ngày 24/10/2026 lúc 09:00 có kèm make-up ạ.",
       "bookingId": null,
-      "updatedAt": "2026-10-23T07:00:00Z"
+      "updatedAt": "…"
     },
     {
       "id": "conv_1021",
@@ -509,7 +509,7 @@ Content-Type: application/json
       "inquiry": null,
       "lastMessagePreview": "Mình muốn tư vấn gói chân dung.",
       "bookingId": null,
-      "updatedAt": "2026-10-18T02:00:00Z"
+      "updatedAt": "…"
     }
   ]
 }
@@ -633,40 +633,40 @@ Content-Type: application/json
     "customerEmail": "linh@gradstudio.test",
     "status": "Chưa trả lời",
     "inquiry": {
-      "packageId": "pkg_grad_premium",
-      "packageName": "Gói Tốt nghiệp Premium",
-      "serviceType": "Tốt nghiệp cá nhân",
-      "preferredDate": "2026-10-24",
-      "preferredStartTime": "09:00",
       "extras": [
         "makeup"
       ],
-      "soLuongNguoi": null
+      "packageId": "pkg_grad_premium",
+      "packageName": "Gói Tốt nghiệp Premium",
+      "serviceType": "Tốt nghiệp cá nhân",
+      "soLuongNguoi": null,
+      "preferredDate": "2026-10-24",
+      "preferredStartTime": "09:00"
     },
     "bookingId": null,
-    "createdAt": "2026-10-18T02:00:00Z",
-    "updatedAt": "2026-10-18T02:00:00Z"
+    "createdAt": "…",
+    "updatedAt": "…"
   },
   "messages": [
     {
-      "id": "msg_01",
+      "id": "msg_02",
       "conversationId": "conv_1024",
       "senderId": "usr_linh",
       "senderName": "Nguyễn Thúy Linh",
       "senderRole": "Customer",
       "type": "booking_inquiry",
       "content": "Chào studio, mình muốn đặt Gói Tốt nghiệp Premium ngày 24/10/2026 lúc 09:00 có kèm make-up ạ.",
-      "createdAt": "2026-10-18T02:00:00Z",
+      "createdAt": "…",
       "inquiry": {
-        "packageId": "pkg_grad_premium",
-        "packageName": "Gói Tốt nghiệp Premium",
-        "serviceType": "Tốt nghiệp cá nhân",
-        "preferredDate": "2026-10-24",
-        "preferredStartTime": "09:00",
         "extras": [
           "makeup"
         ],
-        "soLuongNguoi": null
+        "packageId": "pkg_grad_premium",
+        "packageName": "Gói Tốt nghiệp Premium",
+        "serviceType": "Tốt nghiệp cá nhân",
+        "soLuongNguoi": null,
+        "preferredDate": "2026-10-24",
+        "preferredStartTime": "09:00"
       }
     }
   ],
@@ -754,14 +754,14 @@ Content-Type: application/json
 
 {
   "message": {
-    "id": "msg_02",
+    "id": "msg_03",
     "conversationId": "conv_1024",
     "senderId": "usr_thao",
     "senderName": "Thảo",
     "senderRole": "Admin",
     "type": "text",
     "content": "Chào Linh, khung 09:00 ngày 24/10 bạn Mai bận 08:00–12:00 rồi ạ. Studio đề xuất khung chiều nhé!",
-    "createdAt": "2026-10-18T02:08:00Z"
+    "createdAt": "…"
   },
   "conversationStatus": "Đang tư vấn"
 }
@@ -919,24 +919,24 @@ Content-Type: application/json
       "roomId": "room_b",
       "roomName": "Phòng B"
     },
-    "changeReason": "Mai bận 08:00–12:00",
     "note": "Make-up 13:00–14:00 với Mai, chụp 14:00–16:00 với Tuấn tại Phòng B.",
+    "changeReason": "Mai bận 08:00–12:00",
     "proposedBy": "Thảo",
-    "createdAt": "2026-10-18T02:10:00Z",
+    "createdAt": "…",
     "respondedAt": null
   },
   "supersededProposalIds": [],
   "conversationStatus": "Đang tư vấn",
   "message": {
-    "id": "msg_03",
+    "id": "msg_04",
     "conversationId": "conv_1024",
     "senderId": "usr_thao",
     "senderName": "Thảo",
     "senderRole": "Admin",
     "type": "schedule_proposal",
-    "proposalId": "prop_1024_1",
     "content": "Đề xuất lịch: Thứ Bảy 24/10/2026 — Make-up 13:00–14:00 (Mai), Chụp 14:00–16:00 (Tuấn, Phòng B).",
-    "createdAt": "2026-10-18T02:10:00Z"
+    "createdAt": "…",
+    "proposalId": "prop_1024_1"
   }
 }
 ```
@@ -1054,7 +1054,7 @@ Content-Type: application/json
     "id": "prop_1024_1",
     "conversationId": "conv_1024",
     "status": "accepted",
-    "respondedAt": "2026-10-18T02:15:00Z"
+    "respondedAt": "…"
   },
   "conversationStatus": "Đã chốt lịch",
   "canCreateBooking": true
@@ -1083,7 +1083,7 @@ Content-Type: application/json
     "id": "prop_1022_1",
     "conversationId": "conv_1022",
     "status": "rejected",
-    "respondedAt": "2026-10-18T02:09:30Z"
+    "respondedAt": "…"
   },
   "conversationStatus": "Đang tư vấn",
   "canCreateBooking": false
@@ -1136,7 +1136,12 @@ Content-Type: application/json
   "error": {
     "code": "VALIDATION_ERROR",
     "message": "Invalid path parameters.",
-    "details": [{ "field": "conversationId", "message": "conversationId must use valid URL encoding." }]
+    "details": [
+      {
+        "field": "conversationId",
+        "message": "conversationId must use valid URL encoding."
+      }
+    ]
   }
 }
 ```
@@ -1144,6 +1149,8 @@ Content-Type: application/json
 `GET /api/conversations/%E0%A4%A` returns the same response. For `POST /api/conversations/conv_1024/proposals/%FF/respond` with `{"decision":"accepted"}` and Linh's token, return the same 400 envelope with detail `{"field":"proposalId","message":"proposalId must use valid URL encoding."}`; path encoding validation happens before resource lookup. If both path IDs have invalid encoding, include one detail for each. Missing/invalid authentication still returns 401.
 
 ## Changes
+
+- Strict-value review — Keep fixed statuses, amounts, IDs and field shapes explicit; mark runtime tokens, timestamps, signed checkout data and generated UUIDs with `…`. Complete list examples and align error text with the existing validation order. Provider-dependent and binary-body checks are labelled manual; no backend or business rule changed.
 
 - Contract-check review — Show both list entries, including null inquiry; supply the missing response for the second inquiry prerequisite.
 
@@ -1187,39 +1194,39 @@ Content-Type: application/json
     "customerEmail": "linh@gradstudio.test",
     "status": "Chưa trả lời",
     "inquiry": {
-      "packageId": "pkg_grad_premium",
-      "packageName": "Gói Tốt nghiệp Premium",
-      "serviceType": "Tốt nghiệp cá nhân",
-      "preferredDate": "2026-10-26",
-      "preferredStartTime": "14:00",
       "extras": [
         "makeup"
       ],
-      "soLuongNguoi": null
+      "packageId": "pkg_grad_premium",
+      "packageName": "Gói Tốt nghiệp Premium",
+      "serviceType": "Tốt nghiệp cá nhân",
+      "soLuongNguoi": null,
+      "preferredDate": "2026-10-26",
+      "preferredStartTime": "14:00"
     },
     "bookingId": null,
-    "createdAt": "2026-10-18T02:00:00Z",
-    "updatedAt": "2026-10-18T02:00:00Z"
+    "createdAt": "…",
+    "updatedAt": "…"
   },
   "message": {
-    "id": "msg_01",
+    "id": "msg_05",
     "conversationId": "conv_1026",
     "senderId": "usr_linh",
     "senderName": "Nguyễn Thúy Linh",
     "senderRole": "Customer",
     "type": "booking_inquiry",
     "content": "Mình muốn hỏi thêm một buổi chụp khác.",
-    "createdAt": "2026-10-18T02:00:00Z",
+    "createdAt": "…",
     "inquiry": {
-      "packageId": "pkg_grad_premium",
-      "packageName": "Gói Tốt nghiệp Premium",
-      "serviceType": "Tốt nghiệp cá nhân",
-      "preferredDate": "2026-10-26",
-      "preferredStartTime": "14:00",
       "extras": [
         "makeup"
       ],
-      "soLuongNguoi": null
+      "packageId": "pkg_grad_premium",
+      "packageName": "Gói Tốt nghiệp Premium",
+      "serviceType": "Tốt nghiệp cá nhân",
+      "soLuongNguoi": null,
+      "preferredDate": "2026-10-26",
+      "preferredStartTime": "14:00"
     }
   }
 }

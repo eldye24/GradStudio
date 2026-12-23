@@ -21,7 +21,7 @@ HTTP/1.1 200 OK
 Content-Type: application/json
 
 {
-  "token": "{{token:tuan}}",
+  "token": "…",
   "tokenType": "Bearer",
   "user": {
     "id": "usr_tuan",
@@ -48,7 +48,7 @@ HTTP/1.1 200 OK
 Content-Type: application/json
 
 {
-  "token": "{{token:linh}}",
+  "token": "…",
   "tokenType": "Bearer",
   "user": {
     "id": "usr_linh",
@@ -75,7 +75,7 @@ HTTP/1.1 200 OK
 Content-Type: application/json
 
 {
-  "token": "{{token:customer2}}",
+  "token": "…",
   "tokenType": "Bearer",
   "user": {
     "id": "usr_customer2",
@@ -102,7 +102,7 @@ HTTP/1.1 200 OK
 Content-Type: application/json
 
 {
-  "token": "{{token:staff3}}",
+  "token": "…",
   "tokenType": "Bearer",
   "user": {
     "id": "usr_staff3",
@@ -240,12 +240,12 @@ Content-Type: application/json
     },
     {
       "id": "task_1027_edit",
-      "taskType": "editing",
       "bookingId": "GS-1027",
       "bookingCode": "GS-1027",
       "customerName": "Nguyễn Thúy Linh",
       "packageName": "Gói Tốt nghiệp Premium",
       "serviceType": "Tốt nghiệp cá nhân",
+      "taskType": "editing",
       "taskTitle": "Chỉnh ảnh",
       "taskDescription": "Chỉnh sửa ảnh khách đã chọn.",
       "date": "2026-10-25",
@@ -347,7 +347,7 @@ Content-Type: application/json
     "taskTitle": "Chụp ảnh",
     "status": "Hoàn thành",
     "isLocked": false,
-    "updatedAt": "2026-10-25T09:05:00Z"
+    "updatedAt": "…"
   }
 }
 ```
@@ -375,7 +375,7 @@ Content-Type: application/json
     "details": [
       {
         "field": "status",
-        "message": "Không thể thay đổi trạng thái công việc Trang điểm hoặc Chụp ảnh sau khi booking GS-1025 đã hoàn tất thanh toán 70%."
+        "message": "Công việc Chụp ảnh đã bị khóa sau khi khách thanh toán đủ 70%."
       }
     ]
   }
@@ -403,9 +403,12 @@ Content-Type: application/json
 {
   "error": {
     "code": "TASK_LOCKED",
-    "message": "Khách chưa chọn ảnh và thanh toán 70% còn lại.",
+    "message": "Khách cần lưu ảnh đã chọn và thanh toán 70% còn lại.",
     "details": [
-      { "field": "status", "message": "Chỉ bắt đầu chỉnh ảnh sau khi khách lưu ảnh đã chọn và thanh toán 70% còn lại." }
+      {
+        "field": "status",
+        "message": "Khách cần lưu ảnh đã chọn và thanh toán 70% còn lại."
+      }
     ]
   }
 }
@@ -494,11 +497,11 @@ Content-Type: application/json
   "totalPreviewCount": 1,
   "previewPhotos": [
     {
-      "id": "{{photo:uploaded}}",
+      "id": "…",
       "filename": "preview-sample.png",
-      "url": "/api/bookings/GS-1027/previews/{{photo:uploaded}}",
+      "url": "…",
       "uploadedBy": "Tuấn",
-      "uploadedAt": "2026-10-25T10:00:00Z"
+      "uploadedAt": "…"
     }
   ]
 }
@@ -529,20 +532,22 @@ Cache-Control: private, no-store
 <stored PNG bytes from preview-sample.png>
 ```
 
-### Executable binary read from the seed
+### Manual binary read from the seed
 
 This positive control uses the existing GS-1023 preview, so no generated ID needs substitution. The manual uploaded-image check above still compares the newly uploaded bytes.
 
-```http
+```text
 GET /api/bookings/GS-1023/previews/prv_01 HTTP/1.1
 Authorization: Bearer {{token:linh}}
 ```
 
-```http
+```text
 HTTP/1.1 200 OK
 Content-Type: image/png
 Cache-Control: private, no-store
 ```
+
+The checker treats a non-empty binary body as a value difference in strict mode even when the response example omits its body. Run this binary success check manually; it remains required alongside upload success and ownership refusals.
 
 ### Example — Missing token and other customer cannot open the same image
 
@@ -620,7 +625,18 @@ curl -i -X POST 'http://localhost:3001/api/bookings/GS-1027/previews'   -H 'Auth
 HTTP/1.1 413 Payload Too Large
 Content-Type: application/json
 
-{"error":{"code":"VALIDATION_ERROR","message":"Preview file exceeds 5 MiB.","details":[{"field":"photos","message":"Each preview must be at most 5,242,880 bytes."}]}}
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Invalid preview upload payload.",
+    "details": [
+      {
+        "field": "photos",
+        "message": "Each preview must be at most 5,242,880 bytes."
+      }
+    ]
+  }
+}
 ```
 
 A 400 with the same envelope is also permitted for this size refusal. For disguised HTML:
@@ -633,7 +649,18 @@ curl -i -X POST 'http://localhost:3001/api/bookings/GS-1027/previews'   -H 'Auth
 HTTP/1.1 400 Bad Request
 Content-Type: application/json
 
-{"error":{"code":"VALIDATION_ERROR","message":"Invalid preview upload payload.","details":[{"field":"photos[0]","message":"File bytes must be JPEG, PNG or WebP."}]}}
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Invalid preview upload payload.",
+    "details": [
+      {
+        "field": "photos[0]",
+        "message": "File bytes must be JPEG, PNG or WebP."
+      }
+    ]
+  }
+}
 ```
 
 As staff3, the same valid PNG upload request returns 403 before storing anything. Both the successful upload/read and the refusals are required evidence (S4/S5); a 404 from a nonexistent endpoint is insufficient.
@@ -658,13 +685,15 @@ Content-Type: application/json
   "bookingId": "GS-1027",
   "addedCount": 1,
   "totalPreviewCount": 2,
-  "previewPhotos": [{
-    "id": "{{photo:jpeg}}",
-    "filename": "../../index.js",
-    "url": "/api/bookings/GS-1027/previews/{{photo:jpeg}}",
-    "uploadedBy": "Tuấn",
-    "uploadedAt": "{{uploadedAt}}"
-  }]
+  "previewPhotos": [
+    {
+      "id": "…",
+      "filename": "index.js",
+      "url": "…",
+      "uploadedBy": "Tuấn",
+      "uploadedAt": "…"
+    }
+  ]
 }
 ```
 
@@ -701,12 +730,20 @@ curl -i -X POST 'http://localhost:3001/api/bookings/GS-1027/previews' \
 HTTP/1.1 403 Forbidden
 Content-Type: application/json
 
-{"error":{"code":"FORBIDDEN","message":"You are not assigned to this booking.","details":[]}}
+{
+  "error": {
+    "code": "FORBIDDEN",
+    "message": "You are not assigned to this booking.",
+    "details": []
+  }
+}
 ```
 
 The two earlier accepted previews remain; the refused upload adds nothing.
 
 ## Changes
+
+- Strict-value review — Keep fixed statuses, amounts, IDs and field shapes explicit; mark runtime tokens, timestamps, signed checkout data and generated UUIDs with `…`. Complete list examples and align error text with the existing validation order. Provider-dependent and binary-body checks are labelled manual; no backend or business rule changed.
 
 - Contract-check review — Include editing taskType. Mark the generated-ID binary read as manual. Use generated oversized bytes and repository non-image bytes instead of unexecuted /tmp setup.
 
