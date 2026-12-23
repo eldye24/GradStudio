@@ -1,171 +1,75 @@
 @layer theme, base, components, utilities;
+@import "./fonts.css";
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source("./");
 
+/* Existing Tailwind utilities share the studio palette, including their states. */
+@theme {
+  --font-sans: 'Noto Sans', 'Segoe UI', sans-serif;
+  --color-slate-50: #f7f5ef;
+  --color-slate-100: #efeee7;
+  --color-slate-200: #d9ddd0;
+  --color-slate-300: #bdc5b5;
+  --color-slate-400: #8b9783;
+  --color-slate-500: #6e7968;
+  --color-slate-600: #62675d;
+  --color-slate-700: #4c5748;
+  --color-slate-800: #344435;
+  --color-slate-900: #28392e;
+  --color-slate-950: #202d23;
+  --color-indigo-50: #f0f3e9;
+  --color-indigo-100: #e7ebdf;
+  --color-indigo-200: #ced7c0;
+  --color-indigo-300: #b3bf99;
+  --color-indigo-400: #8f9e72;
+  --color-indigo-500: #758455;
+  --color-indigo-600: #5c7046;
+  --color-indigo-700: #354b34;
+  --color-indigo-800: #2b402b;
+  --color-indigo-900: #253725;
+  --color-indigo-950: #202d23;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.625rem;
+}
+
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
-
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --paper: #f7f5ef;
+  --surface: #fffefa;
+  --ink: #28392e;
+  --muted: #62675d;
+  --border: #d9ddd0;
+  --accent: #354b34;
+  --accent-hover: #425c3d;
+  --accent-soft: #e7ebdf;
+  --sans: 'Noto Sans', 'Segoe UI', sans-serif;
+  --heading: 'Noto Serif', Georgia, serif;
   --mono: ui-monospace, Consolas, monospace;
-
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
+  font: 16px/1.6 var(--sans);
+  color: var(--ink);
+  background: var(--paper);
+  color-scheme: light;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
-}
-
-body {
-  margin: 0;
-}
-
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-}
-
-#root:has(> .catalog-home, > .login-page, > .chat-header) {
-  width: 100%;
-  border: 0;
-}
-
-.catalog-home {
-  color-scheme: light;
-  overflow-wrap: anywhere;
-}
-
-.chat-header {
-  @apply border-0 border-b border-solid border-slate-200 bg-white text-left text-slate-800 [color-scheme:light];
-}
-
-.chat-header + main {
-  @apply flex-1 bg-slate-50;
-}
-
-.chat-header :where(a, button):focus-visible,
-.customer-chat :where(a, button, input, select, textarea):focus-visible,
-.login-page :where(a, button, input):focus-visible {
-  outline: 2px solid #4338ca;
-  outline-offset: 3px;
-}
-
-.customer-chat :where(button, input, select, textarea),
-.chat-header button {
-  font-family: inherit;
-}
-
+body { margin: 0; }
+#root { width: 100%; min-height: 100svh; text-align: left; }
+*, *::before, *::after { box-sizing: border-box; }
 @layer base {
-  .catalog-home :where(*) {
-    box-sizing: border-box;
-    border-style: solid;
-    border-width: 0;
-  }
-
-  .catalog-home :where(h1, h2, h3, h4, figure, blockquote, ul, p) {
-    margin: 0;
-  }
-
-  .catalog-home :where(ul) {
-    padding: 0;
-    list-style: none;
-  }
-
-  .catalog-home :where(a) {
-    text-decoration: none;
-  }
+  button, input, select, textarea { font-family: var(--sans); font-size: inherit; }
+  :where(h1,h2,h3,h4,p,figure,blockquote,ul,ol,dl) { margin: 0; }
 }
-
-.catalog-home :where(a, button):focus-visible {
-  outline: 2px solid #4338ca;
-  outline-offset: 3px;
-}
-
-h1:not(:where(.catalog-home *, .customer-chat *, .login-page *, .admin-bookings *)),
-h2:not(:where(.catalog-home *, .customer-chat *, .login-page *, .admin-bookings *)) {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
-}
-
-h1:not(:where(.catalog-home *, .customer-chat *, .login-page *, .admin-bookings *)) {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2:not(:where(.catalog-home *, .customer-chat *, .login-page *, .admin-bookings *)) {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p:not(:where(.catalog-home *)) {
-  margin: 0;
-}
-
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-}
-
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+button, input, select, textarea { accent-color: var(--accent); }
+a { color: var(--accent); text-underline-offset: 4px; }
+button { line-height: 1.5; }
+:where(a,button,input,select,textarea):focus-visible { outline: 2px solid #687649; outline-offset: 4px; }
+:where(input,select,textarea)[aria-invalid=true] { border-color: #be123c; }
+:where(input,select,textarea):disabled { opacity: .65; cursor: not-allowed; }
+::selection { background: #dce4c9; color: #202d23; }
+@layer base {
+  .catalog-home :where(*) { border-style: solid; border-width: 0; }
+  .catalog-home ul { padding: 0; list-style: none; }
+  .catalog-home a { text-decoration: none; }
 }

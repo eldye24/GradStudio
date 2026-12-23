@@ -89,7 +89,7 @@ function BookingDetail({ initialBooking, path }) {
         {paymentSummary.depositHeldReason && <p className="mb-0 text-sm">{paymentSummary.depositHeldReason}</p>}
       </section>
       {canManage && (
-        <div className="flex flex-wrap gap-2">
+        <div className="booking-management-actions flex flex-wrap gap-2">
           {!editing && <button type="button" className={chatButton} disabled={busy} onClick={() => setEditing(true)}>Đổi lịch</button>}
           <CancelBooking busy={busy} onCancel={(body) => mutate({
             suffix: '/cancel', method: 'POST', body, success: 'Đã hủy booking.',

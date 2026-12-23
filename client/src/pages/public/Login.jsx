@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '../../api/apiFetch.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { canAccessProtectedPath } from '../../protectedRoutes.js'
+import StudioBrand from '../../components/StudioBrand.jsx'
 
 const homeByRole = new Map([
   ['customer', '/my-bookings'],
@@ -84,17 +85,22 @@ export default function Login() {
     <div className="login-page flex min-h-svh flex-col bg-slate-50 text-left text-slate-900 [color-scheme:light]">
       <header className="border-0 border-b border-solid border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 px-4 py-2.5 sm:px-6 lg:px-8">
-          <Link to="/" className="inline-flex min-h-[44px] items-center gap-2 text-base font-bold text-slate-950 no-underline">
-            <span aria-hidden="true" className="grid size-8 place-items-center rounded-lg bg-indigo-700 text-xs text-white">GS</span>
-            GradStudio
-          </Link>
+          <StudioBrand />
           <nav aria-label="Điều hướng chính">
             <Link to="/" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-semibold text-indigo-800 no-underline hover:bg-indigo-50">Về trang chủ</Link>
           </nav>
         </div>
       </header>
-      <main className="grid flex-1 items-start justify-items-center bg-linear-to-b from-indigo-50 to-slate-50 px-4 py-10 sm:py-16">
+      <main className="login-main">
+        <aside className="login-intro">
+          <p className="studio-eyebrow">GradStudio / Không gian của bạn</p>
+          <p className="login-title">Chào bạn,{' '}<br />mình lại <em>gặp nhau.</em></p>
+          <p>Theo dõi lịch chụp, trò chuyện với studio và lưu giữ những khung hình bạn yêu thích.</p>
+          <span className="login-flower" aria-hidden="true">✳</span>
+          <p className="login-caption">Một chặng đường. Ngàn điều đáng nhớ.</p>
+        </aside>
         <section className="box-border w-full max-w-md rounded-2xl border border-solid border-slate-200 bg-white p-5 shadow-sm sm:p-8" aria-labelledby="login-heading">
+          <p className="studio-eyebrow">Chào mừng trở lại</p>
           <h1 id="login-heading" className="mt-0 mb-2 text-3xl leading-tight font-bold tracking-tight text-slate-950">Đăng nhập</h1>
           <p className="text-sm text-slate-600">Sử dụng tài khoản GradStudio của bạn.</p>
           <p role="status">{location.state?.message}</p>

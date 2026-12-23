@@ -1,0 +1,47 @@
+/* Motion supports orientation and feedback. Content never depends on animation. */
+@keyframes studio-enter {
+  from { opacity:0; transform:translateY(12px); }
+  to { opacity:1; transform:translateY(0); }
+}
+@keyframes studio-art-enter {
+  from { opacity:0; transform:translateY(14px) rotate(0deg); }
+  to { opacity:1; transform:translateY(0) rotate(2deg); }
+}
+@keyframes studio-panel-enter {
+  from { opacity:.45; transform:translateY(5px); }
+  to { opacity:1; transform:translateY(0); }
+}
+@media(prefers-reduced-motion:no-preference) {
+  html { scroll-behavior:smooth; }
+  .catalog-home .hero-copy { animation:studio-enter 600ms cubic-bezier(.2,.7,.2,1) both; }
+  .catalog-home .hero-art { animation:studio-art-enter 800ms cubic-bezier(.2,.7,.2,1) both; }
+  .catalog-home .motion-revealed { animation:studio-enter 500ms ease-out both; }
+  .catalog-home .review-card { animation:studio-enter 320ms ease-out; }
+  .login-page .login-main > section { animation:studio-enter 450ms ease-out; }
+  .conversation-panel:not([hidden]) { animation:studio-panel-enter 200ms ease-out; }
+  .studio-workspace dialog[open] { animation:studio-enter 200ms ease-out; }
+  .catalog-home :is(.service-card,.gallery-card img),
+  .catalog-home :is(.home-primary,.service-cta) > span,
+  .studio-workspace :is(.booking-card,.staff-card) {
+    transition:transform 220ms cubic-bezier(.2,.7,.2,1),border-color 180ms,box-shadow 220ms;
+  }
+  @media(hover:hover) and (pointer:fine) {
+    .catalog-home .service-card:hover { transform:translateY(-4px); border-color:#b3bf99; box-shadow:0 12px 26px #28392e0b; }
+    .catalog-home .gallery-card:hover img { transform:scale(1.025); }
+    .catalog-home :is(.home-primary,.service-cta):hover > span { transform:translateX(3px); }
+    .studio-workspace :is(.booking-card,.staff-card):hover { border-color:#b3bf99; }
+  }
+}
+@media(max-width:767px) {
+  @keyframes studio-art-enter {
+    from { opacity:0; transform:translateY(10px) rotate(0deg); }
+    to { opacity:1; transform:translateY(0) rotate(1deg); }
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; }
+  #root *, #root *::before, #root *::after {
+    animation:none !important;
+    transition:none !important;
+  }
+}

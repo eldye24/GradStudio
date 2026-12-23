@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { apiFetch } from '../../api/apiFetch.js'
 import { useApiResource } from '../../api/useApiResource.js'
-import { chatButton } from '../../chat/ChatHistory.jsx'
+import { chatPrimaryButton } from '../../chat/ChatHistory.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { BookingResourceState } from '../admin/AdminBookingUi.jsx'
 import AdminChatField, { FormError } from '../admin/AdminChatField.jsx'
@@ -121,7 +121,7 @@ function SettingsForm({ initialSettings, token }) {
           error={errors.reminderHoursBefore} onChange={changeField} />
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={pending} className={chatButton}>{pending ? 'Đang lưu…' : 'Lưu cài đặt'}</button>
+        <button type="submit" disabled={pending} className={chatPrimaryButton}>{pending ? 'Đang lưu…' : 'Lưu cài đặt'}</button>
         {success && <p role="status" className="text-sm font-semibold text-emerald-800">Đã lưu cài đặt hệ thống.</p>}
       </div>
       <FormError>{failure}</FormError>
@@ -134,7 +134,7 @@ export default function AdminSettingsPage() {
   const resource = useApiResource(settingsPath)
 
   return (
-    <section className="customer-chat mx-auto max-w-3xl space-y-5 px-4 py-6 text-left text-slate-950 [color-scheme:light] sm:px-6">
+    <section className="customer-chat settings-page mx-auto max-w-3xl space-y-5 px-4 py-6 text-left text-slate-950 [color-scheme:light] sm:px-6">
       <h1 className="m-0 text-2xl font-bold">Cài đặt hệ thống</h1>
       <div className={`${panel} space-y-4 p-4 sm:p-5`}>
         <h2 className={heading}>Giờ mở cửa và nhắc lịch</h2>

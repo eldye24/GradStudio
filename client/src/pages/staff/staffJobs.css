@@ -5,7 +5,7 @@
   max-width: 70rem;
   margin-inline: auto;
   padding: clamp(1rem, 4vw, 2rem);
-  color: #1e293b;
+  color: var(--ink);
   color-scheme: light;
   text-align: left;
   overflow-wrap: anywhere;
@@ -14,14 +14,18 @@
 #root .staff-jobs h1,
 #root .staff-jobs h2 {
   margin: 0;
-  color: #0f172a;
-  font-weight: 750;
+  color: var(--ink);
+  font-weight: 600;
   line-height: 1.25;
   letter-spacing: normal;
 }
 
 #root .staff-jobs h1 {
-  font-size: clamp(1.6rem, 4vw, 2rem);
+  font-family: var(--heading);
+  font-weight: 400;
+  font-size: clamp(1.65rem, 4vw, 2.25rem);
+  line-height: 1.45;
+  letter-spacing: -0.035em;
 }
 
 #root .staff-jobs h2 {
@@ -30,18 +34,18 @@
 
 .staff-card {
   min-width: 0;
-  border: 1px solid #e2e8f0;
-  border-radius: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
   padding: clamp(1rem, 3vw, 1.5rem);
-  background: white;
-  box-shadow: 0 1px 2px #0f172a0d;
+  background: var(--surface);
+  box-shadow: none;
 }
 
 .staff-link {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
-  color: #3730a3;
+  color: var(--accent);
   font-weight: 650;
   text-underline-offset: 0.2em;
 }
@@ -50,8 +54,8 @@
   width: fit-content;
   border-radius: 2rem;
   padding: 0.2rem 0.65rem;
-  background: #e0e7ff;
-  color: #312e81;
+  background: var(--accent-soft);
+  color: var(--accent);
   font-size: 0.875rem;
   font-weight: 650;
 }
@@ -61,8 +65,8 @@
   box-sizing: border-box;
   min-height: 44px;
   max-width: 100%;
-  border: 1px solid #94a3b8;
-  border-radius: 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
   font: inherit;
 }
 
@@ -70,21 +74,21 @@
   width: 100%;
   min-width: 0;
   padding: 0.4rem 0.65rem;
-  background: white;
-  color: #0f172a;
+  background: var(--surface);
+  color: var(--ink);
 }
 
 .staff-button {
   border-color: transparent;
   padding: 0.35rem 0.9rem;
-  background: #4338ca;
+  background: var(--accent);
   color: white;
   font-weight: 650;
   cursor: pointer;
 }
 
 .staff-button:hover:not(:disabled) {
-  background: #3730a3;
+  background: var(--accent);
 }
 
 .staff-button:disabled {
@@ -104,12 +108,12 @@
   width: 100%;
   max-width: 100%;
   aspect-ratio: 4 / 3;
-  border-radius: 0.625rem;
-  background: #f1f5f9;
+  border-radius: 0.375rem;
+  background: var(--paper);
   object-fit: contain;
 }
 
 .staff-jobs :where(a, button, input, select):focus-visible {
-  outline: 2px solid #4338ca;
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }

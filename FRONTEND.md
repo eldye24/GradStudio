@@ -42,7 +42,7 @@ Nếu đổi origin/cổng truy cập, cần đăng nhập lại. Luồng thanh 
 
 | Path | Role | Bước | API |
 |---|---|---|---|
-| `/` | Công khai | G1 | `GET /api/catalog/services`, `GET /api/catalog/gallery`, `GET /api/catalog/reviews` |
+| `/` | Công khai | G1 | `GET /api/catalog/services`, `GET /api/catalog/packages/{packageId}`, `GET /api/catalog/gallery`, `GET /api/catalog/reviews` |
 | `/login` | Công khai | G2 | `POST /api/auth/login` |
 | `/chat` | Customer | G3, G6 (phản hồi đề xuất lịch) | `GET /api/conversations`, `GET /api/conversations/{conversationId}`, `GET /api/catalog/services`, `POST /api/conversations`, `POST /api/conversations/{conversationId}/messages`, `POST /api/conversations/{conversationId}/proposals/{proposalId}/respond` |
 | `/chat` | Admin | G4 | `GET /api/conversations` |
@@ -57,6 +57,10 @@ Nếu đổi origin/cổng truy cập, cần đăng nhập lại. Luồng thanh 
 | `/admin/bookings/:id` | Admin | G10 | `GET /api/bookings/{id}`, `PATCH /api/bookings/{id}`, `POST /api/schedule/check`, `POST /api/bookings/{id}/cancel`, `PATCH /api/bookings/{id}/final-delivery` |
 | `/admin/accounts` | Superadmin | G11 | `GET /api/admin/accounts`, `POST /api/admin/accounts`, `PATCH /api/admin/accounts/{accountId}/status` |
 | `/admin/settings` | Superadmin | G11 | `GET /api/admin/settings`, `PUT /api/admin/settings` |
+
+Trang chủ tải chi tiết từng gói để hiển thị dịch vụ thêm từ API. Ảnh hero dùng dữ liệu từ cùng danh sách ảnh mẫu.
+
+Trong chi tiết hội thoại của Admin, tab **Trò chuyện** dùng để xem và gửi tin; tab **Lịch & đặt chỗ** chứa kiểm tra lịch, đề xuất giờ, tạo booking và lịch tài nguyên. Chuyển tab giữ nội dung đang nhập.
 
 ## Trạng thái trên Express
 

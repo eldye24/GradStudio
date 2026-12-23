@@ -10,7 +10,8 @@ import ResourceCalendar from './ResourceCalendar.jsx'
 import { heading, panel, useChatResource, validDate } from './adminChatData.js'
 
 const studioDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' })
-const columns = 'grid items-start gap-4 md:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,2.05fr)_minmax(0,1.3fr)]'
+const columns = 'conversation-workspace'
+const workspaceTabs = [['chat', 'Trò chuyện'], ['schedule', 'Lịch & đặt chỗ']]
 
 function ConversationWorkspace({ detailResource, id, token, listPanel, updateConversation }) {
   const { data, status, retry } = detailResource
@@ -20,6 +21,7 @@ function ConversationWorkspace({ detailResource, id, token, listPanel, updateCon
   const [local, setLocal] = useState(null)
   const [createdBooking, setCreatedBooking] = useState(null)
   const [action, setAction] = useState(null)
+  const [activePanel, setActivePanel] = useState('chat')
   const inFlight = useRef(false)
   const history = useRef(null)
   const detail = local?.base === data ? local.detail : data
@@ -40,7 +42,7 @@ function ConversationWorkspace({ detailResource, id, token, listPanel, updateCon
   useEffect(() => {
     const viewport = history.current
     viewport.scrollTop = viewport.scrollHeight
-  }, [lastMessageId])
+  }, [lastMessageId, activePanel])
 
   const blockReason = conversation.bookingId
     ? detail.bookingCreationBlockReason ?? 'Hội thoại đã có booking.'
@@ -106,35 +108,66 @@ function ConversationWorkspace({ detailResource, id, token, listPanel, updateCon
     })
   }
 
+  function handleTabKey(event) {
+    const tabs = [...event.currentTarget.querySelectorAll('[role="tab"]')]
+    const current = tabs.indexOf(document.activeElement)
+    let next
+    if (event.key === 'ArrowRight') next = (current + 1) % tabs.length
+    else if (event.key === 'ArrowLeft') next = (current - 1 + tabs.length) % tabs.length
+    else if (event.key === 'Home') next = 0
+    else if (event.key === 'End') next = tabs.length - 1
+    else return
+    event.preventDefault()
+    setActivePanel(workspaceTabs[next][0])
+    tabs[next].focus()
+  }
+
   return (
     <div className={columns}>
       {listPanel}
-      <div className="min-w-0 space-y-4">
-        <section className={panel} aria-labelledby="admin-chat-heading">
-          <header className="flex flex-wrap items-start justify-between gap-2 border-0 border-b border-solid border-slate-200 p-4">
-            <div className="min-w-0">
-              <h2 className={heading} id="admin-chat-heading">{conversation.customerName}</h2>
-              <p className="m-0 text-sm font-semibold text-indigo-800">{conversation.status}</p>
-              {inquiry && <p className="m-0 text-sm">{inquiry.packageName}</p>}
+      <div className="conversation-content">
+        <div className="conversation-tabs" role="tablist" aria-label="Nội dung hội thoại" onKeyDown={handleTabKey}>
+          {workspaceTabs.map(([key, label]) => (
+            <button key={key} type="button" role="tab" id={`workspace-tab-${key}`}
+              aria-selected={activePanel === key} aria-controls={`workspace-panel-${key}`}
+              tabIndex={activePanel === key ? 0 : -1} onClick={() => setActivePanel(key)}>{label}</button>
+          ))}
+        </div>
+        <div className="conversation-panel" id="workspace-panel-chat" role="tabpanel" aria-labelledby="workspace-tab-chat"
+          tabIndex={0} hidden={activePanel !== 'chat'}>
+          <section className={panel} aria-labelledby="admin-chat-heading">
+            <header className="flex flex-wrap items-start justify-between gap-2 border-0 border-b border-solid border-slate-200 p-5">
+              <div className="min-w-0 space-y-1">
+                <h2 className={heading} id="admin-chat-heading">{conversation.customerName}</h2>
+                <p className="m-0 text-sm font-semibold text-indigo-800">{conversation.status}</p>
+                {inquiry && <p className="m-0 text-sm">{inquiry.packageName}</p>}
+              </div>
+              <button type="button" className={chatButton} onClick={retry} disabled={Boolean(action) || status === 'loading'}>
+                Làm mới
+              </button>
+            </header>
+            <div ref={history} className="conversation-history overflow-y-auto">
+              <ChatHistory detail={detail} loading={status === 'loading'} error={status === 'error'} refresh={retry} ownRole="Admin" />
             </div>
-            <button type="button" className={chatButton} onClick={retry} disabled={Boolean(action) || status === 'loading'}>
-              Cập nhật
-            </button>
-          </header>
-          <div ref={history} className="max-h-[32rem] overflow-y-auto">
-            <ChatHistory detail={detail} loading={status === 'loading'} error={status === 'error'} refresh={retry} ownRole="Admin" />
+            <ChatComposer send={send} allowInquiry={false} busy={action === 'message'}
+              unavailable={Boolean(action) || status === 'loading'} />
+          </section>
+        </div>
+        <div className="conversation-panel conversation-tools" id="workspace-panel-schedule" role="tabpanel" aria-labelledby="workspace-tab-schedule"
+          tabIndex={0} hidden={activePanel !== 'schedule'}>
+          <div className="min-w-0 space-y-5">
+            <div className={panel}>
+              <AdminScheduleForm date={date} setDate={setDate} inquiry={inquiry} availability={availability} token={token}
+                needsMakeup={Boolean(inquiry?.extras.includes('makeup') || packages.find((item) => item.id === packageId)?.makeupIncluded)}
+                canPropose={!conversation.bookingId && !createdBooking} unavailable={Boolean(action) || status === 'loading'} propose={propose} />
+            </div>
+            <AdminBookingForm detail={detail} proposal={accepted} booking={booking} catalog={catalog} packages={packages}
+              packageId={packageId} setPackageId={setPackageId} staff={availability.data?.staff ?? []}
+              blockReason={blockReason} createBooking={createBooking} />
           </div>
-          <ChatComposer send={send} allowInquiry={false} busy={action === 'message'}
-            unavailable={Boolean(action) || status === 'loading'} />
-          <AdminScheduleForm date={date} setDate={setDate} inquiry={inquiry} availability={availability} token={token}
-            needsMakeup={Boolean(inquiry?.extras.includes('makeup') || packages.find((item) => item.id === packageId)?.makeupIncluded)}
-            canPropose={!conversation.bookingId && !createdBooking} unavailable={Boolean(action) || status === 'loading'} propose={propose} />
-        </section>
-        <AdminBookingForm detail={detail} proposal={accepted} booking={booking} catalog={catalog} packages={packages}
-          packageId={packageId} setPackageId={setPackageId} staff={availability.data?.staff ?? []}
-          blockReason={blockReason} createBooking={createBooking} />
+          <ResourceCalendar availability={availability} bookings={bookings} />
+        </div>
       </div>
-      <ResourceCalendar availability={availability} bookings={bookings} />
     </div>
   )
 }

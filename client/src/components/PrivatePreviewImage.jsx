@@ -74,7 +74,7 @@ function PreviewRequest({ path, token, alt, className }) {
               : current.error.status === 404 ? 'Ảnh này không còn khả dụng.'
                 : 'Không thể tải ảnh preview.'}
           </p>
-          <button className="relative z-10 underline" type="button" aria-label={'Thử tải lại ' + alt}
+          <button className="relative z-10 min-h-[44px] cursor-pointer border-0 bg-transparent px-3 py-2 text-sm underline" type="button" aria-label={'Thử tải lại ' + alt}
             onClick={() => setAttempt((previous) => previous + 1)}>Thử lại</button>
         </>
       ) : <p role="status">Đang tải ảnh…</p>}

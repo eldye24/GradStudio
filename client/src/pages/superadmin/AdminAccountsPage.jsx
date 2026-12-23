@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { apiFetch } from '../../api/apiFetch.js'
 import { useApiResource } from '../../api/useApiResource.js'
-import { chatButton } from '../../chat/ChatHistory.jsx'
+import { chatButton, chatPrimaryButton, chatDangerButton } from '../../chat/ChatHistory.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { BookingResourceState } from '../admin/AdminBookingUi.jsx'
 import AdminChatField, { FormError } from '../admin/AdminChatField.jsx'
@@ -106,7 +106,7 @@ function AccountsSession() {
               error={errors.email} required maxLength={120} autoComplete="section-new-admin email" />
             <AdminChatField name="password" label="Mật khẩu" type="password" value={draft.password} onChange={changeField}
               error={errors.password} required minLength={6} autoComplete="new-password" />
-            <button type="submit" disabled={pending} className={chatButton}>
+            <button type="submit" disabled={pending} className={chatPrimaryButton}>
               {pending ? 'Đang tạo…' : 'Tạo tài khoản'}
             </button>
           </fieldset>
@@ -128,7 +128,7 @@ function AccountsSession() {
                   <span className={`rounded-full px-2 py-1 text-xs font-semibold ${active ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-700'}`}>
                     {active ? 'Đang hoạt động' : 'Đã khóa'}
                   </span>
-                  <button type="button" className={chatButton} disabled={pending} onClick={() => toggleAccount({ id, active, fullName })}>{active ? 'Khóa' : 'Mở khóa'}</button>
+                  <button type="button" className={active ? chatDangerButton : chatButton} disabled={pending} onClick={() => toggleAccount({ id, active, fullName })}>{active ? 'Khóa' : 'Mở khóa'}</button>
                 </li>
               ))}
             </ul>

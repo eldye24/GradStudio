@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { chatButton } from '../../chat/ChatHistory.jsx'
+import { chatButton, chatPrimaryButton } from '../../chat/ChatHistory.jsx'
 import AdminChatField, { FormError, LoadState } from './AdminChatField.jsx'
 import ScheduleCheckResult from './ScheduleCheckResult.jsx'
 import { formError, heading, panel, useChatResource, validDate } from './adminChatData.js'
@@ -170,7 +170,7 @@ export default function AdminRescheduleForm({ booking, token, busy, onSave, onCl
             onClick={() => setRevision((previous) => previous + 1)}>Kiểm tra lại</button>}
           <FormError>{feedback.failure}</FormError>
           <div className="flex flex-wrap gap-2">
-            <button type="submit" className={chatButton} disabled={!canSave}>Lưu thay đổi</button>
+            <button type="submit" className={chatPrimaryButton} disabled={!canSave}>Lưu thay đổi</button>
             <button type="button" className={chatButton} onClick={onClose}>Đóng form</button>
           </div>
         </fieldset>

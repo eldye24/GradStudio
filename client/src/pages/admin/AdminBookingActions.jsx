@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { chatButton } from '../../chat/ChatHistory.jsx'
+import { chatButton, chatPrimaryButton, chatDangerButton } from '../../chat/ChatHistory.jsx'
 import AdminChatField, { FormError } from './AdminChatField.jsx'
 import { formError, heading, panel } from './adminChatData.js'
 
@@ -48,7 +48,7 @@ export function FinalDelivery({ booking, busy, onSave }) {
                 setFeedback({ errors: {} })
               }} />
             <FormError>{feedback.failure}</FormError>
-            <button type="submit" className={chatButton}>Lưu link file cuối</button>
+            <button type="submit" className={chatPrimaryButton}>Lưu link file cuối</button>
           </fieldset>
         </form>
       ) : booking.status === 'Đã đặt lịch' && (
@@ -84,7 +84,7 @@ export function CancelBooking({ busy, onCancel }) {
 
   return (
     <>
-      <button type="button" className={chatButton} disabled={busy} onClick={() => dialog.current.showModal()}>
+      <button type="button" className={chatDangerButton} disabled={busy} onClick={() => dialog.current.showModal()}>
         Hủy booking
       </button>
       <dialog ref={dialog} aria-labelledby="cancel-booking-title"

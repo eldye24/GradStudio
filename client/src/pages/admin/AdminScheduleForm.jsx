@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { chatButton } from '../../chat/ChatHistory.jsx'
+import { chatButton, chatPrimaryButton } from '../../chat/ChatHistory.jsx'
 import AdminChatField, { FormError } from './AdminChatField.jsx'
 import { formError, heading, validDate } from './adminChatData.js'
 
@@ -126,7 +126,7 @@ export default function AdminScheduleForm({
   }
 
   return (
-    <section className="space-y-3 border-0 border-t border-solid border-slate-200 p-4" aria-labelledby="admin-clash-check">
+    <section className="space-y-3 p-4" aria-labelledby="admin-clash-check">
       <h2 id="admin-clash-check" className={heading}>Kiểm tra trùng lịch</h2>
       <form noValidate onSubmit={handleSubmit}>
         <fieldset disabled={Boolean(busy) || unavailable} className="m-0 min-w-0 space-y-3 border-0 p-0">
@@ -150,7 +150,7 @@ export default function AdminScheduleForm({
                 error={errors.changeReason} onChange={(event) => { setChangeReason(event.target.value); clearErrors('changeReason') }} />
               <AdminChatField name="note" label="Ghi chú gửi khách" value={note} rows={2} maxLength={300}
                 error={errors.note} onChange={(event) => { setNote(event.target.value); clearErrors('note') }} />
-              <button type="submit" value="proposal" className={chatButton}>
+              <button type="submit" value="proposal" className={chatPrimaryButton}>
                 {busy === 'proposal' ? 'Đang gửi đề xuất…' : 'Gửi đề xuất giờ'}
               </button>
             </>

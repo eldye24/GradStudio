@@ -1,27 +1,18 @@
 import { startTransition } from 'react'
-import { Link, NavLink, Outlet, useMatch, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
+import StudioBrand from '../components/StudioBrand.jsx'
 import { linksByRole } from './roleLinks.js'
+
+const roleNames = { customer: 'Không gian của bạn', admin: 'Quản lý studio', staff: 'Không gian làm việc', superadmin: 'Quản trị hệ thống' }
 
 export default function RoleLayout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
-  const chatMatch = useMatch({ path: '/chat', caseSensitive: true, end: false })
   const role = user.role.toLowerCase()
-  const bookingMatch = useMatch({ path: '/my-bookings', end: false })
-  const adminBookingMatch = useMatch({ path: '/admin/bookings', end: false })
-  const paymentReturnMatch = useMatch('/payment/vnpay-return')
-  const galleryMatch = useMatch('/gallery/:bookingId')
-  const staffJobsMatch = useMatch({ path: '/staff/jobs', end: false })
-  const styledLayout = (['customer', 'admin'].includes(role) && Boolean(chatMatch))
-    || (role === 'admin' && Boolean(adminBookingMatch))
-    || (role === 'customer' && Boolean(bookingMatch || paymentReturnMatch || galleryMatch))
-    || (role === 'staff' && Boolean(staffJobsMatch))
-    || role === 'superadmin'
 
   function handleLogout(event) {
     event.preventDefault()
-    // Commit sign-out and navigation together so the route guard cannot redirect first.
     startTransition(() => {
       logout()
       navigate('/', { replace: true })
@@ -29,38 +20,28 @@ export default function RoleLayout() {
   }
 
   return (
-    <>
-      <header className={styledLayout ? 'chat-header' : undefined}>
-        <div className={styledLayout ? 'mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 px-4 py-2.5 sm:px-6 lg:px-8' : undefined}>
-          {styledLayout && (
-            <Link to="/" className="inline-flex min-h-[44px] items-center gap-2 text-base font-bold text-slate-950 no-underline">
-              <span aria-hidden="true" className="grid size-8 place-items-center rounded-lg bg-indigo-700 text-xs text-white">GS</span>
-              GradStudio
-            </Link>
-          )}
-          {!styledLayout && <p>{user.name}</p>}
-          <nav aria-label="Điều hướng chính" className={styledLayout ? 'order-last w-full lg:order-0 lg:w-auto' : undefined}>
-            <ul className={styledLayout ? 'm-0 flex list-none flex-wrap gap-x-1 gap-y-1 p-0' : undefined}>
+    <div className="studio-workspace">
+      <header className="chat-header studio-header">
+        <div className="studio-header-inner">
+          <StudioBrand />
+          <nav aria-label="Điều hướng chính">
+            <ul>
               {linksByRole[role].map(([path, label]) => (
-                <li key={path}>
-                  <NavLink to={path} className={styledLayout
-                    ? 'inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-semibold text-slate-700 no-underline hover:bg-slate-100 aria-[current=page]:bg-indigo-50 aria-[current=page]:text-indigo-800 sm:px-3'
-                    : undefined}>{label}</NavLink>
-                </li>
+                <li key={path}><NavLink to={path}>{label}</NavLink></li>
               ))}
             </ul>
           </nav>
-          <form onSubmit={handleLogout} className={styledLayout ? 'flex flex-wrap items-center gap-x-3' : undefined}>
-            {styledLayout && <p className="hidden text-sm font-medium sm:block">{user.name}</p>}
-            <button type="submit" className={styledLayout
-              ? 'min-h-[44px] cursor-pointer rounded-lg border border-solid border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-800'
-              : undefined}>Đăng xuất</button>
+          <form onSubmit={handleLogout} className="studio-account">
+            <span>{user.name}</span>
+            <button type="submit" className="studio-logout">Đăng xuất</button>
           </form>
         </div>
       </header>
-      <main>
+      <main className="workspace-main">
+        <div className="workspace-label">GradStudio <span aria-hidden="true">/</span> {roleNames[role]}</div>
         <Outlet />
       </main>
-    </>
+      <footer className="workspace-footer"><span>GradStudio</span><span>Lưu giữ hôm nay, để mai còn nhớ.</span></footer>
+    </div>
   )
 }

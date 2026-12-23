@@ -19,9 +19,9 @@ export default function ProtectedRoute({ children, allowedRoles }) {
 
   if (!allowedRoles.includes(user.role.toLowerCase())) {
     return (
-      <main>
+      <main className="access-denied">
         <h1>Bạn không có quyền truy cập trang này</h1>
-        <Link to="/">Về trang chủ</Link>
+        <Link to="/" className="studio-primary-link">Về trang chủ</Link>
       </main>
     )
   }

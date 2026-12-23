@@ -27,7 +27,7 @@ export default function AdminConversationsPage() {
               className="grid min-h-[44px] gap-1 rounded-xl border border-solid border-slate-200 p-3 text-sm text-slate-800 no-underline hover:bg-slate-50 aria-[current=page]:border-indigo-500 aria-[current=page]:bg-indigo-50">
               <strong>{item.customerName}</strong>
               <span className="w-fit rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-950">{item.status}</span>
-              {item.lastMessagePreview && <span className="wrap-anywhere text-slate-600">{item.lastMessagePreview}</span>}
+              {item.lastMessagePreview && <span className="line-clamp-2 wrap-anywhere text-slate-600">{item.lastMessagePreview}</span>}
             </NavLink>
           </li>
         ))}
@@ -47,7 +47,7 @@ export default function AdminConversationsPage() {
 
   return (
     <section className="customer-chat mx-auto box-border w-full max-w-7xl space-y-4 px-4 py-6 text-left text-slate-800 [color-scheme:light] sm:px-6 lg:px-8">
-      <h1 className="m-0 text-3xl leading-tight font-bold tracking-tight text-slate-950 sm:text-4xl">Danh sách hội thoại</h1>
+      <h1 className="m-0 text-3xl leading-tight font-bold tracking-tight text-slate-950 sm:text-4xl">{conversationId ? 'Chi tiết hội thoại' : 'Danh sách hội thoại'}</h1>
       {conversationId ? (
         <>
           <Link to="/chat" className={`${chatButton} box-border inline-flex items-center no-underline lg:hidden`}>Về danh sách hội thoại</Link>

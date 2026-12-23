@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { chatButton } from '../../chat/ChatHistory.jsx'
+import { chatPrimaryButton } from '../../chat/ChatHistory.jsx'
 import AdminChatField, { FormError, LoadState } from './AdminChatField.jsx'
 import { formError, heading, panel, timeRange } from './adminChatData.js'
 
@@ -131,7 +131,7 @@ export default function AdminBookingForm({
           )}
           <FormError>{failure}</FormError>
           <div className="flex flex-wrap items-center gap-2">
-            <button type="submit" className={chatButton} disabled={Boolean(disabledReason)}
+            <button type="submit" className={chatPrimaryButton} disabled={Boolean(disabledReason)}
               aria-describedby={disabledReason ? 'booking-block-reason' : undefined}>Tạo booking</button>
             {disabledReason && <span role="status" id="booking-block-reason" className="text-sm">{disabledReason}</span>}
           </div>

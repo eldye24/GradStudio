@@ -12,6 +12,8 @@ const proposalStatus = {
 }
 
 export const chatButton = 'min-h-[44px] max-w-full cursor-pointer rounded-lg border border-solid border-indigo-200 bg-white px-3 py-2 text-sm font-semibold text-indigo-800 hover:bg-indigo-50 disabled:cursor-default disabled:opacity-60'
+export const chatPrimaryButton = `${chatButton} studio-button-primary`
+export const chatDangerButton = `${chatButton} studio-button-danger`
 
 function displayDate(date) {
   return date.split('-').reverse().join('/')
