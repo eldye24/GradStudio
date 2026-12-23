@@ -10,6 +10,7 @@ import { CancelBooking, FinalDelivery } from './AdminBookingActions.jsx'
 import { BookingResourceState, BookingStatuses } from './AdminBookingUi.jsx'
 import AdminRescheduleForm from './AdminRescheduleForm.jsx'
 import { heading, panel, timeRange } from './adminChatData.js'
+import { formatWireAmount } from '../../payments/vnpay.js'
 
 function BookingDetail({ initialBooking, path }) {
   const { token } = useAuth()
@@ -87,6 +88,20 @@ function BookingDetail({ initialBooking, path }) {
           <BookingField label="Phần thanh toán sau cọc">{formatAmount(paymentSummary.remainingAmount)}</BookingField>
         </dl>
         {paymentSummary.depositHeldReason && <p className="mb-0 text-sm">{paymentSummary.depositHeldReason}</p>}
+        {(booking.paymentReconciliation ?? []).filter(entry => entry.reason === 'captured-after-expiry').length > 0 && (
+          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-950">
+            <h3 className="m-0 text-base font-semibold">Khoản nhận sau hạn</h3>
+            <ul className="mb-0 space-y-2 pl-5">
+              {booking.paymentReconciliation.filter(entry => entry.reason === 'captured-after-expiry').map(entry => (
+                <li key={entry.evidenceId}>
+                  Đã nhận sau hạn: {formatWireAmount(entry.actualWireAmount)} — hoàn tiền ngoài hệ thống.
+                  {' '}Đợt: {entry.phase === 'deposit' ? 'cọc 30%' : 'thanh toán 70%'}.
+                </li>
+              ))}
+            </ul>
+            <p className="mb-0 text-sm">Các khoản này không tính vào tiền cọc hoặc phần 70% đã thanh toán của booking.</p>
+          </div>
+        )}
       </section>
       {canManage && (
         <div className="booking-management-actions flex flex-wrap gap-2">

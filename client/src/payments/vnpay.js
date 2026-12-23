@@ -1,5 +1,14 @@
 import { apiFetch } from '../api/apiFetch.js'
 
+// VNPay wire units are 1/100 VND; keep bigint precision for reconciliation.
+export function formatWireAmount(value) {
+  if (typeof value !== 'string' || !/^\d+$/.test(value)) return 'Không xác định'
+  const amount = BigInt(value)
+  const fraction = amount % 100n
+  return new Intl.NumberFormat('vi-VN').format(amount / 100n)
+    + (fraction ? ',' + String(fraction).padStart(2, '0') : '') + ' ₫'
+}
+
 export function checkoutUrl(value) {
   const url = new URL(value)
   if (url.protocol !== 'https:' || url.hostname !== 'sandbox.vnpayment.vn' || url.port || url.username || url.password || url.hash || url.pathname !== '/paymentv2/vpcpay.html') throw new Error('URL thanh toán VNPay Sandbox không hợp lệ.')
