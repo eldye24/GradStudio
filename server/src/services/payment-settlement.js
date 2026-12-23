@@ -92,6 +92,10 @@ export async function settleReturn({pool,config},user,body) {
         }
       } else applied=true;
     } else failure=f.vnp_ResponseCode==='24'?'Khách hàng đã hủy thanh toán trên VNPay.':f.vnp_ResponseCode==='51'?'VNPay: tài khoản không đủ số dư.':'VNPay: thanh toán không thành công.';
+    if(reason==='captured-after-expiry') {
+      status='Thất bại';
+      failure='Đã nhận sau hạn; không áp dụng vào booking, studio hoàn tiền ngoài hệ thống.';
+    }
     // Processing timestamps use real time after waits; APP_NOW is business only.
     s.processed_at=new Date();
     await db.evidence(client,s,result,{kind:review?'provider review':capture?'capture':'definitive failure',applied,reason,now:s.processed_at});

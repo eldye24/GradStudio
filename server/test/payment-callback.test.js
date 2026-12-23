@@ -208,7 +208,7 @@ test('R4 R8 S1 S4 authenticated callback settlement on real PostgreSQL (local re
       const raw=signed(fields(s)),r=(await callback(raw).expect(200)).body;
       assert.equal(r.session.status,'Thất bại');assert.equal(r.session.reconciliationReason,'captured-after-expiry');
       assert.equal(r.session.reconciliationRequired,true);assert.match(r.session.failureReason,/nhận sau hạn/i);
-      assert.deepEqual(await booking('GS-1023'),{...before,paymentSummary:{...before.paymentSummary,lastPaymentError:r.session.failureReason},paymentReconciliation:before.paymentReconciliation});
+      assert.deepEqual(await booking('GS-1023'),{...before,paymentSummary:{...before.paymentSummary,lastPaymentError:r.session.failureReason}});
       assert.deepEqual(await effects('GS-1023'),sideEffects);
       const snap=await snapshot(),other=createPool({databaseUrl});
       try {assert.deepEqual((await callback(raw,'linh',createApp({pool:other,config})).expect(200)).body,r);}finally{await other.end();}
