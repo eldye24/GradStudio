@@ -140,7 +140,7 @@ Các kiểm tra bổ sung đều pass. Nghiệm thu dữ liệu reminder cho R7 
 
 Khách mở chi tiết booking ở trạng thái **Chờ cọc 30%** và chọn thanh toán. Giao diện gửi booking và đợt thanh toán tới server; server quyết định số tiền và trả URL VNPay sandbox. Nút thanh toán bị khóa trong lúc gửi yêu cầu. Khách được đưa tới cổng để thanh toán.
 
-Nếu đã có giao dịch chờ còn hạn, giao diện hiển thị lý do và giờ hết hạn do server trả về. Hiện API chưa trả lại URL để mở lại giao dịch nếu mất tab cổng. Đóng tab hoặc mất mạng không được xem là thanh toán thất bại.
+Nếu đã có giao dịch chờ còn hạn, giao diện lấy URL gốc qua API pending owner-only, hiển thị Tiếp tục thanh toán và giờ hết hạn; không tạo hoặc gia hạn giao dịch. Đóng tab hoặc mất mạng không được xem là thanh toán thất bại.
 
 ### Trả 70% và nhận ảnh
 
@@ -168,7 +168,7 @@ Liên kết về booking/thư viện tải lại dữ liệu mới từ API. G�
 
 Người thực hiện xác nhận phần VNPay đã hoàn thiện sau khi thử luồng booking mới, cọc 30% và thanh toán 70% từ gallery sau khi lưu ảnh chọn. Xác nhận này là kiểm tra thủ công của người thực hiện; assistant không chạy lại luồng browser. Chi tiết cấu hình, sự cố 503/cấu hình URL và phạm vi bằng chứng nằm trong [BACKEND.md mục 8](BACKEND.md#8-thanh-toán-và-nhắc-lịch).
 
-Giữ nguyên giới hạn đã ghi ở trên về khôi phục URL giao dịch còn hạn. Thanh toán đủ tiền không thay thế bước nhân viên hoàn thành chỉnh ảnh, Admin lưu link cuối và khách bấm Nhận ảnh.
+Phiên giao dịch còn hạn có thể được tiếp tục bằng URL gốc từ API pending; phiên hết hạn hoặc không còn đủ điều kiện không được mở lại. Thanh toán đủ tiền không thay thế bước nhân viên hoàn thành chỉnh ảnh, Admin lưu link cuối và khách bấm Nhận ảnh.
 
 ## Đăng nhập và xử lý lỗi
 
@@ -178,7 +178,7 @@ Hai gallery Staff và Customer đã tích hợp request ảnh riêng tư với B
 
 ## Quyết định của product owner
 
-Repository đang dẫn [bài trao đổi trong nhóm lớp](https://www.facebook.com/groups/wad.fit.hcmus/permalink/28572365245795609/). Chưa ghi nội dung quyết định và ngày áp dụng, nên chưa dùng liên kết này làm bằng chứng cho một quy tắc cụ thể. Khi viện dẫn, bổ sung quyết định, phần giao diện bị ảnh hưởng và đồng bộ mục 9 trong BACKEND.md.
+Nội dung hỏi đáp PO do người dùng cung cấp trong `D:\New Text Document.txt` được tóm tắt và đối chiếu với contract hiện có tại mục 9 [BACKEND.md](BACKEND.md). Không tạo bản nguồn riêng hoặc thay đổi contract. UI hiện đã có tiếp tục phiên thanh toán còn hạn, hiển thị cọc bảo lưu và khoản nhận sau hạn/hoàn tiền ngoài hệ thống trong chi tiết booking Admin. Nguồn chưa có ngày/link bình luận trực tiếp; [link bài chung có sẵn](https://www.facebook.com/groups/wad.fit.hcmus/permalink/28572365245795609/) chưa được xác minh là vị trí từng câu trả lời.
 
 ## Thư viện
 
@@ -187,8 +187,8 @@ Repository đang dẫn [bài trao đổi trong nhóm lớp](https://www.facebook
 
 ## Chưa hoàn thành
 
-- Các bước nghiệm thu còn lại được ghi ở [BACKEND.md mục 10](BACKEND.md#10-chưa-hoàn-thành).
-- Nghiệm thu toàn bộ hành trình G1–G11 trên Express. Kết quả kiểm tra riêng G8 nằm ở [mục G8](#g8--công-việc-staff-và-ảnh-preview).
+- Các bước nghiệm thu còn lại được ghi ở [BACKEND.md mục 10](BACKEND.md#10-việc-còn-lại-trước-khi-nộp).
+- Đã thử thành công trên cùng booking: đóng trang rồi tiếp tục thanh toán, upload, trả 70% và nhận ảnh (BACKEND.md C15). Superadmin được kiểm tra riêng ở C13/C14.
 - Luồng VNPay sandbox 30%/70% đã được người thực hiện xác nhận hoàn tất (2026-12-23). Khôi phục đăng nhập khi quay về cổng và kiểm tra dữ liệu thanh toán sau restart server chưa có xác nhận riêng trong lần nghiệm thu này.
 
 ## G7 — R9 reminders acceptance (2026-12-22)
@@ -216,4 +216,7 @@ BookingCheckout dùng endpoint Customer `GET /api/payments/pending/{bookingId}/{
 
 Phiên hết hạn hoặc đã xử lý không có URL tiếp tục. Server quyết định có thể checkout mới theo trạng thái booking và bằng chứng tiền; cọc đã nhận/bảo lưu không cho thanh toán cọc lại. Phiên cần đối soát hoặc dữ liệu cũ không đủ để tiếp tục có thông báo liên hệ studio. Một URL vừa tải có thể hết hạn hoặc được xử lý ngay sau đó; kết quả vẫn dựa trên xác minh server. Không suy ra hủy/thất bại từ đóng trang hay lỗi mạng.
 
-Kiểm tra Node 22: 20/20 frontend tests, lint và build đạt. Bộ test mới chạy controller được component dùng trực tiếp, không phải bằng chứng render/click trình duyệt hay thanh toán sandbox thật. client/dist đã được build lại; các thay đổi dist có từ đầu nhiệm vụ được giữ ngoài commit để tránh gom công việc có sẵn của người dùng.
+Kiểm tra Node 22: 20/20 frontend tests, lint và build đạt. Test tự động kiểm tra controller của BookingCheckout. Nguyễn Hoàng Nam đã tự thử thành công việc đóng trang rồi tiếp tục thanh toán trên trình duyệt.
+
+
+Nam cũng đã thử trọn quy trình trên cùng booking, gồm upload ảnh, trả 70% và nhận ảnh. Chi tiết ở BACKEND.md C15.

@@ -497,20 +497,57 @@ Frontend lưu token/profile trong `localStorage` tại khóa `gradstudio_auth` �
 | Return URL | `http://localhost:4173/payment/vnpay-return`; client chuyển nguyên query về `POST /api/payments/callback` có Bearer token của chủ booking. |
 | Xác nhận | Callback kiểm tra HMAC-SHA512 và binding merchant/reference/amount/order/currency/transaction theo contract 06; lưu evidence và response replay trong PostgreSQL. Không phụ thuộc IPN/webhook. |
 | Số tiền và thời gian | Lấy số tiền từ booking; 30%/70%. JWT và thời hạn checkout dùng thời gian thật, không dùng APP_NOW. |
-| Thẻ/tài khoản test | Chưa có thông tin merchant/test được xác minh để giảng viên sử dụng. |
+| Thẻ/tài khoản test | Dùng thẻ NCB sandbox công khai của VNPay theo hướng dẫn bên dưới; không cần tài khoản ngân hàng thật. Thông tin merchant của nhóm cung cấp riêng trong `marking.env`. |
 | Credentials nộp bài | Cần `marking.env` hoạt động, đính kèm riêng ngoài ZIP và không commit Git; hiện chưa có bằng chứng sẵn sàng. |
 | Reminder | `cd server`, `npm run reminders`; gửi occurrence current đến hạn theo APP_NOW, dùng nội dung/địa chỉ/lịch đã lưu. GET chỉ đọc; Customer chỉ thấy booking của mình, Admin có thể lọc bookingId. |
 | SMTP | Nodemailer hiện có; SMTP không auth hoặc user/pass; Mailpit đã kiểm chứng gửi/lặp/lỗi/retry/đổi/hủy. Xem C12 và giới hạn crash bên dưới. |
 
 Chi tiết kiểm tra provider, replay, sai chữ ký/tiền, reconciliation và retry nằm trong [contract 06](docs/api/06-payments.md) và [contract 07](docs/api/07-reminders.md). Payment evidence và reminder lịch sử trong seed không thay thế những kiểm tra này.
 
+### Hướng dẫn thanh toán thử cho người chấm
+
+Thông tin dưới đây là **thẻ giả lập công khai dành riêng cho sandbox**, theo [danh sách thẻ test chính thức của VNPay](https://sandbox.vnpayment.vn/apis/vnpay-demo/) và [tài liệu giới thiệu tích hợp](https://sandbox.vnpayment.vn/apis/docs/gioi-thieu/). Không sử dụng thẻ ngân hàng thật. Đây là thông tin thẻ test do VNPay công bố.
+
+| Trường trên trang VNPay | Giá trị thử thành công |
+| --- | --- |
+| Phương thức | Thẻ ATM và tài khoản ngân hàng |
+| Ngân hàng | NCB |
+| Số thẻ | `9704198526191432198` |
+| Tên chủ thẻ | `NGUYEN VAN A` |
+| Ngày phát hành (MM/YY) | `07/15` |
+| Mã OTP thử nghiệm | `123456` |
+
+1. Cấu hình backend theo mục 2, bổ sung các biến VNPay từ `marking.env` vào `server/.env` rồi khởi động lại backend. Chạy bản build client qua Vite preview tại **`http://localhost:4173`**; giữ nguyên `VNP_RETURN_URL=http://localhost:4173/payment/vnpay-return`.
+2. Đăng nhập khách hàng `linh@gradstudio.test`, mật khẩu demo `password123`. Tạo booking mới qua luồng tư vấn/đồng ý lịch/Admin tạo booking (prerequisites C6 hoặc contract 06), rồi mở chi tiết booking trong Lịch chụp của tôi. Booking mẫu có giá 1.800.000đ, cọc 540.000đ và còn lại 1.260.000đ.
+3. Bấm **Thanh toán cọc 30%**. Trên cổng VNPay sandbox, chọn phương thức thẻ ATM/tài khoản ngân hàng, chọn **NCB** rồi nhập thông tin trong bảng. Nhập OTP khi cổng yêu cầu và xác nhận. Hoàn tất trong hạn phiên; không đóng trang trước khi quay về GradStudio.
+4. Chờ trang `/payment/vnpay-return` xác minh kết quả với backend, sau đó mở lại booking. Nếu tài nguyên vẫn trống, booking chuyển thành **Đã đặt lịch**. Nếu tài nguyên bị chiếm, booking vẫn **Chờ cọc 30%** nhưng hiển thị đã nhận cọc/bảo lưu; không thanh toán cọc lần nữa.
+5. Để thử phần 70%, hoàn tất công việc Trang điểm (nếu có) và Chụp ảnh bằng tài khoản nhân viên được giao; tải preview lên và đăng nhập Linh lưu lựa chọn ảnh hợp lệ. Khi nút thanh toán phần còn lại khả dụng, dùng lại thẻ sandbox trên để trả **1.260.000đ**. Kết quả phải hiển thị đã thanh toán đủ; booking chưa tự Hoàn thành cho tới bước giao/nhận ảnh.
+6. Có thể thử hủy trên trang cổng, hoặc dùng thẻ NCB không đủ số dư `9704195798459170488` (cùng tên/ngày phát hành theo danh sách chính thức). Chỉ kết quả hủy/thất bại đã được server xác minh mới kết thúc phiên tương ứng; booking và tiền đã áp dụng không thay đổi. Các nhánh lỗi này chưa được thử lại trên sandbox.
+
+Nếu đã có phiên chờ còn hạn, bấm **Tiếp tục thanh toán** để mở lại giao dịch đó. Đóng tab không tự hủy giao dịch. Nếu cổng báo HTTP 503, thử lại khi dịch vụ phục hồi, giữ nguyên host đã cấu hình. Danh sách host ngân hàng bổ sung vẫn cần ghi nhận từ lượt chạy thực tế nếu có.
+
+### Nội dung `marking.env` đính kèm riêng
+
+Tệp chứa cấu hình **merchant sandbox của nhóm**, không chứa số thẻ test hay tài khoản đăng nhập GradStudio. Dùng đúng tên biến server đang đọc:
+
+```dotenv
+VNP_TMN_CODE=REPLACE_WITH_YOUR_WORKING_SANDBOX_TMN_CODE
+VNP_HASH_SECRET=REPLACE_WITH_YOUR_WORKING_SANDBOX_HASH_SECRET
+VNP_URL=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+VNP_RETURN_URL=http://localhost:4173/payment/vnpay-return
+```
+
+Hai giá trị đầu phải là cặp merchant code/hash secret thật của **cùng merchant sandbox** mà nhóm đã thử thành công; không nộp placeholder. Giữ nguyên khóa được VNPay cấp. Hai URL là cấu hình công khai, phải giữ đúng giá trị trên. Không cần gửi tài khoản/mật khẩu portal quản trị VNPay, `DATABASE_URL`, `JWT_SECRET` hoặc SMTP credentials: người chấm tự cấu hình database, JWT và mail catcher. Không sao chép toàn bộ `.env` vào `marking.env`.
+
+Theo rubric, đính kèm `marking.env` **bên cạnh ZIP trên Classroom**, không nằm trong ZIP và không commit Git; `.gitignore` đã bỏ qua tên này. Người chấm thêm các dòng vào `server/.env`. Thay hai placeholder bằng thông tin merchant trước khi nộp.
+
 ### Nghiệm thu VNPay sandbox — 2026-12-23
 
-- Nguồn: người thực hiện trực tiếp thử và xác nhận trong phiên làm việc rằng phần VNPay đã hoàn thiện; trước đó đã xác nhận tạo booking mới và cọc 30% thành công, sau đó tiếp tục nghiệm thu phần 70%. Đây là xác nhận thủ công của người thực hiện, không phải một lần chạy browser do assistant thực hiện.
+- Nguyễn Hoàng Nam đã tự thử thành công thanh toán cọc 30% và phần còn lại 70% trên VNPay sandbox.
 - Luồng: tạo booking → thanh toán cọc → hoàn thành việc chụp và lưu ảnh chọn → thanh toán phần còn lại. Với gói mẫu, các khoản tương ứng là 540.000đ và 1.260.000đ. Không dùng dữ liệu seed hay chữ ký test làm bằng chứng thanh toán sandbox.
 - Khi thử đã gặp HTTP 503 trên trang cổng. Lỗi INTERNAL_ERROR sau đó được tái hiện do VNP_URL local trỏ sang sandbox.vnpaytest.vn; cấu hình đã được đưa về URL đúng trong bảng trên. Sau khi đổi cấu hình cần restart backend. Không đổi host để né lỗi 503 của cổng.
-- Không lưu raw query có chữ ký, khóa merchant, thẻ/OTP hoặc credentials trong tài liệu này. Hồ sơ nộp vẫn cần hướng dẫn test và marking.env riêng như bảng trên.
-- Xác nhận này không tự chứng minh các nhánh hủy/thất bại, replay, mất đăng nhập, hết hạn hoặc restart đã được thử thực tế trên sandbox. Bằng chứng HTTP local và các giới hạn tương ứng vẫn được giữ nguyên.
+- Không lưu raw query có chữ ký, khóa merchant hoặc credentials riêng trong tài liệu này. Thẻ/OTP giả lập công khai được dẫn nguồn trong hướng dẫn ở trên; không phải bí mật merchant. Hồ sơ nộp vẫn cần marking.env riêng.
+- Các nhánh hủy, thất bại, gửi lại kết quả, mất đăng nhập, hết hạn và restart được kiểm tra bằng test local; chưa thử đầy đủ trên sandbox.
 
 ### Quy tắc nghiệp vụ thanh toán
 
@@ -527,19 +564,27 @@ Frontend và luồng đăng nhập lại khi quay về cổng nằm trong [FRONT
 
 ## 9. Quyết định của product owner
 
-[FRONTEND.md](FRONTEND.md#quyết-định-của-product-owner) đang dẫn [bài trao đổi trong nhóm lớp](https://www.facebook.com/groups/wad.fit.hcmus/permalink/28572365245795609/), nhưng chưa ghi nội dung quyết định và ngày áp dụng. Chưa coi liên kết đơn lẻ này là bằng chứng của một quy tắc cụ thể.
+Các câu trả lời PO dưới đây được trích từ bản hỏi đáp trong `D:\New Text Document.txt`. Cột bên phải ghi cách xử lý hiện tại của dự án.
 
-Khi áp dụng giải đáp, ghi rõ: liên kết bài trả lời, ngày, quyết định, quy tắc/API bị ảnh hưởng và milestone áp dụng. Các lựa chọn kỹ thuật của nhóm đã ghi trong contract không tự trở thành quyết định product owner. Không ghi một quyết định đã được xác nhận nếu chưa đối chiếu nguồn.
+| Nội dung PO xác nhận | Contract hiện có và phần cần đối chiếu |
+| --- | --- |
+| Đang có phiên 70% còn hạn thì chặn chuyển ngược cả Trang điểm/Chụp ảnh đã Hoàn thành, trả 409 kèm hạn; hết hạn/thất bại thì bỏ khóa tạm. | Contract 08 đã mô tả đầy đủ ở Pending final payment; `services/staff.js` đã có kiểm tra. |
+| Xét hạn theo lúc server nhận kết quả đã xác minh; nhận sau hạn thì phiên Thất bại, tiền ghi riêng và hoàn ngoài hệ thống; kết quả đã xác minh trước hạn chỉ đọc lại. | Contract 06 đã có hạn theo thời gian thực, replay và evidence đối soát. Commit 3ed65d1 đã đưa khoản nhận sau hạn về Thất bại, giữ evidence đối soát và không áp dụng tiền vào booking; test hồi quy ở 563543a. |
+| Một phiên chờ còn hạn cho cùng booking/đợt; tạo thêm trả 409 kèm hạn, UI cho tiếp tục giao dịch cũ. Hủy/thất bại phải được xác minh; đóng tab không tự hủy. Hạn khớp cổng, không bắt buộc mọi cổng 15 phút. | Contract 06 đã có chặn phiên trùng, deadline và kết quả xác minh; 15 phút là cấu hình VNPay của nhóm. Commit 37b1d16 đã bổ sung API owner-only tìm phiên cũ và nút Tiếp tục thanh toán; URL và hạn được giữ nguyên. Người thực hiện đã xác nhận đóng trang rồi tiếp tục thành công, xem C15. |
+| Cọc thành công nhưng lịch bị chiếm thì bảo lưu tiền, booking Chờ cọc 30%, thông báo số tiền/đổi giờ và không đóng cọc lại. | Contract 05/06 đã có quy tắc cọc bảo lưu; không cần định nghĩa lại. |
+| Chi tiết booking Admin phải có khoản nhận sau hạn, số tiền và ghi chú hoàn ngoài hệ thống; không cộng vào tiền đã trả; không cần màn riêng. | Contract 05 có paymentReconciliation và tách tiền áp dụng. Commit d6a7d48 đã hiển thị khoản nhận sau hạn với số tiền chính xác và ghi chú hoàn tiền ngoài hệ thống trong chi tiết Admin. PO không bắt buộc ghi chú chỉnh sửa được hoặc hoàn tiền tự động. |
 
-## 10. Chưa hoàn thành
+Cần bổ sung ngày trả lời và link từng bình luận trong [bài trao đổi của lớp](https://www.facebook.com/groups/wad.fit.hcmus/permalink/28572365245795609/) để xác định câu trả lời áp dụng từ milestone nào.
 
-- VNPay sandbox đã được người thực hiện xác nhận hoàn tất cho 30%/70%. Trước khi nộp, bổ sung hướng dẫn thẻ/tài khoản test cho giảng viên và chuẩn bị `marking.env` riêng; không đưa credentials vào Git/ZIP.
-- R9 đã có API/runner và SMTP Mailpit thực tế (C12). Browser đã kiểm chứng nội dung, lịch sử và reload; chưa fault-inject loading/error/retry vì quyền CDP bị từ chối.
-- R4, R6, R7, R9 có HTTP proof local. R8 có verification/settlement proof local và xác nhận hoàn tất sandbox từ người thực hiện. S3 đã có HTTP test với positive control 200 và dữ liệu thật (C3). Constraints schema/fixture không thay thế kiểm tra nghiệp vụ qua HTTP.
-- Chưa ghi nhận kiểm chứng liên tục toàn bộ G1–G11 trên trình duyệt, khôi phục đăng nhập khi trở về cổng hoặc thanh toán qua restart trong lần xác nhận này. Restart đã được kiểm tra ở C13 và C14; C14 xác nhận booking mới, trạng thái hoàn thành, lựa chọn ảnh và cấu hình được giữ sau restart không seed.
-- Mục 9 còn thiếu nội dung quyết định product owner, ngày áp dụng và liên kết tới câu trả lời tương ứng. Chưa đủ bằng chứng để coi các quy tắc dựa trên giải đáp là đã được dẫn nguồn đầy đủ.
-- Upload qua trình duyệt trong C14 bị chặn bởi quyền file của extension; chưa nghiệm thu lại thao tác đó trong lần này. Không tuyên bố hoàn thành PA#4 từ các kiểm tra riêng lẻ.
+## 10. Việc còn lại trước khi nộp
 
+- Kiểm tra `marking.env` với merchant sandbox đã dùng và đính kèm riêng ngoài ZIP.
+- Bổ sung ngày và link từng câu trả lời PO.
+- Chạy lại từ bản sao sạch của phiên bản cuối, chạy từng nhóm ví dụ API từ seed mới và kiểm tra nội dung ZIP.
+- Rà bí mật trong toàn bộ lịch sử Git và các nhánh; kiểm tra lại thứ tự commit test/code cho từng quy tắc.
+- Thử thêm các nhánh mất đăng nhập khi quay về VNPay, hết hạn, gửi lại kết quả và restart trong lúc thanh toán. Các test local đã có, nhưng chưa thử đầy đủ những nhánh này trên sandbox.
+
+Luồng chính trên cùng booking đã được thử thành công, gồm đóng trang rồi tiếp tục thanh toán, upload ảnh, trả 70% và nhận ảnh (C15). Lượt kiểm tra bản sao sạch tại 7180ab6 đạt 225 test backend; sau khi thêm tiếp tục thanh toán, lượt triển khai ghi nhận 230/230 backend và 20/20 frontend đạt. Cần chạy lại bản sao sạch sau các thay đổi cuối.
 
 ## Tiếp tục giao dịch VNPay đang chờ — 23/12/2026
 
@@ -549,8 +594,15 @@ API chỉ đọc PostgreSQL trong snapshot nhất quán, trả `session`, `booki
 
 Không cần migration: migration 001 đã lưu checkout_url và các trường bất biến. Server đối chiếu URL lưu với merchant/reference/amount/currency/thời điểm/IP/order/return URL trước khi trả. Dữ liệu cũ thiếu URL hoặc không khớp trả `checkoutUrl: null`, `resumeUnavailableReason: checkout-unavailable`; tiếp tục bị chặn đến khi phiên hết hạn, không âm thầm tạo phiên mới. URL đã xử lý/hết hạn/không đủ điều kiện/cần đối soát cũng bị ẩn. Trình duyệt đóng hoặc mất mạng không ghi nhận cổng thất bại. URL GET chỉ là snapshot; callback vẫn quyết định kết quả khi có race, expiry hoặc settlement sau GET.
 
-Đã đối chiếu [tài liệu PAY chính thức](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html) qua web search (mở trực tiếp bằng công cụ gặp lỗi); giữ nguyên reference, CreateDate/ExpireDate của request đã lưu. Không có bằng chứng VNPay bảo đảm chấp nhận mọi lần mở lại; cần kiểm tra thực tế với merchant sandbox. Không thêm QueryDR/webhook, do đó giao dịch thu tiền nhưng không có browser return vẫn cần đối soát ngoài luồng.
+Đã đối chiếu [tài liệu PAY chính thức](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html) qua web search (mở trực tiếp bằng công cụ gặp lỗi); giữ nguyên reference, CreateDate/ExpireDate của request đã lưu. Thao tác đóng trang rồi mở lại giao dịch đã được thử thành công với merchant của nhóm (C15). Không thêm QueryDR/webhook, do đó giao dịch thu tiền nhưng không có browser return vẫn cần đối soát ngoài luồng.
 
-Kiểm tra: từ server dùng Node 22.24.0, `node --test --test-concurrency=1 test/payments.test.js test/payment-callback.test.js`; từ client chạy `node --test test/*.test.mjs`, `npm run lint`, `npm run build`. Test HTTP dùng PostgreSQL riêng theo test-support/database-url.js, không reset development DB. Test mới kiểm tra cọc/70%, URL và timestamp bất biến, snapshot mọi bảng không đổi, tạo lại app/pool, quyền, checkout trùng, legacy/hết hạn/processed/held deposit/reconciliation và timestamp tie. Frontend có test controller cho reload, recheck trước điều hướng, multi-tab 409, double click, lỗi mạng/retry và trạng thái đổi. Test sử dụng khóa kiểm soát cục bộ, không phải nghiệm thu VNPay sandbox thật; chưa thử trình duyệt cho chức năng tiếp tục trong lượt này.
+Kiểm tra: từ server dùng Node 22.24.0, `node --test --test-concurrency=1 test/payments.test.js test/payment-callback.test.js`; từ client chạy `node --test test/*.test.mjs`, `npm run lint`, `npm run build`. Test HTTP dùng PostgreSQL riêng theo test-support/database-url.js, không reset development DB. Test mới kiểm tra cọc/70%, URL và timestamp bất biến, snapshot mọi bảng không đổi, tạo lại app/pool, quyền, checkout trùng, legacy/hết hạn/processed/held deposit/reconciliation và timestamp tie. Frontend có test controller cho reload, recheck trước điều hướng, multi-tab 409, double click, lỗi mạng/retry và trạng thái đổi. Test thanh toán dùng khóa local. Kết quả thử thủ công trên sandbox nằm ở C15.
 
-Kết quả cuối lượt triển khai: toàn bộ backend 230/230 trên Node 22.24.0; frontend 20/20, ESLint, production build và git diff --check đạt. Chưa nghiệm thu mở lại giao dịch VNPay sandbox thật hoặc UI browser trong lượt này.
+Kết quả cuối lượt triển khai: toàn bộ backend 230/230 trên Node 22.24.0; frontend 20/20, ESLint, production build và git diff --check đạt. Kết quả thử trên trình duyệt được bổ sung ở C15.
+
+
+### C15 — Thử toàn bộ quy trình trên một booking
+
+Nguyễn Hoàng Nam đã tự thử và xác nhận thành công quy trình trên cùng một booking: tạo booking, thanh toán cọc, thực hiện công việc, upload và chọn ảnh, trả 70%, rồi nhận ảnh. Trong quá trình thử đã đóng trang và dùng **Tiếp tục thanh toán** để mở lại giao dịch đang chờ.
+
+Kết quả này được ghi theo xác nhận của Nam. Lần kiểm tra C14 trước đó dùng nhiều booking seed; lần thử này đi xuyên suốt trên một booking. Các nhánh lỗi sandbox và restart trong lúc thanh toán vẫn cần thử riêng.
