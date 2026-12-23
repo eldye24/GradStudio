@@ -2686,3 +2686,158 @@ Báo cáo cuối cần nêu:
 - Tests/build/lint/checker thực sự đã chạy.
 - Ảnh trước/sau và đường dẫn báo cáo.
 - Phần chưa kiểm tra hoặc còn giới hạn.
+
+
+## Prompt 25:
+Hãy triển khai chức năng “Tiếp tục thanh toán” cho giao dịch VNPay đang chờ và còn hạn trong codebase GradStudio hiện tại.
+
+Mục tiêu: khi khách đã mở một giao dịch cọc 30% hoặc thanh toán 70%, sau đó đóng trang VNPay và quay lại GradStudio, khách có thể tiếp tục chính giao dịch đó. Không bắt khách chờ hết hạn và không tạo giao dịch mới.
+
+1. Đọc và kiểm tra trước khi sửa
+
+Đọc:
+- AGENT.md.
+- PA4-rubric-express-back-end.md.
+- docs/api/README.md.
+- docs/api/06-payments.md và các contract liên quan.
+- BACKEND.md, FRONTEND.md.
+- Code checkout, payment session, VNPay và BookingCheckout.jsx.
+- Các test hiện có liên quan đến thanh toán.
+
+Kiểm tra git status và giữ nguyên các thay đổi đang có của người dùng. Không ghi đè, reset hoặc gom chúng vào commit của nhiệm vụ này.
+
+Đối chiếu hành vi hiện tại với quyết định PO:
+- Mỗi booking và cùng đợt thanh toán chỉ được có một giao dịch đang chờ còn hạn.
+- Yêu cầu tạo giao dịch mới khi đã có giao dịch còn hạn phải trả 409, kèm thông báo và thời điểm hết hạn, kể cả khi chọn cổng khác.
+- Giao diện cho khách tiếp tục giao dịch cũ.
+- Đóng tab hoặc mất mạng không làm giao dịch tự thất bại.
+- Hủy/thất bại chỉ được ghi nhận từ kết quả cổng đã được server xác minh.
+- Thời hạn nội bộ phải khớp thời hạn đã gửi sang cổng.
+
+2. Hành vi cần đạt
+
+Khi booking có giao dịch phù hợp đang chờ và còn hạn:
+- Hiển thị nút “Tiếp tục thanh toán”.
+- Hiển thị thời điểm hết hạn dễ hiểu theo giờ Việt Nam.
+- Bấm nút sẽ mở lại giao dịch VNPay cũ.
+- Không tạo thêm payment session hoặc mã tham chiếu.
+- Không gia hạn thời điểm hết hạn.
+- Reload trang hoặc khởi động lại backend không làm mất khả năng tiếp tục.
+
+Áp dụng cho cả:
+- Cọc 30%.
+- Phần còn lại 70%.
+
+Khi giao dịch đã hết hạn:
+- Không cung cấp đường dẫn tiếp tục.
+- Hiển thị trạng thái/thông báo phù hợp.
+- Cho phép tạo giao dịch mới nếu booking vẫn đủ điều kiện theo contract.
+
+Khi giao dịch đã thành công hoặc thất bại:
+- Không cung cấp đường dẫn tiếp tục.
+- Đọc lại trạng thái booking/session để hiển thị hành động phù hợp.
+- Không cho đóng cọc lại nếu khoản cọc đã được nhận và bảo lưu do trùng lịch.
+
+Nếu người dùng thao tác từ nhiều tab:
+- Backend vẫn ngăn tạo thêm giao dịch đang chờ.
+- Khi checkout trả PENDING_PAYMENT_BLOCK, giao diện có thể đọc lại giao dịch đang chờ và cho tiếp tục.
+- Không tự động lặp yêu cầu checkout vô hạn.
+
+3. Thiết kế API và lưu dữ liệu
+
+Trước khi triển khai:
+- Xác định API hiện có có thể trả thông tin giao dịch đang chờ và đường dẫn tiếp tục hay chưa.
+- Ưu tiên mở rộng endpoint phù hợp hiện có; chỉ thêm endpoint nếu có lý do rõ ràng.
+- Cập nhật contract và mục Changes trước, rồi commit riêng.
+- Ghi rõ request, response, quyền truy cập, điều kiện trạng thái, thời hạn và các lỗi.
+
+Việc tiếp tục phải sử dụng dữ liệu giao dịch đã lưu bền vững:
+- Giữ nguyên reference, số tiền, merchant, thời điểm tạo và thời điểm hết hạn.
+- Không dựng giao dịch mới bằng thời gian hiện tại.
+- Không phụ thuộc bộ nhớ của process hoặc URL chỉ được giữ ở frontend.
+- Nếu cần bổ sung schema, thêm migration mới, không sửa migration đã áp dụng.
+- Không lộ merchant secret hoặc dữ liệu bí mật trong API/log.
+
+Chọn cách lưu hoặc tái tạo đường dẫn checkout dựa trên kiến trúc hiện tại và tài liệu tích hợp đã xác minh. Giải thích lựa chọn và giới hạn tương thích với các session cũ chưa có đủ dữ liệu; không tự đoán thông tin còn thiếu.
+
+Nếu session cũ không thể tiếp tục an toàn, trả trạng thái/lỗi được tài liệu hóa, không âm thầm tạo một giao dịch thay thế.
+
+4. Quyền truy cập và tính nhất quán
+
+- Chỉ Customer sở hữu booking mới được lấy thông tin để tiếp tục thanh toán.
+- Không có token trả 401.
+- Sai role hoặc sai chủ sở hữu trả 403/404 theo contract.
+- Không cho thay đổi số tiền, phase, reference hoặc deadline qua request.
+- Giữ nguyên các quy tắc settlement, xác minh kết quả và chống áp dụng lặp hiện có.
+- Không gọi cổng thanh toán để chủ động hủy giao dịch.
+- Không thêm QueryDR, webhook hay thư viện mới nếu không thực sự cần cho chức năng này.
+
+Xử lý trường hợp session đổi trạng thái trong lúc giao diện đang mở. Không tuyên bố một URL đảm bảo thanh toán được nếu giao dịch đã được xử lý hoặc hết hạn sau thời điểm server trả response; backend vẫn phải kiểm tra kết quả theo quy tắc hiện có.
+
+5. Quy trình test trước
+
+Tuân thủ quy trình của AGENT.md:
+- Sửa contract trước nếu cần và commit.
+- Viết test HTTP cho hành vi mới.
+- Chạy test và chứng minh thất bại đúng nguyên nhân.
+- Commit test đang thất bại.
+- Sau đó mới viết implementation.
+- Không sửa assertion, contract hay seed chỉ để làm test đạt.
+- Không dựng lại lịch sử test-first sau khi hoàn thành.
+- Sau mỗi bước kiểm tra git diff -- server/test và các test frontend liên quan.
+
+Test tối thiểu cần chứng minh:
+a. Chủ booking tiếp tục được phiên cọc còn hạn.
+b. Chủ booking tiếp tục được phiên 70% còn hạn.
+c. Reference, amount, createdAt và expiresAt không đổi sau khi tiếp tục nhiều lần.
+d. Không tăng số session hoặc ghi thêm tác dụng phụ không mong muốn.
+e. Khả năng tiếp tục tồn tại sau khi tạo lại app/pool hoặc restart phù hợp với test hiện có.
+f. Không tiếp tục được phiên hết hạn/thành công/thất bại.
+g. Không tiếp tục được phiên của người khác hoặc bằng role không hợp lệ.
+h. Checkout trùng vẫn trả 409, có deadline, và không tạo session thứ hai.
+i. Giao diện xử lý PENDING_PAYMENT_BLOCK bằng cách cho tiếp tục phiên hiện có.
+j. Reload trang vẫn hiển thị đúng hành động.
+k. Lỗi API/mất mạng có thông báo và cho thử lại, không gửi checkout lặp vô hạn.
+l. Không làm hỏng cọc bảo lưu, thanh toán 70%, xử lý kết quả lặp và các nhánh hết hạn hiện có.
+
+Test dùng PostgreSQL riêng, không reset database phát triển. Không dùng thanh toán giả làm bằng chứng đã thử VNPay sandbox thật.
+
+6. Giao diện
+
+Thay thông báo hiện tại trong BookingCheckout.jsx:
+“Không thể khôi phục URL qua API hiện tại… chờ hết hạn rồi thử lại.”
+
+Bằng luồng sử dụng được:
+- Có phiên còn hạn: “Tiếp tục thanh toán”.
+- Có thời điểm hết hạn rõ ràng.
+- Có loading, lỗi và retry.
+- Chặn bấm lặp khi request đang chạy.
+- Dùng tiếng Việt dễ hiểu, không đưa chi tiết API hoặc mã lỗi nội bộ vào nội dung chính dành cho khách.
+- Giữ cách gọi /api tương đối và xử lý 401 dùng chung.
+- Giữ phong cách giao diện hiện tại, không thay theme hoặc thêm thư viện.
+
+7. Kiểm chứng và tài liệu
+
+Sau khi triển khai:
+- Chạy test liên quan trước.
+- Chạy toàn bộ backend tests bằng Node 22.
+- Chạy frontend tests, lint và build.
+- Cập nhật client/dist theo quy tắc repository.
+- Kiểm tra git diff --check.
+- Nếu thử trình duyệt, dùng database/storage riêng và tránh chiếm hoặc dừng server người dùng đang chạy.
+
+Cập nhật:
+- BACKEND.md: API, cách kiểm tra và giới hạn.
+- FRONTEND.md: luồng tiếp tục thanh toán.
+- AI-LOG.md: công cụ, yêu cầu, thay đổi, lỗi thực tế, kiểm tra.
+- Không ghi đã nghiệm thu sandbox nếu chưa thực sự thử.
+
+Kết thúc báo cáo:
+- Đã thay đổi gì và các file chính.
+- Cách sử dụng “Tiếp tục thanh toán”.
+- API đã thêm/sửa.
+- Migration hoặc giới hạn đối với session cũ.
+- Kết quả test và kiểm tra thực tế.
+- Phần nào còn chưa kiểm chứng.
+
+Thực hiện đến khi chức năng hoàn chỉnh trong phạm vi trên. Nếu phát hiện mâu thuẫn yêu cầu hoặc thiếu dữ liệu bắt buộc để tiếp tục giao dịch cũ, nêu rõ bằng chứng và điểm bị chặn; không tự đổi quy tắc nghiệp vụ.
