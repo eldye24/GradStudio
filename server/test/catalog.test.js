@@ -78,6 +78,19 @@ test('public catalog HTTP contract with isolated real PostgreSQL fixtures', { ti
       'INSERT INTO gradstudio.reviews VALUES ($1,$2,$3,$4,$5,$6)',
       [r.id,r.packageName === summary.name ? summary.id : second.id,r.customerName,r.rating,r.comment,r.createdAt]);
 
+    await t.test('S3 real catalog returns 200 and expected data without granting cross-origin access', async () => {
+      const baseline = await request(app).get('/api/catalog/services').expect(200).expect('Content-Type', /json/);
+      assert.deepEqual(baseline.body.services.map(service => service.id), ['srv_a', 'srv_z', 'srv_empty']);
+      assert.equal(baseline.body.services[0].packages.find(pkg => pkg.id === summary.id).price, 1800000);
+      for (const origin of ['http://attacker.example', 'null']) {
+        const response = await request(app).get('/api/catalog/services')
+          .set('Origin', origin).expect(200).expect('Content-Type', /json/);
+        assert.deepEqual(response.body, baseline.body);
+        assert.equal(response.headers['access-control-allow-origin'], undefined);
+        assert.equal(response.headers['access-control-allow-credentials'], undefined);
+      }
+    });
+
     await t.test('services projects only contract fields, prices, packages and exact filters', async () => {
       const another = { ...summary, id:'pkg_a', name:'Another', durationMinutes:60, makeupIncluded:false,
         editedPhotoLimit:10, price:101, depositAmount:30, includes:[] };
