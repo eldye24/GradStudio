@@ -163,6 +163,7 @@ Every `4xx` and `5xx` response across `/api` returns the following single JSON e
 | 23 | `POST` | `/api/bookings/{bookingId}/confirm-delivery` | `Customer` | G9 | `05-bookings.md` |
 | 24 | `POST` | `/api/payments/checkout` | `Customer` | G7, G9 | `06-payments.md` |
 | 25 | `POST` | `/api/payments/callback` | `Customer` (owner resolved by signed VNPay reference; active account) | G7, G9 | `06-payments.md` |
+| 25a | `GET` | `/api/payments/pending/{bookingId}/{phase}` | `Customer` (booking owner only) | G7, G9 | `06-payments.md` |
 | 26 | `GET` | `/api/payments/{sessionId}` | `Customer`, `Admin` | G7, G9, G10 | `06-payments.md` |
 | 27 | `GET` | `/api/reminders` | `Customer`, `Admin` | G7 | `07-reminders.md` |
 | 28 | `GET` | `/api/staff/tasks` | `Staff` | G8 | `08-staff.md` |
@@ -227,6 +228,8 @@ Acceptance update (2026-12-23): the implementer confirmed the real VNPay sandbox
 ---
 
 ## Changes
+
+- 2026-12-23 — Register owner-only pending payment discovery/resume; persisted URL, unchanged deadline and documented legacy limitations in 06.
 
 - 2026-12-23 — Record implementer-confirmed VNPay sandbox deposit/final-payment completion and link its evidence scope; no API behavior or schema changes.
 

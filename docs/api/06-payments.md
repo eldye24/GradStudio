@@ -517,6 +517,27 @@ Allowed: active owner Customer or active Admin. Required non-empty path ID; no b
 
 Return session fields sessionId, bookingId, phase, amount, currency, status, failureReason, expiresAt, processedAt plus all seven provider/reconciliation fields under checkout; top-level bookingStatus and depositHeldReason. Callback session fields are the same except currency/expiry may be omitted as in the earlier callback schema, and callback adds relative redirectUrl. Errors: 400 invalid ID, 401 invalid/missing JWT or inactive account, 403 owner/role, 404 unknown session, all in README envelope.
 
+## `GET /api/payments/pending/{bookingId}/{phase}`
+
+Read-only discovery/resume for an active Customer owning the booking. The existing session lookup requires a session ID that is unavailable after returning to the booking in a fresh tab; adding this scoped endpoint avoids exposing checkout links through Admin-readable booking/session APIs. Existing endpoints keep their shapes and permissions.
+
+Request: non-empty bookingId, phase exactly `deposit` or `final`; no query/body and no editable amount, reference, dates or provider. Missing/invalid JWT or inactive account: 401 UNAUTHORIZED; wrong role/owner: 403 FORBIDDEN; missing booking: 404 NOT_FOUND; invalid path/query: 400 VALIDATION_ERROR. Responses use `Cache-Control: private, no-store`.
+
+200 response: `{ "session": null, "bookingStatus": "Chờ cọc 30%", "depositHeldReason": null, "canCheckout": true }` when no attempt exists. Otherwise session is the newest attempt for the requested phase (createdAt DESC, id DESC), with all GET-session fields plus `createdAt`, `checkoutUrl` (string or null), and `resumeUnavailableReason` (null or the codes below). canCheckout requires the existing phase eligibility, no unexpired pending session on the booking (including another phase/provider), and no reconciliation risk. Held deposits never allow another deposit.
+
+For an eligible, unprocessed, unexpired pending VNPay session, return its exact persisted checkout_url; reason null. Repeated reads/restart never sign again, renew expiry, create sessions, write evidence or change booking state. Preserve reference, amount, merchant and original timestamps. Return null URL and reason `expired`, `processed`, `ineligible`, `reconciliation-required`, or `checkout-unavailable` otherwise. Expiry is real now >= expiresAt; keep the existing derived Thất bại/timeout projection for expired unprocessed attempts. A pending legacy session with missing/invalid/inconsistent persisted PAY URL returns `checkout-unavailable`, canCheckout false until expiry; never infer missing values or silently replace it. No migration: schema 001 already persists checkout_url, merchant, amount, reference, creation/expiry and IP. Only the booking owner receives a continuation URL; Admin session reads remain unchanged.
+
+Example after creating deposit in Example 4, within expiry:
+
+```http
+GET /api/payments/pending/GS-1024/deposit HTTP/1.1
+Authorization: Bearer {{token:linh}}
+```
+
+200 returns the same sessionId/providerTxnRef/amount/createdAt/expiresAt and byte-for-byte checkoutUrl from Example 4, resumeUnavailableReason null, canCheckout false. Substitute GS-1023/final after Example 14 to resume 70%. Re-read on page load, before navigating and after PENDING_PAYMENT_BLOCK. Never automatically retry POST checkout. A URL is a snapshot, not a promise: expiry or settlement may happen after GET; existing server verification/settlement remains authoritative. Browser close/network loss is not verified failure. This browser-return architecture cannot discover a capture that never returns to the server.
+
+The stored URL approach follows the [official PAY field specification](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html) for the original reference and GMT+7 CreateDate/ExpireDate; provider acceptance of reopening a specific attempt still needs an actual merchant sandbox test. Do not claim this read proves provider acceptance.
+
 ## Independent examples and evidence boundary
 
 Run the fresh-seed logins/inquiry/proposal/acceptance/booking prerequisites at the start of this file. Examples 1–3 need no gateway transaction. Checkout needs actual configured merchant credentials; return templates need **actual captured raw VNPay queries**. Placeholders denote captured data, never values to submit literally or fake VNPay signatures. Wrong-amount/merchant/reference fixtures below are explicitly isolated negative scenarios, not the sequential main flow or sandbox-success proof. Success of both phases must be verified separately through real sandbox payments; seeded historic payments and controlled local signatures do not prove R8.
@@ -1209,6 +1230,8 @@ On 2026-12-23 the implementer confirmed the VNPay sandbox integration complete a
 - Verify capture after expiry/cancellation/ineligible phase goes to reconciliation without duplicate charge/slot/job/reminder; offline refund workflow remains outside this API.
 
 ## Changes
+
+- 2026-12-23 — Add owner-only persisted pending-session discovery/resume, explicit legacy/state limits and read-only retry flow; preserve checkout 409/deadline and existing session/Admin response.
 
 - 2026-12-23 — Record implementer-confirmed sandbox completion for deposit and final payment; retain regression checks and distinguish manual acceptance from local fixtures. No endpoint or payment-rule changes.
 
