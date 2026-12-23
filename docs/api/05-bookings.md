@@ -536,12 +536,17 @@ Content-Type: application/json
       "retoucherStaffId": "usr_tuan",
       "retoucherStaffName": "Tuấn"
     },
-    "originalRequest": { "date": "2026-10-24", "startTime": "09:00", "changeReason": "Mai bận 08:00–12:00" },
+    "originalRequest": {
+      "date": "2026-10-24",
+      "startTime": "09:00",
+      "changeReason": "Mai bận 08:00–12:00"
+    },
     "previewPhotos": [],
     "selectedPhotoIds": [],
     "finalFileUrl": null,
-    "createdAt": "2026-10-18T02:20:00Z",
-    "updatedAt": "2026-10-18T02:20:00Z"
+    "createdAt": "2026-10-23T07:00:00Z",
+    "updatedAt": "2026-10-23T07:00:00Z",
+    "paymentReconciliation": []
   }
 }
 ```
@@ -1037,8 +1042,22 @@ Content-Type: application/json
   "booking": {
     "id": "GS-1027",
     "bookingCode": "GS-1027",
-    "status": "Đã đặt lịch",
+    "conversationId": "conv_1027",
+    "proposalId": "prop_1027_1",
+    "customerId": "usr_linh",
+    "customerName": "Nguyễn Thúy Linh",
+    "customerEmail": "linh@gradstudio.test",
+    "packageId": "pkg_grad_premium",
+    "packageName": "Gói Tốt nghiệp Premium",
+    "serviceType": "Tốt nghiệp cá nhân",
+    "durationMinutes": 120,
+    "editedPhotoLimit": 30,
     "soLuongNguoi": null,
+    "extras": {
+      "makeup": true,
+      "costume": false
+    },
+    "status": "Đã đặt lịch",
     "paymentSummary": {
       "totalAmount": 1800000,
       "depositPercent": 30,
@@ -1066,9 +1085,17 @@ Content-Type: application/json
         "staffName": "Tuấn",
         "roomId": "room_b",
         "roomName": "Phòng B"
-      }
+      },
+      "retoucherStaffId": "usr_tuan",
+      "retoucherStaffName": "Tuấn"
     },
-    "updatedAt": "2026-10-19T04:00:00Z"
+    "originalRequest": null,
+    "previewPhotos": [],
+    "selectedPhotoIds": [],
+    "finalFileUrl": null,
+    "createdAt": "2026-10-18T02:00:00Z",
+    "updatedAt": "2026-10-23T07:00:00Z",
+    "paymentReconciliation": []
   }
 }
 ```
@@ -1606,6 +1633,8 @@ Booking status is not an editable field. Server-controlled status supplied along
 ---
 
 ## Changes
+
+- Contract-check review — Include the full booking projection and paymentReconciliation in success responses; no API rule changed.
 
 - 2026-12-22 — PATCH/reschedule and POST/cancel may receive the shared 503 RESOURCE_BUSY envelope with Retry-After: 2 when an ongoing reminder or another transaction holds a required lock for over 2 seconds. No booking mutation is committed by the refused request; retry explicitly after the holder finishes. Successful and business-conflict responses remain unchanged.
 

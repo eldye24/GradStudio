@@ -486,15 +486,28 @@ Content-Type: application/json
       "customerEmail": "linh@gradstudio.test",
       "status": "Chưa trả lời",
       "inquiry": {
+        "extras": [
+          "makeup"
+        ],
         "packageId": "pkg_grad_premium",
         "packageName": "Gói Tốt nghiệp Premium",
         "serviceType": "Tốt nghiệp cá nhân",
+        "soLuongNguoi": null,
         "preferredDate": "2026-10-24",
-        "preferredStartTime": "09:00",
-        "extras": ["makeup"],
-        "soLuongNguoi": null
+        "preferredStartTime": "09:00"
       },
       "lastMessagePreview": "Chào studio, mình muốn đặt Gói Tốt nghiệp Premium ngày 24/10/2026 lúc 09:00 có kèm make-up ạ.",
+      "bookingId": null,
+      "updatedAt": "2026-10-23T07:00:00Z"
+    },
+    {
+      "id": "conv_1021",
+      "customerId": "usr_customer2",
+      "customerName": "Customer 2",
+      "customerEmail": "customer2@gradstudio.test",
+      "status": "Chưa trả lời",
+      "inquiry": null,
+      "lastMessagePreview": "Mình muốn tư vấn gói chân dung.",
       "bookingId": null,
       "updatedAt": "2026-10-18T02:00:00Z"
     }
@@ -1132,6 +1145,8 @@ Content-Type: application/json
 
 ## Changes
 
+- Contract-check review — Show both list entries, including null inquiry; supply the missing response for the second inquiry prerequisite.
+
 - 2026-12-13 — Correct fixed-APP_NOW latest-message routing by specifying persisted append-order comparison when timestamps tie, instead of conversation-ID comparison. Clarify malformed percent/UTF-8 path IDs as field-specific 400 VALIDATION_ERROR, with self-contained examples using only this file's logins. These clarify existing routing/validation promises; no schema, seed or booking change is required.
 
 - 2026-12-13 — Team-authorized clarification: refuse reopening an accepted, unbooked conversation when the same customer has another open unbooked thread, with 409 INVALID_STATE_TRANSITION and no changes to either thread, proposals, messages or counters. Preserve the one-open-thread constraint without closing/merging conversations; specify both serial outcomes for concurrent inquiry routing and proposal replacement. Added a self-contained alternative example below, using only this file's fresh-seed prerequisites. No booking endpoint or schema change is authorized by this clarification.
@@ -1156,6 +1171,57 @@ Content-Type: application/json
   "preferredStartTime": "14:00",
   "extras": ["makeup"],
   "initialMessage": "Mình muốn hỏi thêm một buổi chụp khác."
+}
+```
+
+```http
+HTTP/1.1 201 Created
+Content-Type: application/json
+
+{
+  "routedToExisting": false,
+  "conversation": {
+    "id": "conv_1026",
+    "customerId": "usr_linh",
+    "customerName": "Nguyễn Thúy Linh",
+    "customerEmail": "linh@gradstudio.test",
+    "status": "Chưa trả lời",
+    "inquiry": {
+      "packageId": "pkg_grad_premium",
+      "packageName": "Gói Tốt nghiệp Premium",
+      "serviceType": "Tốt nghiệp cá nhân",
+      "preferredDate": "2026-10-26",
+      "preferredStartTime": "14:00",
+      "extras": [
+        "makeup"
+      ],
+      "soLuongNguoi": null
+    },
+    "bookingId": null,
+    "createdAt": "2026-10-18T02:00:00Z",
+    "updatedAt": "2026-10-18T02:00:00Z"
+  },
+  "message": {
+    "id": "msg_01",
+    "conversationId": "conv_1026",
+    "senderId": "usr_linh",
+    "senderName": "Nguyễn Thúy Linh",
+    "senderRole": "Customer",
+    "type": "booking_inquiry",
+    "content": "Mình muốn hỏi thêm một buổi chụp khác.",
+    "createdAt": "2026-10-18T02:00:00Z",
+    "inquiry": {
+      "packageId": "pkg_grad_premium",
+      "packageName": "Gói Tốt nghiệp Premium",
+      "serviceType": "Tốt nghiệp cá nhân",
+      "preferredDate": "2026-10-26",
+      "preferredStartTime": "14:00",
+      "extras": [
+        "makeup"
+      ],
+      "soLuongNguoi": null
+    }
+  }
 }
 ```
 

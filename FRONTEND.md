@@ -25,7 +25,7 @@ Configure the Express backend on localhost:3001 following [BACKEND.md](BACKEND.m
 
 Nếu đổi origin/cổng truy cập, cần đăng nhập lại. Luồng thanh toán được mô tả bên dưới.
 
-## Tài khoản demo
+## Demo accounts — Tài khoản demo
 
 | Name in examples | Role | E-mail | Password |
 |---|---|---|---|

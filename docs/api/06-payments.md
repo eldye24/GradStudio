@@ -333,12 +333,17 @@ Content-Type: application/json
       "retoucherStaffId": "usr_tuan",
       "retoucherStaffName": "Tuấn"
     },
-    "originalRequest": { "date": "2026-10-24", "startTime": "09:00", "changeReason": "Mai bận 08:00–12:00" },
+    "originalRequest": {
+      "date": "2026-10-24",
+      "startTime": "09:00",
+      "changeReason": "Mai bận 08:00–12:00"
+    },
     "previewPhotos": [],
     "selectedPhotoIds": [],
     "finalFileUrl": null,
-    "createdAt": "2026-10-18T02:20:00Z",
-    "updatedAt": "2026-10-18T02:20:00Z"
+    "createdAt": "2026-10-23T07:00:00Z",
+    "updatedAt": "2026-10-23T07:00:00Z",
+    "paymentReconciliation": []
   }
 }
 ```
@@ -527,14 +532,23 @@ Request: non-empty bookingId, phase exactly `deposit` or `final`; no query/body 
 
 For an eligible, unprocessed, unexpired pending VNPay session, return its exact persisted checkout_url; reason null. Repeated reads/restart never sign again, renew expiry, create sessions, write evidence or change booking state. Preserve reference, amount, merchant and original timestamps. Return null URL and reason `expired`, `processed`, `ineligible`, `reconciliation-required`, or `checkout-unavailable` otherwise. Expiry is real now >= expiresAt; keep the existing derived Thất bại/timeout projection for expired unprocessed attempts. A pending legacy session with missing/invalid/inconsistent persisted PAY URL returns `checkout-unavailable`, canCheckout false until expiry; never infer missing values or silently replace it. No migration: schema 001 already persists checkout_url, merchant, amount, reference, creation/expiry and IP. Only the booking owner receives a continuation URL; Admin session reads remain unchanged.
 
-Example after creating deposit in Example 4, within expiry:
+### Executable discovery before checkout
+
+After the booking prerequisites, before Example 4:
 
 ```http
 GET /api/payments/pending/GS-1024/deposit HTTP/1.1
 Authorization: Bearer {{token:linh}}
 ```
 
-200 returns the same sessionId/providerTxnRef/amount/createdAt/expiresAt and byte-for-byte checkoutUrl from Example 4, resumeUnavailableReason null, canCheckout false. Substitute GS-1023/final after Example 14 to resume 70%. Re-read on page load, before navigating and after PENDING_PAYMENT_BLOCK. Never automatically retry POST checkout. A URL is a snapshot, not a promise: expiry or settlement may happen after GET; existing server verification/settlement remains authoritative. Browser close/network loss is not verified failure. This browser-return architecture cannot discover a capture that never returns to the server.
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"session":null,"bookingStatus":"Chờ cọc 30%","depositHeldReason":null,"canCheckout":true}
+```
+
+After Example 4, repeat this GET manually: compare the exact session ID, URL and timestamps with checkout; resumeUnavailableReason must be null and canCheckout false. The tool does not capture session IDs or run provider interactions. The manual checks below remain required.
 
 The stored URL approach follows the [official PAY field specification](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html) for the original reference and GMT+7 CreateDate/ExpireDate; provider acceptance of reopening a specific attempt still needs an actual merchant sandbox test. Do not claim this read proves provider acceptance.
 
@@ -720,13 +734,15 @@ Content-Type: application/json
 
 ### Example 6 — Foreign session lookup is refused
 
-```http
+Manual check: use the real captured session/provider result. These text blocks are not sent by contract-check, which only expands token placeholders. Keep the stated success/refusal checks.
+
+```text
 GET /api/payments/{{session:deposit}} HTTP/1.1
 Authorization: Bearer {{token:customer2}}
 
 ```
 
-```http
+```text
 HTTP/1.1 403 Forbidden
 Content-Type: application/json
 
@@ -741,15 +757,17 @@ Content-Type: application/json
 
 ### Example 7 — Owner reads unchanged pending session
 
+Manual check: use the real captured session/provider result. These text blocks are not sent by contract-check, which only expands token placeholders. Keep the stated success/refusal checks.
+
 Run within real expiry, before applying a provider result.
 
-```http
+```text
 GET /api/payments/{{session:deposit}} HTTP/1.1
 Authorization: Bearer {{token:linh}}
 
 ```
 
-```http
+```text
 HTTP/1.1 200 OK
 Content-Type: application/json
 
@@ -843,9 +861,11 @@ Content-Type: application/json
 
 ### Example 10 — Actual signed failed deposit
 
+Manual check: use the real captured session/provider result. These text blocks are not sent by contract-check, which only expands token placeholders. Keep the stated success/refusal checks.
+
 Use the first deposit session from Example 4 and obtain a genuine provider-observed failure, e.g. ResponseCode 51/TransactionStatus 02. Submit its complete raw query. If the sandbox cannot generate that failure case, record the limitation; do not fabricate provider fields or reinterpret an unrelated transaction. The response below assumes that observed pair.
 
-```http
+```text
 POST /api/payments/callback HTTP/1.1
 Authorization: Bearer {{token:linh}}
 Content-Type: application/json
@@ -855,7 +875,7 @@ Content-Type: application/json
 }
 ```
 
-```http
+```text
 HTTP/1.1 200 OK
 Content-Type: application/json
 
@@ -884,9 +904,11 @@ Content-Type: application/json
 
 ### Example 11 — New attempt, then actual signed cancellation
 
+Manual check: use the real captured session/provider result. These text blocks are not sent by contract-check, which only expands token placeholders. Keep the stated success/refusal checks.
+
 After the failed attempt, create a **new** checkout/reference. Use VNPay's cancel action, capture ResponseCode 24 and its actual definitive unsuccessful TransactionStatus (do not invent it), then submit. Cancellation of an attempt does not cancel the booking.
 
-```http
+```text
 POST /api/payments/checkout HTTP/1.1
 Authorization: Bearer {{token:linh}}
 Content-Type: application/json
@@ -897,7 +919,7 @@ Content-Type: application/json
 }
 ```
 
-```http
+```text
 HTTP/1.1 201 Created
 Content-Type: application/json
 
@@ -925,7 +947,7 @@ Content-Type: application/json
 }
 ```
 
-```http
+```text
 POST /api/payments/callback HTTP/1.1
 Authorization: Bearer {{token:linh}}
 Content-Type: application/json
@@ -935,7 +957,7 @@ Content-Type: application/json
 }
 ```
 
-```http
+```text
 HTTP/1.1 200 OK
 Content-Type: application/json
 
@@ -964,9 +986,11 @@ Content-Type: application/json
 
 ### Example 12 — New attempt, then actual signed deposit success
 
+Manual check: use the real captured session/provider result. These text blocks are not sent by contract-check, which only expands token placeholders. Keep the stated success/refusal checks.
+
 Create another distinct checkout. Actually pay on VNPay; both captured codes must be 00 and resources still free. No success flag is submitted.
 
-```http
+```text
 POST /api/payments/checkout HTTP/1.1
 Authorization: Bearer {{token:linh}}
 Content-Type: application/json
@@ -977,7 +1001,7 @@ Content-Type: application/json
 }
 ```
 
-```http
+```text
 HTTP/1.1 201 Created
 Content-Type: application/json
 
@@ -1005,7 +1029,7 @@ Content-Type: application/json
 }
 ```
 
-```http
+```text
 POST /api/payments/callback HTTP/1.1
 Authorization: Bearer {{token:linh}}
 Content-Type: application/json
@@ -1015,7 +1039,7 @@ Content-Type: application/json
 }
 ```
 
-```http
+```text
 HTTP/1.1 200 OK
 Content-Type: application/json
 
@@ -1044,9 +1068,11 @@ Content-Type: application/json
 
 ### Example 13 — Repeat identical signed success
 
+Manual check: use the real captured session/provider result. These text blocks are not sent by contract-check, which only expands token placeholders. Keep the stated success/refusal checks.
+
 Repeat the exact query, including after restart/original expiry. Verify JWT/account/signature again. Return the stored result (same processedAt) and do not duplicate financial records, reservations, jobs or reminders.
 
-```http
+```text
 POST /api/payments/callback HTTP/1.1
 Authorization: Bearer {{token:linh}}
 Content-Type: application/json
@@ -1056,7 +1082,7 @@ Content-Type: application/json
 }
 ```
 
-```http
+```text
 HTTP/1.1 200 OK
 Content-Type: application/json
 
@@ -1085,9 +1111,11 @@ Content-Type: application/json
 
 ### Example 14 — Actual final checkout and signed 70% success
 
+Manual check: use the real captured session/provider result. These text blocks are not sent by contract-check, which only expands token placeholders. Keep the stated success/refusal checks.
+
 GS-1023's selection was saved in Example 3 in this file. Create the final session now and actually pay within its 15 real minutes; do not reuse an expired session or a deposit result. Booking stays confirmed until Nhận ảnh.
 
-```http
+```text
 POST /api/payments/checkout HTTP/1.1
 Authorization: Bearer {{token:linh}}
 Content-Type: application/json
@@ -1098,7 +1126,7 @@ Content-Type: application/json
 }
 ```
 
-```http
+```text
 HTTP/1.1 201 Created
 Content-Type: application/json
 
@@ -1126,7 +1154,7 @@ Content-Type: application/json
 }
 ```
 
-```http
+```text
 POST /api/payments/callback HTTP/1.1
 Authorization: Bearer {{token:linh}}
 Content-Type: application/json
@@ -1136,7 +1164,7 @@ Content-Type: application/json
 }
 ```
 
-```http
+```text
 HTTP/1.1 200 OK
 Content-Type: application/json
 
@@ -1165,9 +1193,11 @@ Content-Type: application/json
 
 ### Example 15 — Isolated signed merchant/transaction binding refusals
 
+Manual check: use the real captured session/provider result. These text blocks are not sent by contract-check, which only expands token placeholders. Keep the stated success/refusal checks.
+
 These are separate negative scenarios, not different outcomes to force onto Example 12. Tampering with merchant/reference without a valid new checksum first fails signature verification. Only an otherwise verified return reaches binding errors; use clearly labelled isolated local negative fixtures when the real sandbox cannot supply one, without claiming capture success.
 
-```http
+```text
 POST /api/payments/callback HTTP/1.1
 Authorization: Bearer {{token:linh}}
 Content-Type: application/json
@@ -1177,7 +1207,7 @@ Content-Type: application/json
 }
 ```
 
-```http
+```text
 HTTP/1.1 400 Bad Request
 Content-Type: application/json
 
@@ -1195,7 +1225,7 @@ Content-Type: application/json
 }
 ```
 
-```http
+```text
 POST /api/payments/callback HTTP/1.1
 Authorization: Bearer {{token:linh}}
 Content-Type: application/json
@@ -1205,7 +1235,7 @@ Content-Type: application/json
 }
 ```
 
-```http
+```text
 HTTP/1.1 409 Conflict
 Content-Type: application/json
 
@@ -1230,6 +1260,10 @@ On 2026-12-23 the implementer confirmed the VNPay sandbox integration complete a
 - Verify capture after expiry/cancellation/ineligible phase goes to reconciliation without duplicate charge/slot/job/reminder; offline refund workflow remains outside this API.
 
 ## Changes
+
+- Contract-check review — Separate provider/session-dependent manual checks from runnable examples; do not send unresolved placeholders or fabricate signatures. Add runnable pending discovery before checkout.
+
+- Contract-check review — Include the full booking projection and paymentReconciliation in success responses; no API rule changed.
 
 - 2026-12-23 — Prioritize the active pending attempt in discovery; consecutive attempts may share the same second and UUID ordering does not establish creation order.
 

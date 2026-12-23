@@ -240,6 +240,7 @@ Content-Type: application/json
     },
     {
       "id": "task_1027_edit",
+      "taskType": "editing",
       "bookingId": "GS-1027",
       "bookingCode": "GS-1027",
       "customerName": "Nguyễn Thúy Linh",
@@ -513,10 +514,27 @@ Successful response: 200 with the actual stored bytes and the detected `image/jp
 
 ### Example — Owner opens uploaded PNG
 
-Capture `{{photo:uploaded}}` and its URL from the upload in this file. The response body below denotes binary bytes, not a JSON string.
+Manual binary check: capture `{{photo:uploaded}}` and its URL from the upload in this file. The response body below denotes binary bytes, not a JSON string.
+
+```text
+GET /api/bookings/GS-1027/previews/{{photo:uploaded}} HTTP/1.1
+Authorization: Bearer {{token:linh}}
+```
+
+```text
+HTTP/1.1 200 OK
+Content-Type: image/png
+Cache-Control: private, no-store
+
+<stored PNG bytes from preview-sample.png>
+```
+
+### Executable binary read from the seed
+
+This positive control uses the existing GS-1023 preview, so no generated ID needs substitution. The manual uploaded-image check above still compares the newly uploaded bytes.
 
 ```http
-GET /api/bookings/GS-1027/previews/{{photo:uploaded}} HTTP/1.1
+GET /api/bookings/GS-1023/previews/prv_01 HTTP/1.1
 Authorization: Bearer {{token:linh}}
 ```
 
@@ -524,8 +542,6 @@ Authorization: Bearer {{token:linh}}
 HTTP/1.1 200 OK
 Content-Type: image/png
 Cache-Control: private, no-store
-
-<stored PNG bytes from preview-sample.png>
 ```
 
 ### Example — Missing token and other customer cannot open the same image
@@ -594,15 +610,10 @@ Content-Type: application/json
 
 Run from the repository root. Reuse the same request with (1) a file of 5,242,881 bytes and (2) HTML bytes named photo.jpg declared image/jpeg. The preparation commands below make this file independent of unprovided negative-input fixtures. The third case, a genuine JPEG with filename ../../index.js, must succeed under a generated safe storage name, with an image Content-Type when read through the protected route. The limits and real-file-signature check apply to every file in a batch; rejection adds no files/metadata and leaves the previous valid upload intact.
 
-Prepare the two negative input files locally before the following curl requests (shell input preparation only; neither file is committed or used as seed data):
+The tool generates the oversized file from `{{file:gradstudio-oversize.png:5242881B}}`. For manual curl, replace that placeholder with a local 5,242,881-byte file. The disguised-image request uses repository Markdown bytes named photo.jpg with MIME image/jpeg. It must be refused just like disguised HTML. No shell preparation is needed for the tool.
 
 ```sh
-head -c 5242881 /dev/zero > /tmp/gradstudio-oversize.png
-printf '%s' '<!doctype html><html><body>not an image</body></html>' > /tmp/gradstudio-photo.html
-```
-
-```sh
-curl -i -X POST 'http://localhost:3001/api/bookings/GS-1027/previews'   -H 'Authorization: Bearer {{token:tuan}}'   -F 'photos=@/tmp/gradstudio-oversize.png;type=image/png'
+curl -i -X POST 'http://localhost:3001/api/bookings/GS-1027/previews'   -H 'Authorization: Bearer {{token:tuan}}'   -F 'photos=@{{file:gradstudio-oversize.png:5242881B}};type=image/png'
 ```
 
 ```http
@@ -615,7 +626,7 @@ Content-Type: application/json
 A 400 with the same envelope is also permitted for this size refusal. For disguised HTML:
 
 ```sh
-curl -i -X POST 'http://localhost:3001/api/bookings/GS-1027/previews'   -H 'Authorization: Bearer {{token:tuan}}'   -F 'photos=@/tmp/gradstudio-photo.html;filename=photo.jpg;type=image/jpeg'
+curl -i -X POST 'http://localhost:3001/api/bookings/GS-1027/previews'   -H 'Authorization: Bearer {{token:tuan}}'   -F 'photos=@client/README.md;filename=photo.jpg;type=image/jpeg'
 ```
 
 ```http
@@ -696,6 +707,8 @@ Content-Type: application/json
 The two earlier accepted previews remain; the refused upload adds nothing.
 
 ## Changes
+
+- Contract-check review — Include editing taskType. Mark the generated-ID binary read as manual. Use generated oversized bytes and repository non-image bytes instead of unexecuted /tmp setup.
 
 - 2026-12-16 — User-provided clarification (no public citation supplied): while a final (70%) session is pending and unexpired by real time, neither completed make-up nor completed photography may move away from Hoàn thành. Return 409 PENDING_PAYMENT_BLOCK with expiresAt in the message. Expired/failed sessions no longer impose this temporary guard; permanent TASK_LOCKED rules still apply.
 

@@ -227,7 +227,17 @@ Acceptance update (2026-12-23): the implementer confirmed the real VNPay sandbox
 
 ---
 
+## Running contract-check
+
+Start Express on a dedicated test database and run each file with `--only`, reseeding and restarting between files. Do not run against the development database. The tool reads the English `Demo accounts` heading in FRONTEND.md; that heading retains its Vietnamese label alongside it.
+
+Executable `http` and curl blocks are checked automatically. Requests requiring captured provider results, generated IDs or a JWT retained before an account lock are labelled manual and fenced as `text`. They remain required checks: follow their instructions and compare the stated responses. The tool cannot capture arbitrary response values or interact with VNPay. Never replace a genuine payment result with a fabricated signature.
+
+Binary success examples omit their body so the tool compares status rather than trying to parse image bytes as JSON. A separate manual check compares the uploaded bytes. Generated file placeholders are tool input; replace them with a local path when using curl yourself.
+
 ## Changes
+
+- Contract-check review — Document per-file isolation, automatic versus manual checks and token-table discovery; no endpoints or business rules removed.
 
 - 2026-12-23 — Register owner-only pending payment discovery/resume; persisted URL, unchanged deadline and documented legacy limitations in 06.
 

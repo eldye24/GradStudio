@@ -343,15 +343,15 @@ Content-Type: application/json
 
 ### Example — locked Admin's previously issued JWT is refused
 
-Run after the preceding status Example sets active false. This checks account state, not token-signature tampering.
+Manual check: retain the token from the preceding login before locking. The tool cannot capture that token or sign in again after locking. Run after the preceding status Example sets active false. This checks account state, not token-signature tampering.
 
-```http
+```text
 GET /api/auth/me HTTP/1.1
 Authorization: Bearer {{token:quan}}
 
 ```
 
-```http
+```text
 HTTP/1.1 401 Unauthorized
 Content-Type: application/json
 
@@ -585,6 +585,8 @@ Content-Type: application/json
 ---
 
 ## Changes
+
+- Contract-check review — Keep the locked-new-Admin JWT check as a manual request using the previously captured token; the tool cannot resolve token:quan from an earlier response.
 
 - 2026-12-23 — Limit new Admin passwords to 72 UTF-8 bytes to reject inputs bcrypt would truncate. The minimum and login validation for existing accounts stay the same.
 
