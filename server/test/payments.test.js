@@ -234,6 +234,59 @@ test('R3 R8 S1 S4 checkout and lookup on isolated PostgreSQL (local signatures, 
       await pool.query("UPDATE gradstudio.payment_sessions SET status='Thất bại',failure_reason='provider review',reconciliation_reason='provider-review-required' WHERE id=$1",[s.sessionId]);
       const r=(await get(s.sessionId).expect(200)).body.session; assert.equal(r.failureReason,'provider review'); assert.equal(r.reconciliationReason,'provider-review-required');
     });
+    const resume=(phase='deposit',name='linh',target=app)=>call('get','/pending/GS-1023/'+phase,undefined,name,target);
+    await t.test('R8 S4 resume deposit/final persists exact URL and timestamps across repeated reads and new pool',async()=>{
+      for(const phase of ['deposit','final']) {
+        await reset(); if(phase==='final') await finalReady();
+        const s=await session({bookingId:'GS-1023',phase}), before=await snapshot();
+        const verify=r=>{
+          assert.equal(r.headers['cache-control'],'private, no-store');
+          assert.equal(r.body.canCheckout,false); assert.equal(r.body.session.resumeUnavailableReason,null);
+          for(const key of ['sessionId','providerTxnRef','amount','createdAt','expiresAt','checkoutUrl']) assert.equal(r.body.session[key],s[key],key);
+        };
+        verify(await resume(phase).expect(200)); verify(await resume(phase).expect(200));
+        const newPool=createPool({databaseUrl});
+        try {verify(await resume(phase,'linh',createApp({pool:newPool,config})).expect(200));} finally {await newPool.end();}
+        for(const name of ['customer2','thao','staff3','superadmin']) await resume(phase,name).expect(403);
+        await resume(phase,null).expect(401); await resume('other').expect(400);
+        await call('get','/pending/missing/'+phase).expect(404);
+        await call('get','/pending/GS-1023/'+phase+'?amount=1').expect(400);
+        const duplicate=await checkout({bookingId:'GS-1023',phase,provider:'other'}).expect(409);
+        assert.equal(duplicate.body.error.code,'PENDING_PAYMENT_BLOCK'); assert.ok(duplicate.body.error.message.includes(s.expiresAt));
+        assert.deepEqual(await snapshot(),before);
+      }
+    });
+    await t.test('R8 resume handles empty, expired, processed, legacy and held deposit without replacing attempts',async()=>{
+      let r=await resume().expect(200); assert.equal(r.body.session,null); assert.equal(r.body.canCheckout,true);
+      const s=await session();
+      for(const url of ['', 'https://evil.test/',s.checkoutUrl.replace('vnp_Amount=54000000','vnp_Amount=1'),s.checkoutUrl.replace('vnp_TxnRef=','vnp_TxnRef=changed')]) {
+        await pool.query('UPDATE gradstudio.payment_sessions SET checkout_url=$2 WHERE id=$1',[s.sessionId,url]);
+        const before=await snapshot(); r=await resume().expect(200);
+        assert.equal(r.body.session.checkoutUrl,null); assert.equal(r.body.session.resumeUnavailableReason,'checkout-unavailable'); assert.equal(r.body.canCheckout,false);
+        assert.deepEqual(await snapshot(),before);
+      }
+      await pool.query('UPDATE gradstudio.payment_sessions SET checkout_url=$2 WHERE id=$1',[s.sessionId,s.checkoutUrl]);
+      await age(s.sessionId); let before=await snapshot(); r=await resume().expect(200);
+      assert.equal(r.body.session.checkoutUrl,null); assert.equal(r.body.session.resumeUnavailableReason,'expired'); assert.equal(r.body.canCheckout,true);
+      assert.deepEqual(await snapshot(),before);
+      const next=await session(); assert.notEqual(next.sessionId,s.sessionId);
+      for(const status of ['Đã thanh toán','Thất bại']) {
+        await fixtureResult(next.sessionId,{status}); before=await snapshot(); r=await resume().expect(200);
+        assert.equal(r.body.session.checkoutUrl,null); assert.equal(r.body.session.resumeUnavailableReason,'processed'); assert.deepEqual(await snapshot(),before);
+      }
+      await finalReady(); await pool.query("UPDATE gradstudio.bookings SET status='Chờ cọc 30%' WHERE id='GS-1023'");
+      r=await resume().expect(200); assert.equal(r.body.canCheckout,false); assert.equal(r.body.depositHeldReason,'schedule-taken-by-other-booking');
+      await checkout().expect(409).then(r=>assert.equal(r.body.error.code,'DUPLICATE_PAYMENT'));
+    });
+    await t.test('R8 pending reconciliation and changed booking eligibility suppress continuation',async()=>{
+      const s=await session();
+      await pool.query("UPDATE gradstudio.bookings SET status='Đã hủy',cancel_reason='isolated test cancellation' WHERE id='GS-1023'");
+      let r=await resume().expect(200); assert.equal(r.body.session.checkoutUrl,null); assert.equal(r.body.session.resumeUnavailableReason,'ineligible');
+      await pool.query("UPDATE gradstudio.bookings SET status='Chờ cọc 30%' WHERE id='GS-1023'");
+      await pool.query('UPDATE gradstudio.payment_sessions SET reconciliation_required=true WHERE id=$1',[s.sessionId]);
+      r=await resume().expect(200); assert.equal(r.body.session.checkoutUrl,null); assert.equal(r.body.canCheckout,false);
+      assert.equal(r.body.session.resumeUnavailableReason,'reconciliation-required');
+    });
     await t.test('R8 insert/update forced failures roll back expiry retirement and insert together, then recover',async()=>{
       const s=await session(); await age(s.sessionId);
       for(const operation of ['INSERT','UPDATE']) {
