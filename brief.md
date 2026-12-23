@@ -2443,3 +2443,246 @@ Báo cáo cuối:
 - Những phần còn thiếu theo rubric.
 
 Hoàn thành phạm vi G11 và các kiểm chứng liên quan trước khi kết thúc.
+
+## Prompt 24:
+Đóng vai Senior Product Designer kiêm Senior Frontend Engineer. Hãy rà soát và hoàn thiện toàn bộ giao diện để tinh tế, hiện đại, có bản sắc và sử dụng thuận tiện trên desktop/mobile.
+
+1. ĐỌC VÀ XÁC ĐỊNH PHẠM VI
+
+Đọc:
+- AGENT.md và các quy tắc dự án liên quan.
+- PA3-rubric-react-front-end.pdf.
+- GradStudio-final-project-brief.md.
+- FRONTEND.md.
+- docs/api/README.md và những endpoint liên quan đến phần frontend cần chỉnh.
+
+Giữ nguyên TOÀN BỘ PA4:
+- Backend Express, API contract và các quy tắc nghiệp vụ.
+- Đăng nhập, AuthContext, Bearer token và phân quyền.
+- VNPay checkout/callback và cách xử lý kết quả thanh toán.
+- Endpoint ảnh preview riêng tư, kiểm tra quyền và tải ảnh có Bearer.
+- Điều kiện tạo booking, xác nhận lịch, thanh toán, chọn ảnh và giao/nhận ảnh.
+
+Chỉ dùng PA3 để đối chiếu các yêu cầu liên quan đến giao diện:
+- Responsive.
+- Semantic HTML.
+- Điều hướng.
+- Biểu mẫu và thông báo lỗi.
+- Loading/error/retry/empty.
+- Khả năng sử dụng và tính nhất quán.
+
+Không sửa ngược dự án thành phiên bản PA3:
+- Không đưa thanh toán mô phỏng trở lại luồng PA4.
+- Không nới kiểm tra URL ảnh hoặc phân quyền để tương thích mock cũ.
+- Nếu mock PA3 khác contract PA4, ghi rõ khác biệt và phạm vi kiểm tra.
+- Không thay mock, contract, seed hoặc test chỉ để làm kết quả kiểm tra đạt.
+
+2. KIỂM TRA GIAO DIỆN BẰNG PLAYWRIGHT
+
+Mở http://localhost:4173 bằng Playwright.
+
+Trước khi sửa phần còn bất hợp lý:
+- Chụp ảnh desktop và mobile.
+- Xem trực tiếp bố cục, tiêu đề, chữ, khoảng trắng và nút bấm.
+- Chỉ ra cụ thể những điểm còn đơn điệu hoặc giống template mặc định.
+- Phân biệt nhận xét thẩm mỹ với lỗi sử dụng hoặc lỗi CSS thực tế.
+
+Kiểm tra đủ các nhóm màn hình:
+- Trang chủ/catalogue.
+- Đăng nhập và 404.
+- Khách hàng: chat, lịch chụp, chi tiết, gallery, kết quả thanh toán.
+- Admin: danh sách/chi tiết hội thoại, lịch và đặt chỗ, danh sách/chi tiết booking.
+- Staff: danh sách và chi tiết công việc.
+- Superadmin: tài khoản Admin và cài đặt.
+
+Dùng tài khoản demo đúng vai trò. Không thêm bộ chuyển vai trò hoặc demo controls vào sản phẩm.
+
+3. HOÀN THIỆN NGÔN NGỮ THIẾT KẾ
+
+Tiếp nối hướng thiết kế đã chọn:
+- Nền giấy ấm, màu olive, đường viền nhẹ.
+- Giảm bóng đổ và các thẻ bo góc lặp lại không cần thiết.
+- Giữ serif cho những phần giới thiệu phù hợp.
+- Dùng sans-serif rõ ràng cho giao diện nghiệp vụ.
+- Không thay đổi bảng màu hoặc bố cục đã tốt chỉ để tạo cảm giác “làm mới”.
+
+Tạo nhịp thị giác rõ ràng giữa:
+- Hero.
+- Dịch vụ và giá.
+- Gallery.
+- Đánh giá.
+- Các khu vực quản trị và biểu mẫu.
+
+4. SỬA PHÔNG VÀ PHÂN CẤP CHỮ
+
+- Kiểm tra đầy đủ dấu tiếng Việt ở chữ thường, chữ đậm và chữ nghiêng.
+- Dùng bộ Noto Sans/Noto Serif đã có trong dự án.
+- Không phụ thuộc Google Fonts/CDN lúc chạy.
+- Giữ giấy phép phông đi kèm.
+- Không để fallback làm một từ bị trộn nhiều phông.
+
+Tiêu đề:
+- Mỗi màn hình có đúng một H1.
+- Không bỏ cấp heading hoặc đặt H2 trước H1.
+- Tiêu đề trang nghiệp vụ dùng sans-serif khoảng 26–32px, đậm vừa.
+- Tiêu đề trang giới thiệu có thể dùng serif lớn hơn.
+- Bảo đảm dấu không bị cắt và tiêu đề dài không gây tràn ngang.
+
+5. SỬA SPACING VÀ CĂN LỀ
+
+- Kiểm tra CSS reset và thứ tự layer của Tailwind.
+- Không để reset ghi đè mt-*, mb-*, space-y-* hoặc cỡ chữ utility ngoài ý muốn.
+- Đo computed styles khi có nghi ngờ, không chỉ nhìn source code.
+- Tiêu đề và mô tả trong thẻ cần khoảng cách rõ, khoảng 8px.
+- Các nhóm thông tin cần khoảng cách phù hợp, thường 16–24px.
+
+Thống nhất trục căn lề:
+- Nhãn ngữ cảnh trang.
+- Tiêu đề.
+- Nội dung chính.
+- Header và footer.
+
+Có thể thu hẹp biểu mẫu bên trong khung chung, nhưng không để mỗi trang bắt đầu ở một trục khác nhau thiếu chủ đích.
+
+6. PHÂN CẤP NÚT VÀ HÀNH ĐỘNG
+
+- Nút chính như lưu/tạo/gửi: nền olive, tương phản tốt.
+- Nút phụ như làm mới/quay lại/đóng: viền nhẹ hoặc dạng text phù hợp.
+- Hủy booking/khóa tài khoản: thể hiện tính nguy hiểm bằng chữ đỏ và vị trí riêng.
+- Không làm mọi nút có cùng mức độ nổi bật.
+- Chữ nút chính khoảng 14px, tránh chữ nhỏ trong một nút quá lớn.
+- Nút và liên kết đứng riêng phải có vùng bấm tối thiểu 44px ở mobile.
+- Có trạng thái hover, focus-visible, disabled và pending rõ ràng.
+- Không cho gửi trùng trong lúc request đang chạy.
+- Hành động dùng button; điều hướng dùng Link hoặc a có href thật.
+- Không có liên kết href="#" dẫn đến đâu cũng không có.
+
+7. TỐI ƯU NỘI DUNG VÀ MOBILE
+
+Thẻ gói chụp:
+- Không lặp cùng một giá ở hai nơi.
+- Làm nổi bật giá chính và đơn vị.
+- Giá, gói, dịch vụ thêm và nội dung nghiệp vụ phải lấy từ API.
+- Không giả định response tóm tắt có trường mà contract không cung cấp.
+- Hiển thị dịch vụ thêm từ endpoint chi tiết gói đã có trong contract.
+- Có đường dẫn tư vấn phù hợp.
+
+Đánh giá:
+- Hiển thị trước ba đánh giá.
+- Có nút xem thêm/thu gọn.
+- aria-expanded và aria-controls phù hợp.
+
+Mobile:
+- Menu, nút và khoảng trắng phải được tổ chức riêng.
+- Không chỉ thu nhỏ nguyên bố cục desktop.
+- Không cắt chữ, nhãn lịch, biểu mẫu hoặc nội dung quan trọng.
+- Không có phần tử nổi che nội dung.
+
+8. TỐI ƯU HỘI THOẠI QUẢN TRỊ
+
+- Cho khu vực chat chiếm ưu thế.
+- Tách “Trò chuyện” và “Lịch & đặt chỗ” để biểu mẫu không kéo dài màn hình chat.
+- Vẫn truy cập được đầy đủ kiểm tra trùng lịch, đề xuất giờ, tạo booking và lịch tài nguyên.
+- Không xóa hoặc thay đổi các bước nghiệp vụ.
+- Giữ nội dung tin nhắn nháp và dữ liệu biểu mẫu khi đổi tab.
+- Tab có ngữ nghĩa truy cập phù hợp và hỗ trợ bàn phím: trái/phải, Home/End.
+- Trên mobile, các tab và nội dung phải rõ ràng, không tràn ngang.
+
+9. THÊM HIỆU ỨNG ĐỘNG CÓ CHỦ ĐÍCH
+
+Thêm hoặc rà lại các hiệu ứng nhẹ:
+- Hero xuất hiện.
+- Section vào vùng nhìn.
+- Hover thẻ dịch vụ và ảnh.
+- Phản hồi mũi tên/nút.
+- Chuyển tab.
+- Mở hộp thoại.
+
+Yêu cầu:
+- Ưu tiên CSS và IntersectionObserver có sẵn.
+- Không thêm thư viện animation nếu chưa cần.
+- Chuyển động ngắn, tiết chế; không trang trí chạy vô hạn.
+- Không làm dịch chuyển bố cục hoặc cản thao tác.
+- Nội dung không phụ thuộc vào animation mới được hiển thị.
+- Không giấu nội dung mãi khi observer không chạy.
+- Cleanup observer khi component unmount.
+- Hỗ trợ prefers-reduced-motion: reduce:
+  tắt animation, transition và smooth scrolling.
+- Không dùng hiệu ứng cho trạng thái disabled gây hiểu nhầm nút còn hoạt động.
+
+10. KIỂM TRA THEO YÊU CẦU GIAO DIỆN PA3
+
+Kiểm tra đúng ba chiều rộng:
+- 360px.
+- 768px.
+- 1280px.
+
+Với từng màn hình liên quan:
+- Không có horizontal scroll.
+- Không có trường nhập hoặc nội dung vượt viewport.
+- Có landmarks phù hợp và đúng một main/H1.
+- Không bỏ cấp heading.
+- Mọi input có visible label.
+- Lỗi theo trường nối với input bằng aria-describedby/aria-invalid.
+- Có thể thao tác bằng bàn phím.
+- Vùng bấm mobile đạt tối thiểu 44px.
+- Mở URL trực tiếp và reload vẫn hoạt động.
+- Signed-out vào trang được bảo vệ phải đi đến đăng nhập và trở về route phù hợp.
+- Vai trò sai bị chặn; logout xóa phiên.
+
+Trạng thái dữ liệu:
+- Loading khi API chậm.
+- Error kèm retry.
+- Empty rõ ràng.
+- Retry phục hồi tại chỗ, không cần reload cả trang.
+- Không tự polling hoặc gửi request lặp khi không cần.
+- Input đã nhập được giữ sau lỗi.
+- Phản hồi 400 được ánh xạ vào đúng trường.
+- Submit hai lần khi pending chỉ gửi một request.
+
+Có thể dùng mock normal/slow/error/empty hoặc fault injection biệt lập để kiểm tra trạng thái giao diện, nhưng không coi chúng là bằng chứng nghiệp vụ PA4 hoặc giao dịch sandbox thật.
+
+11. VERIFICATION
+
+- Chạy các frontend tests hiện có phù hợp với thay đổi.
+- Chạy ESLint.
+- Build lại client/dist.
+- Chạy git diff --check.
+- Không làm yếu, xóa, skip hoặc sửa assertion chỉ để test đạt.
+- Kiểm tra không có thay đổi ngoài phạm vi ở docs/api, mock, server hoặc tests backend.
+
+Dùng Nu Html Checker/W3C checker trên HTML sau khi React render của bản production:
+- Không chỉ kiểm tra dist/index.html rỗng.
+- Không dùng Vite dev HTML thay cho production.
+- Sửa lỗi/cảnh báo semantic hợp lệ.
+- Ghi rõ công cụ, kết quả thực tế và giới hạn nếu checker không chạy được.
+
+Chụp lại ảnh desktop/mobile sau khi sửa:
+- Xem ảnh để kiểm tra thực tế.
+- Ảnh bàn giao phải ở trạng thái animation đã hoàn tất hoặc tắt animation khi chụp.
+- Kiểm tra chuyển động và reduced motion riêng.
+
+Không seed/reset database development hoặc thực hiện thanh toán thật để kiểm tra hiệu ứng.
+Các kiểm tra có thay đổi dữ liệu phải dùng môi trường biệt lập.
+
+12. TÀI LIỆU VÀ BÀN GIAO
+
+Cập nhật tài liệu trong phạm vi cần thiết:
+- FRONTEND.md: thay đổi giao diện, API thực sự được gọi, thư viện và cách kiểm tra.
+- PA3_FRONTEND_AUDIT.md: tiêu chí giao diện, bằng chứng và giới hạn.
+- brief.md: prompt thực tế và các xác nhận phạm vi.
+- AI-LOG.md: công cụ, thay đổi, lỗi thực tế phát hiện được và kết quả kiểm tra.
+
+Không:
+- Bịa kết quả test, lỗi, quyết định Product Owner hoặc lịch sử Git.
+- Tự nâng điểm self-assessment.
+- Gọi kiểm tra giao diện là nghiệm thu toàn bộ G1–G11.
+- Tuyên bố đạt toàn bộ PA3 khi mới kiểm tra phần UI.
+- Thay đổi toàn bộ PA4 để đáp ứng mock PA3 cũ.
+
+Báo cáo cuối cần nêu:
+- Những gì đã sửa và lý do.
+- Những yêu cầu giao diện PA3 đã được xác minh.
+- Tests/build/lint/checker thực sự đã chạy.
+- Ảnh trước/sau và đường dẫn báo cáo.
+- Phần chưa kiểm tra hoặc còn giới hạn.
