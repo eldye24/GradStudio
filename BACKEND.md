@@ -1,6 +1,6 @@
 # GradStudio — Backend PA#4
 
-Tài liệu vận hành và kiểm chứng trạng thái backend hiện tại. API contract nằm trong [docs/api/README.md](docs/api/README.md); quy tắc làm việc nằm trong [AGENT.md](AGENT.md). Prompt và nhật ký sử dụng AI được lưu riêng tại `brief.md` và `AI-LOG.md`.
+Hướng dẫn chạy và kiểm tra backend PA#4. API contract nằm trong [docs/api/README.md](docs/api/README.md); quy tắc làm việc nằm trong [AGENT.md](AGENT.md). Prompt và nhật ký sử dụng AI được lưu riêng tại `brief.md` và `AI-LOG.md`.
 
 ## 1. Thành viên
 
@@ -13,8 +13,8 @@ Tài liệu vận hành và kiểm chứng trạng thái backend hiện tại. A
 ### Môi trường và cấu trúc
 
 - Node.js 22, Express 5, JavaScript ES modules; PostgreSQL 17, kết nối qua `pg`.
-- `server/src/app.js` tạo ứng dụng; `server/src/server.js` kiểm tra kết nối DB và mở cổng trên `0.0.0.0` theo `PORT`.
-- `server/src/config/env.js` tập trung đọc cấu hình; routes, services, middleware và data access nằm trong `server/src/`.
+- `src/app.js` tạo ứng dụng; `src/server.js` kiểm tra kết nối DB và mở cổng trên `0.0.0.0` theo `PORT`.
+- `src/config/env.js` tập trung đọc cấu hình; routes, services, middleware và data access nằm trong `src/`.
 - Schema nằm trong `server/db/migrations/`; dữ liệu mẫu nằm trong `server/db/fixtures/`; test nằm trong `server/test/`.
 - Endpoint hiện có: auth (01), catalog (02), chat/proposals (03), schedule (04), booking (05), payment checkout/callback/session (06), GET reminders và SMTP command (07), Staff list/update và upload/đọc preview riêng tư G8 (08), quản lý tài khoản Admin và cài đặt Superadmin (09). Booking bao gồm chọn ảnh, đổi/hủy và giao nhận ảnh. Các giới hạn kiểm chứng và thông tin còn thiếu được liệt kê ở mục 10.
 
@@ -56,7 +56,7 @@ Test dùng PostgreSQL thật, tự chuẩn bị schema/fixture và không cần 
 | `PORT` | Cổng HTTP, số nguyên 1–65535; mặc định 3001 nếu thiếu. API dưới `/api`. |
 | `DATABASE_URL` | Bắt buộc; URL PostgreSQL gồm host và tên database, nguồn duy nhất để kết nối DB. Thay credential placeholder trước khi chạy. |
 | `JWT_SECRET` | Bắt buộc, không rỗng hoặc chỉ khoảng trắng; không có secret mặc định. |
-| `UPLOAD_DIR` | Seed và API dùng chung thư mục private; đường dẫn tương đối tính từ `server/`, mặc định runtime `uploads`, phải ngoài `server/src/` (kiểm tra cả realpath). Seed yêu cầu khai báo biến, dùng namespace `gradstudio-managed/`; API dùng `batch-<random>/` và tên file UUID. Không expose static. |
+| `UPLOAD_DIR` | Seed và API dùng chung thư mục private; đường dẫn tương đối tính từ `server/`, mặc định runtime `uploads`, phải ngoài `src/` (kiểm tra cả realpath). Seed yêu cầu khai báo biến, dùng namespace `gradstudio-managed/`; API dùng `batch-<random>/` và tên file UUID. Không expose static. |
 | `APP_NOW` | Timestamp ISO có offset, ví dụ `2026-10-23T14:00:00+07:00`; dùng cho timestamp chat/proposal/booking và due/sentAt reminder. Bỏ trống dùng thời gian thật. Attempt audit dùng clock_timestamp thực; JWT và createdAt/expiresAt/processedAt của payment dùng thời gian thực; schedule không cấm ngày quá khứ/cùng ngày. |
 | `VNP_TMN_CODE` | Mã merchant sandbox được cấp, đúng 8 ký tự chữ/số; checkout snapshot vào session. Điền credential thật chỉ trong `.env` cục bộ. |
 | `VNP_HASH_SECRET` | Khóa HMAC-SHA512 server-only, giữ nguyên UTF-8 được cấp, không fallback. Không đưa vào URL, JSON hoặc log. |
@@ -74,7 +74,7 @@ Không có CORS middleware nên không đọc `CORS_ORIGIN`. SMTP được đọ
 
 Lỗi dùng chung envelope `{ "error": { "code": "...", "message": "...", "details": [] } }`; lỗi theo field có `{field,message}` trong `details`. JSON hỏng trả 400, JSON vượt 100 KiB trả 413, route không tồn tại trả 404; lỗi nội bộ không trả stack trace. Startup kiểm tra DB trước khi listen; SIGINT/SIGTERM đóng HTTP và pool có thời hạn.
 
-Client gọi `/api` tương đối. Vite dev/preview hiện proxy tới `http://localhost:3001`; chạy Express ở cổng này và không chạy mock chiếm cùng cổng. Từ `client/`, chạy dev bằng `npm.cmd run dev`, hoặc build/preview bằng `npm.cmd run build` rồi `npm.cmd run preview`; mở `http://localhost:4173`. Cả dev và preview dùng cổng 4173 với `strictPort: true`, không chạy đồng thời; nếu cổng bận, Vite báo lỗi và không tự chuyển cổng. Không tự dừng process khác đang chiếm cổng. Phiên đăng nhập ở localhost:5173 không được chia sẻ với localhost:4173; cần đăng nhập lại. Luồng thanh toán frontend được mô tả trong FRONTEND.md; các API nghiệp vụ chưa có được liệt kê ở mục 10.
+Client gọi `/api` tương đối. Vite dev/preview hiện proxy tới `http://localhost:3001`; chạy Express ở cổng này và không chạy mock chiếm cùng cổng. Từ `client/`, chạy dev bằng `npm.cmd run dev`, hoặc build/preview bằng `npm.cmd run build` rồi `npm.cmd run preview`; mở `http://localhost:4173`. Cả dev và preview dùng cổng 4173 với `strictPort: true`, không chạy đồng thời; nếu cổng bận, Vite báo lỗi và không tự chuyển cổng. Không tự dừng process khác đang chiếm cổng. Phiên đăng nhập ở localhost:5173 không được chia sẻ với localhost:4173; cần đăng nhập lại. Luồng thanh toán frontend được mô tả trong FRONTEND.md; các việc còn lại được ghi ở mục 10.
 
 ## 3. Tài khoản demo
 
@@ -124,12 +124,25 @@ Tiền lưu số nguyên VND; ngày/giờ lịch theo `Asia/Ho_Chi_Minh`, giờ 
 
 ## 5. Quy tắc và cách kiểm chứng
 
-Chạy `npm test` từ `server/`. Các kiểm tra C1–C13 nằm trong mục 5 theo thứ tự. Mỗi kiểm tra bắt đầu độc lập từ seed mới; thực hiện các request prerequisite trong contract được dẫn trước khi kiểm tra. C14 ghi bằng chứng trình duyệt và restart, không thay thế các request kiểm tra độc lập. Đường dẫn src/ và tên file test trong bảng lần lượt tương đối với server/ và server/test/.
+Mỗi kiểm tra C1–C13 bắt đầu bằng seed mới, không chạy nối tiếp trên dữ liệu của kiểm tra trước. Dừng server trước khi seed rồi khởi động lại. Dùng base URL `http://localhost:3001`. Đường dẫn `src/` và file test trong bảng tính từ `server/` và `server/test/`.
+
+Các request có `{{token:ten}}` dùng JWT thật lấy từ đăng nhập tài khoản tương ứng ở mục 3. Thay placeholder trước khi gửi; không gửi nguyên dấu ngoặc. Phản hồi lỗi dùng dạng `{ "error": { "code": "...", "message": "...", "details": [] } }`.
+
+```http
+POST /api/auth/login HTTP/1.1
+Content-Type: application/json
+
+{"email":"linh@gradstudio.test","password":"password123"}
+```
+
+Kỳ vọng 200; lưu trường `token` thành `{{token:linh}}`. Đăng nhập các vai trò khác bằng cùng request và đổi email.
+
+Bảng dưới dẫn tới các bước kiểm tra ngay sau bảng. Test tự động chạy bằng `npm test` trên database riêng theo mục 2.
 
 | Quy tắc | Nơi thực thi / trạng thái hiện tại | Test chứng minh | Request hoặc kiểm tra |
 | --- | --- | --- | --- |
 | R1 — Trùng lịch | `src/services/schedule.js`, `src/db/schedule.js`; chat dùng lại kiểm tra này. Kiểm tra từng người/phòng với khoảng nửa mở; chờ cọc/hủy không chặn lịch, reservation đã xác nhận có chặn. | `schedule.test.js`: `R1 Mai at 09:00 and contract example 1 name the busy interval and include the afternoon alternative`; `R1 confirmed booking intervals block, waiting/cancelled do not; exclusion affects only its booking`. | C1; các ví dụ độc lập trong contract 04. |
-| R2 — Khách đồng ý trước tạo booking | `src/services/bookings.js`, `src/db/bookings.js`; `src/services/bookings.js`, `src/db/bookings.js`: proposal active accepted, conversation duy nhất; transaction theo lock order customer/conversation/proposal của chat. | `bookings.test.js`: `R2 R3 S1 S4 booking create/read on isolated PostgreSQL`. `bookings.test.js`: pending/rejected/expired/foreign proposal; accepted tạo GS-1024; hai thứ tự race với thay proposal; hai POST chỉ một thành công; rollback counter/liên kết. | C5; prerequisites và POST trong contract 05. |
+| R2 — Khách đồng ý trước tạo booking | `src/services/bookings.js`, `src/db/bookings.js`: proposal active accepted, conversation duy nhất; transaction theo lock order customer/conversation/proposal của chat. | `bookings.test.js`: `R2 R3 S1 S4 booking create/read on isolated PostgreSQL`. `bookings.test.js`: pending/rejected/expired/foreign proposal; accepted tạo GS-1024; hai thứ tự race với thay proposal; hai POST chỉ một thành công; rollback counter/liên kết. | C5; prerequisites và POST trong contract 05. |
 | R3 — Server tính tiền | `src/services/bookings.js`, `src/db/bookings.js`; Booking snapshot gói/giá đọc từ PostgreSQL; BigInt tính tổng/cọc làm tròn VND/còn lại, từ chối vượt safe integer. Không có payment mutation. | `bookings.test.js`: `R3 full create/detail contract, ignored overrides and no slot/tasks/reminders/payments or history edits`. `bookings.test.js`: giá mẫu 1800000/540000/1260000, bỏ qua overrides, kỷ yếu/count/rounding, catalog đổi không sửa lịch sử, held/late payment evidence và lỗi thanh toán mới nhất. | C5; POST/list/detail contract 05. |
 | R4 — Cọc mới giữ lịch | `src/services/payment-settlement.js`, `src/db/payment-settlement.js`; Callback xác nhận cọc trong transaction; khóa tài nguyên rồi đọc lại lịch; slot bị chiếm thì bảo lưu cọc, không giữ lịch/giao việc/tạo reminder. | `payment-callback.test.js`: `R4 R8 S1 S4 authenticated callback settlement on real PostgreSQL (local returns only)`. `payment-callback.test.js`: free/held deposit, hai owner tranh slot, quan sát resource-lock wait, replay và rollback. | C7 bên dưới; HTTP proof local PostgreSQL và nghiệm thu sandbox do người thực hiện xác nhận tại mục 8. |
 | R5 — Chọn ảnh | `src/services/bookings.js`, `src/db/bookings.js`; `PUT /api/bookings/{bookingId}/selected-photos`. Customer sở hữu booking lưu danh sách preview có thứ tự trong giới hạn gói. Khóa lựa chọn khi khoản 70% đã áp dụng. | `photo-selection.test.js`: `R5 photo selection through HTTP on isolated PostgreSQL`. `photo-selection.test.js` kiểm tra API, checkout từ lựa chọn vừa lưu, rollback và hai thứ tự với settlement. | [C9](#c9--kiểm-tra-r5-từ-seed-mới) và contract 05. |
@@ -140,8 +153,8 @@ Chạy `npm test` từ `server/`. Các kiểm tra C1–C13 nằm trong mục 5 t
 | S1 — Injection | Truy vấn tham số tại `src/db/users.js`, `catalog.js`, `schedule.js`, `chat.js`. Chỉ xác nhận phạm vi API hiện có. | `auth.test.js`: `S1 login uses database bcrypt hashes, case-insensitive email and real-time signed JWTs for all roles`; `catalog.test.js`: `S1 catalog injection-like parameters never widen results, mutate PostgreSQL or cause 500; positive controls succeed`; `schedule.test.js`: `S1 schedule injection-like values neither widen results nor mutate any table; reads are side-effect free`; `chat.test.js`: `S1 parameterized IDs, text and filters never broaden ownership or cause 500`. | C2; request injection và positive controls trong các test tương ứng. |
 | S2 — Secrets | `src/config/env.js` từ chối thiếu/rỗng JWT_SECRET; secrets local không thuộc tài liệu. | `startup.test.js`: `S2 startup requires JWT_SECRET, with a working PostgreSQL and HTTP control`. Test startup không tự chứng minh toàn bộ Git history sạch secret. | C4 gồm kiểm tra lịch sử và startup thiếu secret. |
 | S3 — CORS | `src/app.js` không gắn CORS middleware; dùng proxy cùng origin. | `catalog.test.js`: `S3 real catalog returns 200 and expected data without granting cross-origin access`; PostgreSQL thật, dữ liệu fixture và HTTP 200 với origin attacker/null; không có header cho phép origin/credentials. Giữ test 404 trong `http.test.js`. | C3; kiểm thử hồi quy cho hành vi đã có, không tuyên bố test-first. |
-| S4 — Quyền truy cập | `server/src/routes/staff.js`, `server/src/services/staff.js` giới hạn task cho Staff được giao. `server/src/routes/bookings.js`, `server/src/services/previews.js` giới hạn upload cho Staff được giao và quyền đọc ảnh cho Customer chủ booking, Admin hoặc Staff được giao. | `staff.test.js` — `R6 S4 list includes locked editing with exact dates, nulls and assignee scope`. `preview-upload.test.js` — `S4 authorization and booking state are checked before upload storage`. `preview-read.test.js` — `S1 S4 wrong role/ownership, tokens, cross-booking IDs and malformed paths are denied`. | C2, C5 và [C8](#c8--kiểm-tra-g8-từ-seed-mới). |
-| S5 — Upload | `server/src/services/preview-storage.js`, `server/src/services/previews.js` giới hạn multipart, kiểm tra chữ ký JPEG/PNG/WebP, sinh tên lưu UUID và dọn batch lỗi. `server/src/routes/bookings.js` bảo vệ đường đọc ảnh và trả `Cache-Control: private, no-store`. | `preview-upload.test.js` — `S5 PNG/JPEG/WebP bytes persist with safe generated paths and incremental galleries`, `S5 invalid batches leave existing files and metadata untouched`, `S5 multipart truncation and DB failure roll back full batches and clean disk`. `preview-read.test.js` — `S4 S5 each allowed reader receives exact uploaded and seeded bytes, private headers and no public bypass`. | [C8](#c8--kiểm-tra-g8-từ-seed-mới). |
+| S4 — Quyền truy cập | `src/routes/staff.js`, `src/services/staff.js` giới hạn task cho Staff được giao. `src/routes/bookings.js`, `src/services/previews.js` giới hạn upload cho Staff được giao và quyền đọc ảnh cho Customer chủ booking, Admin hoặc Staff được giao. | `staff.test.js` — `R6 S4 list includes locked editing with exact dates, nulls and assignee scope`. `preview-upload.test.js` — `S4 authorization and booking state are checked before upload storage`. `preview-read.test.js` — `S1 S4 wrong role/ownership, tokens, cross-booking IDs and malformed paths are denied`. | C2, C5 và [C8](#c8--kiểm-tra-g8-từ-seed-mới). |
+| S5 — Upload | `src/services/preview-storage.js`, `src/services/previews.js` giới hạn multipart, kiểm tra chữ ký JPEG/PNG/WebP, sinh tên lưu UUID và dọn batch lỗi. `src/routes/bookings.js` bảo vệ đường đọc ảnh và trả `Cache-Control: private, no-store`. | `preview-upload.test.js` — `S5 PNG/JPEG/WebP bytes persist with safe generated paths and incremental galleries`, `S5 invalid batches leave existing files and metadata untouched`, `S5 multipart truncation and DB failure roll back full batches and clean disk`. `preview-read.test.js` — `S4 S5 each allowed reader receives exact uploaded and seeded bytes, private headers and no public bypass`. | [C8](#c8--kiểm-tra-g8-từ-seed-mới). |
 
 ### C1 — Kiểm tra R1
 
@@ -219,17 +232,60 @@ node src/server.js --no-env-file
 
 Kỳ vọng thoát khác 0, thông báo `JWT_SECRET is required and must not be blank`, không mở cổng. `--no-env-file` ngăn `.env` nạp lại secret. Test S2 tự tạo secret test và kiểm tra thêm positive control server/DB hoạt động.
 
-### C5 — Booking R2/R3/S1/S4 (phạm vi đã kiểm chứng)
+### C5 — Tạo booking sau khi khách đồng ý (R2, R3, S4)
 
-Chạy độc lập từ fresh seed theo phần prerequisite đầy đủ trong [contract 05](docs/api/05-bookings.md): login Linh/Thảo/customer2/staff3; Linh POST inquiry, Thảo POST proposal chiều 24/10. POST booking trước acceptance trả 409 PROPOSAL_NOT_ACCEPTED. Linh accept rồi gửi chính POST đó (kể cả monetary/status/customer overrides trong ví dụ) trả 201 GS-1024, Chờ cọc 30%, tổng 1800000, cọc 540000, còn lại 1260000; không giữ tài nguyên, tạo task/reminder hoặc payment.
+Từ seed mới, đăng nhập Linh, Thảo và customer2 theo hướng dẫn đầu mục 5. Gửi lần lượt:
 
-GET `/api/bookings?paymentStage=unpaid_deposit` bằng Linh chứa GS-1024; GET detail bằng Linh/Thảo trả dữ liệu đã lưu. Customer2 không thấy booking Linh trong list và bị 403 khi đọc detail. Staff được giao trong booking đọc được detail nhưng không có quyền list. staff3 bị 403. ID không tồn tại trả 404; URL encoding hỏng và filter scalar sai/repeated/object trả 400. Test S1 dùng injection-like ID/filter với snapshot dữ liệu, không mở rộng quyền hoặc gây 500.
+```http
+POST /api/conversations HTTP/1.1
+Authorization: Bearer {{token:linh}}
+Content-Type: application/json
 
-Bằng chứng bổ sung trong `bookings.test.js`: kiểm tra quyền, dữ liệu tiền do server quyết định, tạo đồng thời, rollback và đọc lại booking qua app/pool mới. Test tự tạo prerequisites; fixture DB chỉ dùng cho trạng thái chưa có API. Việc tạo lại app/pool không thay thế nghiệm thu restart process và trình duyệt.
+{"packageId":"pkg_grad_premium","serviceType":"Tốt nghiệp cá nhân","preferredDate":"2026-10-24","preferredStartTime":"09:00","extras":["makeup"],"initialMessage":"Mình muốn chụp tốt nghiệp có makeup ngày 24/10 lúc 09:00."}
+```
+
+Kỳ vọng 201, conversation ID `conv_1024` trên seed mới.
+
+```http
+POST /api/conversations/conv_1024/proposals HTTP/1.1
+Authorization: Bearer {{token:thao}}
+Content-Type: application/json
+
+{"shootDate":"2026-10-24","makeupSlot":{"startTime":"13:00","endTime":"14:00","staffId":"usr_mai"},"shootSlot":{"startTime":"14:00","endTime":"16:00","staffId":"usr_tuan","roomId":"room_b"},"note":"Trang điểm trước, chụp sau.","changeReason":"Mai bận 08:00–12:00"}
+```
+
+Kỳ vọng 201, proposal ID `prop_1024_1`. Thử tạo booking trước khi khách đồng ý:
+
+```http
+POST /api/bookings HTTP/1.1
+Authorization: Bearer {{token:thao}}
+Content-Type: application/json
+
+{"conversationId":"conv_1024","proposalId":"prop_1024_1","packageId":"pkg_grad_premium","staffAssignments":{"makeupStaffId":"usr_mai","photographerStaffId":"usr_tuan","retoucherStaffId":"usr_tuan"},"price":1,"depositAmount":1}
+```
+
+Kỳ vọng 409 `PROPOSAL_NOT_ACCEPTED`. Sau đó Linh đồng ý:
+
+```http
+POST /api/conversations/conv_1024/proposals/prop_1024_1/respond HTTP/1.1
+Authorization: Bearer {{token:linh}}
+Content-Type: application/json
+
+{"decision":"accepted"}
+```
+
+Kỳ vọng 200. Gửi lại POST booking ở trên: kỳ vọng 201, GS-1024 ở trạng thái Chờ cọc 30%, tổng 1.800.000đ, cọc 540.000đ, còn lại 1.260.000đ. Các giá trị tiền tự gửi không thay đổi giá server tính; chưa giữ tài nguyên hoặc tạo việc/nhắc lịch.
+
+```http
+GET /api/bookings/GS-1024 HTTP/1.1
+Authorization: Bearer {{token:customer2}}
+```
+
+Kỳ vọng 403. Đổi sang token Linh hoặc Thảo nhận 200; bỏ token nhận 401. Response đầy đủ nằm trong [contract 05](docs/api/05-bookings.md#example-r3-server-controlled-overrides-are-ignored).
 
 ### C6 — Kiểm tra checkout và xem giao dịch
 
-Bắt đầu từ seed mới. Chạy các request prerequisite của [contract 06](docs/api/06-payments.md) để đăng nhập Linh/Thảo/customer2, tạo hội thoại, đề xuất, đồng ý và booking GS-1024. Cấu hình sandbox hợp lệ trong .env cục bộ.
+Bắt đầu từ seed mới. Thực hiện đầy đủ C5 trong chính lần kiểm tra này để tạo GS-1024; không dùng dữ liệu từ lần kiểm tra trước. Cấu hình sandbox hợp lệ trong .env cục bộ.
 
 ```http
 POST /api/payments/checkout HTTP/1.1
@@ -252,7 +308,7 @@ Kỳ vọng 200 với giao dịch đang chờ và giờ hết hạn; API không 
 
 ### C7 — Kiểm tra xác minh kết quả và giữ lịch
 
-C7 chạy độc lập: seed mới, thực hiện đầy đủ prerequisite và checkout trong contract 06 như C6. Thanh toán trên VNPay sandbox rồi lấy nguyên query từ Return URL, bỏ dấu ? đầu; dùng token của Linh gửi:
+C7 chạy độc lập: seed mới, thực hiện C5 để tạo GS-1024, rồi POST checkout như C6. Thanh toán trên VNPay sandbox rồi lấy nguyên query từ Return URL, bỏ dấu ? đầu; dùng token của Linh gửi:
 
 ```http
 POST /api/payments/callback HTTP/1.1
@@ -322,8 +378,6 @@ Từ `server/`, chạy nhóm test sau. Test tự seed database test biệt lập
 node --test --test-concurrency=1 test/staff.test.js test/preview-upload.test.js test/preview-read.test.js test/preview-regressions.test.js
 ```
 
-Kết quả ghi nhận ngày 2026-12-16: nhóm G8 ban đầu pass 18/18 và chuỗi request contract 08 pass qua HTTP/Supertest từ seed mới. Sau khi sửa lỗi khóa khi upload chậm và lỗi phản hồi path sai encoding, nhóm upload/read/regression pass 16/16 và toàn suite pass 172/172 trên Node 22.24.0, PostgreSQL 17 (41,646 giây). Phạm vi gồm HTTP local và callback ký bằng khóa test. Nghiệm thu browser và VNPay Sandbox theo dõi ở mục 10. Xem [nhật ký G8](AI-LOG.md#2026-12-16--g8-staff-tasks-and-private-preview-storageread-apis) để đối chiếu lần chạy và lịch sử commit.
-
 ### C9 — Kiểm tra R5 từ seed mới
 
 1. Khởi động Express với PostgreSQL test đã seed. Đăng nhập Linh qua `POST /api/auth/login` với tài khoản mẫu trong mục 3. `GET /api/bookings/GS-1023` trả lựa chọn rỗng và khóa trả 70%.
@@ -344,125 +398,84 @@ Chạy `node --test test/photo-selection.test.js` từ `server/` trên database 
 
 Hai API khóa owner → booking rồi đọc lại điều kiện từ PostgreSQL. Server chỉ kiểm tra định dạng URL. Xác nhận ghi booking và hội thoại trong một transaction, dùng cùng thời điểm nghiệp vụ cho `completed_at`, `updated_at` của booking và `updated_at` của hội thoại. Chạy `node --test test/final-delivery.test.js` trong `server/` để kiểm tra quyền, khoản chưa áp dụng hoặc phiên còn chờ, URL/note, khóa Chỉnh ảnh, rollback khi ghi hội thoại lỗi và xác nhận đồng thời. Khoản 70% lịch sử trong seed GS-1025 phục vụ nghiệm thu giao ảnh. Thanh toán trong seed không chứng minh sandbox; người thực hiện đã xác nhận sandbox 30%/70% tại mục 8.
 
-Kết quả ngày 2026-12-22 gồm toàn bộ 193 test server đạt trên Node 22.24.0 và PostgreSQL 17.12, cùng nghiệm thu GS-1025 trên Edge qua Vite preview và Express. Tệp ZIP tải qua giao diện mở được offline. Các bước đã thực hiện được ghi trong [FRONTEND.md](FRONTEND.md#g9-và-g10--giao-và-nhận-ảnh).
+### C11 — Đổi và hủy booking (R7)
 
-### C11 — Đổi/hủy booking R7 và G10 từ seed mới
+Từ seed mới, đăng nhập Thảo. GS-1027 đã được xác nhận trong seed. Các GET availability dùng token Thảo và đường dẫn `/api/schedule/availability?date=YYYY-MM-DD`.
 
-1. Đăng nhập Thảo và mở GS-1027. PATCH luôn cần `shootDate` và `shootSlot`, thêm `makeupSlot` vì booking này có trang điểm. Thử ngày 24/10/2026, trang điểm 09:00–10:00 và chụp 10:00–12:00. API trả 409 SCHEDULE_CONFLICT, nêu Mai bận 08:00–12:00 và gợi ý slot trong detail đầu tiên.
-2. Chọn trang điểm 13:00–14:00, chụp 14:00–16:00. PATCH kiểm tra lại lịch trong transaction. GET booking và reload phải thấy lịch mới. Lịch cũ trống, lịch mới được giữ. Công việc giữ ID, trạng thái, mô tả và createdAt, chuyển ngày và nhân sự/phòng theo lịch. Chỉnh ảnh giữ người được giao cùng giờ/địa điểm null.
-3. POST `/api/bookings/GS-1027/cancel` với `{"cancelReason":"Khách cần hoãn lịch."}`. Response có trạng thái Đã hủy, lý do, updatedAt và conversationStatus. Reload thấy Đã hủy. GET task của Staff vẫn giữ công việc, với isLocked và isBookingCancelled true, statusNote Booking đã hủy. API kiểm tra lịch thấy slot vừa giải phóng.
-4. Chạy `node --test --test-concurrency=1 test/booking-management.test.js` trong server với database test riêng. Test tạo thêm booking qua HTTP, dùng callback ký bằng khóa local để tạo cọc bảo lưu, kiểm tra xác nhận đúng một lần, giữ payment evidence và từ chối số người sau cọc. Các phiên deposit/final còn hạn khóa cả hai thao tác với đúng expiresAt dù APP_NOW ở tháng 10. Phiên hết hạn hoặc thất bại hết khóa.
-5. Test dùng hai Customer để kiểm tra hai PATCH và PATCH cạnh tranh settlement. Chỉ một booking giữ slot đích. Trigger lỗi ghi reservation, task hoặc reminder chứng minh toàn bộ booking và dữ liệu liên quan rollback. Các test cũ giữ nguyên assertion. Test R7 mới có sửa setup delivery URL, mã thất bại local 24/02 và dùng cùng một instant cho expiry, được ghi riêng ở commit d2e31ed.
+```http
+PATCH /api/bookings/GS-1027 HTTP/1.1
+Authorization: Bearer {{token:thao}}
+Content-Type: application/json
 
-Đã nghiệm thu ngày 22/12/2026 trên Edge, production build được Express phục vụ ở cổng 4187 và PostgreSQL test riêng từ seed mới. Thảo thấy lý do trùng Mai, chọn gợi ý 14:00–16:00, lưu rồi reload thấy ngày 24/10/2026. Hủy có lý do rồi reload thấy Đã hủy. Lượt bổ sung cùng ngày đã kiểm tra trực tiếp các điều khiển nhân sự/phòng/số người và khóa thanh toán theo các bước bên dưới.
+{"shootDate":"2026-10-24","makeupSlot":{"startTime":"09:00","endTime":"10:00","staffId":"usr_mai"},"shootSlot":{"startTime":"10:00","endTime":"12:00","staffId":"usr_tuan","roomId":"room_b"}}
+```
 
-#### Nghiệm thu bổ sung các điều khiển G10
+Kỳ vọng 409 `SCHEDULE_CONFLICT`, nêu Mai bận 08:00–12:00. Đổi makeup thành 13:00–14:00, shoot thành 14:00–16:00 rồi gửi lại: kỳ vọng 200. GET `/api/bookings/GS-1027` bằng token Thảo phải trả lịch mới. Availability ngày cũ giải phóng tài nguyên; ngày mới giữ người/phòng tương ứng.
 
-- Khởi động Express bằng Node 22.24.0 với APP_NOW cố định 23/10/2026. Tạo thêm Phòng thử R7 và nhân viên trang điểm Hà thử R7 trong database test riêng. Các bản ghi này đi qua API availability để xuất hiện trong form. Seed và dữ liệu phát triển giữ nguyên.
-- Trên GS-1027, chọn photographer Staff 3, Phòng thử R7 và Hà thử R7. Lưu và reload đều hiện đúng ba lựa chọn. Đối chiếu PostgreSQL xác nhận task giữ các ID cũ, task chụp/trang điểm đổi người và địa điểm, editing vẫn giao Tuấn với giờ/địa điểm null. Reservation cũ được giải phóng, ba tài nguyên mới được giữ. Reminder cũ bị vô hiệu, occurrence mới có tên nhân viên/phòng mới.
-- Tạo booking Kỷ yếu lớp GS-1024 qua HTTP với 30 người, lịch 28/10/2026 và chưa nhận cọc. Browser từ chối 1001 người bằng lỗi trường, khóa nút lưu. Đổi thành 35, lưu và reload thấy tổng 12.250.000đ, cọc 3.675.000đ, còn lại 8.575.000đ. Payload PATCH có đầy đủ shootDate và shootSlot dù chỉ đổi số người, makeupSlot null. Database vẫn có 0 reservation/task/reminder cho booking này.
-- Tạo checkout deposit cho GS-1024 và final cho GS-1023 bằng API với cấu hình VNPay local dành cho test. Hai phiên có deadline thực 2026-12-22T16:35:59Z. Browser thử cả PATCH và cancel trên mỗi booking, đủ bốn thao tác đều bị 409 PENDING_PAYMENT_BLOCK và hiện nguyên deadline. Số người 36, ngày thử đổi và hai lý do hủy được giữ trong form sau lỗi. Fingerprint toàn bộ bookings, conversations, resource_intervals, staff_tasks, reminders, reminder_attempts, payment_sessions và payment_evidence giống hệt trước bốn thao tác.
-- Chuyển riêng thời gian của hai phiên test sang đã hết hạn trong PostgreSQL, giữ cùng khoảng 15 phút. Browser thử lại PATCH GS-1023 và thấy lý do công việc Chụp ảnh đã bắt đầu/hoàn thành. Hủy GS-1023 với lý do đang giữ thành công, reload thấy Đã hủy. Task Staff bị khóa, hội thoại vẫn Đã chốt lịch và lịch sử reminder Đã gửi/sentAt còn nguyên.
-- Sau hết hạn cọc, browser lưu 36 người trên GS-1024 thành công, reload thấy tổng 12.600.000đ, cọc 3.780.000đ, còn lại 8.820.000đ. Double-click Lưu thay đổi tạo đúng một PATCH thành công trong log HTTP của lượt nghiệm thu. Các kiểm tra bổ sung đều pass, kết quả không yêu cầu sửa code nghiệp vụ.
+```http
+POST /api/bookings/GS-1027/cancel HTTP/1.1
+Authorization: Bearer {{token:thao}}
+Content-Type: application/json
 
-Reminder cũ được đặt isCurrent=false, giữ scheduledSendAt, lần gửi/lỗi và trạng thái Đã gửi/sentAt. Chưa gửi/Gửi lỗi chuyển Đã hủy với sentAt null. Booking xác nhận có một occurrence mới từ mốc sớm nhất trừ settings lead hours, kể cả thời điểm tính được đã qua. Hủy tạo thêm 0 occurrence. Booking chưa cọc chỉ cập nhật kế hoạch. GET reminders, SMTP và lệnh reminders thuộc R9.
+{"cancelReason":"Khách cần hoãn lịch."}
+```
 
-#### Kiểm tra R7 ngày 22/12/2026
+Kỳ vọng 200, trạng thái Đã hủy; GET booking giữ lý do hủy, availability giải phóng lịch vừa đặt. Công việc vẫn còn nhưng bị khóa; reminder hiện hành không được gửi nữa. Các nhánh tranh lịch và rollback được kiểm tra trong `booking-management.test.js`.
 
-- Red-first commit 4ab75d2 có 8 subtest thất bại do route chưa tồn tại, contract gợi ý slot ở c7a2425.
-- R7 mở rộng pass 11/11, gồm suite và 10 subtest. Kiểm tra cuối bằng Node 22.24.0 đạt npm test 205/205 trong khoảng 57 giây, test frontend 13/13, lint, production build và git diff --check pass. Lượt chạy trước cũng pass 205/205 trên Node 24.15.0.
-- Diff các test đã có trước task rỗng. Đối chiếu tự động giữ đủ 108/108 dòng assertion/HTTP expectation của test đỏ 4ab75d2, chỉ sửa setup và thêm ca cạnh tranh/rollback sau triển khai.
+### C12 — Email và thông báo nhắc lịch (R9)
 
-### C12 — R9 SMTP, locking và nghiệm thu Mailpit (2026-12-22)
+Từ seed mới, cấu hình SMTP trỏ mail catcher, đặt `APP_NOW=2026-10-24T09:00:00+07:00` rồi khởi động server. Đăng nhập Linh và customer2. Từ `server/` chạy `npm run reminders`.
 
-Chạy trong `server/` sau fresh seed, đặt `APP_NOW=2026-10-24T09:00:00+07:00`, SMTP host/port trỏ Mailpit và MAIL_FROM theo `.env.example`, rồi chạy `npm run reminders` hai lần. GET `/api/reminders?bookingId=GS-1027` bằng token Linh trả occurrence `rem_1027_1`, `Đã gửi`, `sentAt=2026-10-24T02:00:00Z`. Lần hai giữ nguyên sentAt và không có thư mới. API không tự gửi hoặc sửa trạng thái. Admin xem được tất cả; customer2 lọc GS-1027 nhận 403; Staff/Superadmin nhận 403; thiếu/sai token hoặc inactive nhận 401; filter lặp/object/array/NUL/rỗng nhận 400; ID không tồn tại nhận 404. Response chỉ có fields contract và thứ tự scheduledSendAt → bookingId → occurrence → ID ổn định.
+Kỳ vọng mail catcher nhận thư gửi Linh cho GS-1027, có thời gian và địa điểm. Chạy lại lệnh không gửi thêm thư.
 
-Mỗi invocation có runId UUID, lấy danh sách current đến hạn một lần, chỉ thử email Chưa gửi/Gửi lỗi của booking Đã đặt lịch. Settings mới không tính lại lịch cũ. Output JSON có attempted/sent/failed/skipped/unknown. Exit **0** khi không có lỗi (kể cả không có mail đến hạn hoặc runner khác đang hoạt động), **1** khi SMTP thất bại, có unknown cần đối soát, lỗi cấu hình hoặc hạ tầng. Không in lỗi SMTP gốc, password, SQL hay connection URL. Transporter và pool đóng trong finally. Timeout connection/greeting 3 giây, socket 5 giây; không có vòng retry trong invocation.
+```http
+GET /api/reminders?bookingId=GS-1027 HTTP/1.1
+Authorization: Bearer {{token:linh}}
+```
 
-Runner lấy session advisory lock `(709,9)` trong database; runner đồng thời không lấy được lock sẽ kết thúc với skipped=1. Cách này tuần tự hóa toàn bộ command để ưu tiên tính đúng cho phạm vi bài. Trong mỗi occurrence, transaction lấy **owner → booking**, cùng thứ tự R7/settlement, rồi đọc lại current/trạng thái booking/channels/due/status ngay trước gửi. Giữ khóa tới khi SMTP trả kết quả và commit trạng thái; đổi/hủy phải chờ, hoặc nếu đổi/hủy đã commit trước thì runner bỏ occurrence cũ. Không sửa R7 hoặc tái tạo dữ liệu occurrence; lịch đã gửi/sentAt/attempts được giữ nguyên. Nếu unlock gặp lỗi, loại connection khỏi pool.
+Kỳ vọng 200, occurrence `rem_1027_1` có trạng thái Đã gửi. Đổi token thành customer2 nhận 403; bỏ token nhận 401. Hủy GS-1027 bằng request C11 rồi chạy reminders: không gửi thêm thư cho booking đã hủy.
 
-**Giới hạn crash:** SMTP và PostgreSQL không có transaction chung. Trước SMTP, runner commit attempt `unknown` riêng qua connection thứ hai (cần pool ít nhất hai connection); booking vẫn được khóa trong transaction chính. Thành công cập nhật Đã gửi/sentAt/attempt sent cùng transaction; lỗi xác định cập nhật Gửi lỗi/sentAt null/attempt error, được retry invocation sau. Nodemailer transaction logger chỉ quan sát phản hồi 354 rồi bỏ toàn bộ text; mất ACK sau bước này ghi unknown, không tự retry. Crash trước SMTP hoặc sau SMTP nhưng trước commit cũng để lại unknown bền vững và chặn gửi lại; khi process chết, PostgreSQL giải phóng locks. Có thể giữ trạng thái Chưa gửi/Gửi lỗi dù thư đã được nhận. Operator phải đối soát SMTP/Mailpit và attempt trước khi giải quyết unknown; chưa có UI/command đối soát tự động. Không tuyên bố exactly-once qua mọi crash. SMTP acceptance cũng không chứng minh thư đã tới inbox cuối ở một dịch vụ mail bên ngoài.
+Đã thử SMTP thật qua Mailpit, gồm gửi, chạy lặp, SMTP từ chối, retry và hủy. Test `reminder-command.test.js` kiểm tra các nhánh này và runner đồng thời. Nếu mất kết nối sau khi SMTP có thể đã nhận thư, runner ghi `unknown` và không tự gửi lại; cần đối soát mail catcher trước khi xử lý tiếp.
 
-**Bằng chứng thực tế:** PostgreSQL 17 test biệt lập `gradstudio_dev_test`, Node **22.24.0**, Mailpit container `gradstudio-r9-mailpit` (`axllent/mailpit`, local SMTP 1025/UI 8025), Express test 3002, Vite production preview 4174. Không dùng SMTP cá nhân. `server/test-support/r9-mailpit-check.js` chạy npm command thật, kiểm tra delta số thư và recipient/subject/text từ Mailpit API, rồi đổi/hủy bằng API (không sửa trực tiếp status để tạo success):
+### C13 — Tài khoản Admin và cấu hình Superadmin
 
-| Bước | Run ID | Kết quả |
-| --- | --- | --- |
-| Fresh seed, đúng hạn GS-1027 | `abd9d016-99ff-48ff-92c4-7753e188d07a` | attempted 1, sent 1, exit 0; Mailpit +1; đúng Linh, booking, 25/10 09:00, Phòng B |
-| Chạy lại | `83a96e53-a5a4-4401-84cc-54a0b1229c8b` | attempted 0; Mailpit không tăng; sentAt giữ nguyên |
-| PATCH sang 26/10 13:00; APP_NOW 25/10 13:00; SMTP port 1 từ chối | `75ebbd00-52c7-47b0-a131-1b1759078108` | attempted 1, failed 1, exit 1; Gửi lỗi, sentAt null |
-| Khôi phục Mailpit 1025 | `9fc56e6e-f75b-4c72-af0e-c9c314f39674` | Cùng occurrence ID, sent 1, exit 0; Mailpit +1 |
-| POST cancel; chạy lại | `c5486134-ea44-4d5b-b3b3-5c7d6f6b6a08` | attempted 0; không thêm thư; hai lịch sử gửi được giữ |
+Từ seed mới, đăng nhập Superadmin và Thảo.
 
-Hai lần harness ban đầu đã gửi thư nhưng đối chiếu nhầm API development ở 3001; **không** dùng chúng làm bằng chứng pass. Sau khi chuyển cổng riêng, mailbox tăng 2→3→3→3→4→4; hai thư cũ do harness ban đầu, không phải duplicate của invocation nghiệm thu. Script tính delta để không xóa mail cũ.
+```http
+POST /api/admin/accounts HTTP/1.1
+Authorization: Bearer {{token:superadmin}}
+Content-Type: application/json
 
-Tái chạy: dừng các test khác dùng cùng DB, tạo DB test theo mục 2, chạy Mailpit ở 1025/8025, rồi `node test-support/r9-mailpit-check.js --serve` từ server. Script chỉ cho tên DB kết thúc `_test`, reset fixtures và giữ API 3002 khi có --serve. Từ client chạy `npm run preview -- --config test-support/reminders-preview.config.js --host 127.0.0.1` để mở 4174. Bỏ --serve để API tự đóng sau checks. Không truyền DATABASE_URL development cho test/harness.
+{"fullName":"Lê Minh Quân","email":"quan@gradstudio.test","password":"password123"}
+```
 
-Edge: đăng nhập Linh → chi tiết GS-1027 đã hủy, hai occurrence có nhãn lịch sử, subject/content giống Mailpit, giờ gửi `09:00 24/10/26` và `13:00 25/10/26`, Đã gửi, channels tài khoản/email; reload giữ nguyên. GS-1025/1023 có nhãn Lịch hiện hành (sent fixture cũ không phải bằng chứng SMTP mới). Chưa kiểm chứng browser loading/error/retry bằng fault injection vì quyền CDP bị từ chối; không tìm cách thay thế để vượt quyền. Loading/error+retry/empty có sẵn trong component và đã được giữ lại.
+Kỳ vọng 201. Lấy `account.id` trả về thay `{{accountId}}` ở request sau:
 
-Test đầu đỏ `959ce70`: endpoint thiếu trả 404 thay 200. Test đỏ bổ sung `15e4101`: mất kết nối sau DATA bị phân loại error thay unknown; implementation theo dõi 354 sửa lỗi mà không sửa assertion. Test offline có SMTP peer riêng cho refusal/lost ACK/hang; hai process runner độc lập; R7 cạnh tranh; failure ghi DB sau SMTP; unknown chặn retry; settings/channels/unpaid. Xem hai file `server/test/reminders.test.js` và `server/test/reminder-command.test.js`.
+```http
+PATCH /api/admin/accounts/{{accountId}}/status HTTP/1.1
+Authorization: Bearer {{token:superadmin}}
+Content-Type: application/json
 
-Kết quả cuối Node 22.24.0: toàn bộ `npm test` backend **216/216** (~60.5 giây); frontend **13/13**; lint, production build, `git diff --check` pass. `npm ci --ignore-scripts --offline` pass trong thư mục tạm riêng (125 packages), không thay node_modules của dev server. Kiểm tra diff test: assertions của hai commit test đỏ giữ nguyên, chỉ thêm regression; function/trigger fault-injection được cleanup sau test. Một lần full suite trước cleanup đã fail vì function thử nghiệm còn sót, đã sửa setup/teardown và chạy lại toàn bộ đạt 216/216. Các API/preview process do nghiệm thu tạo đã dừng; không dừng dev server có sẵn.
+{"active":false}
+```
 
-#### R9 follow-up — SMTP chậm và lỗi chờ khóa (2026-12-22)
+Kỳ vọng 200. Đăng nhập email Quân bằng password123 phải trả 401. Đổi active thành true và gửi lại thì đăng nhập được.
 
-Review P2 được tái hiện trên PostgreSQL test và Node 22.24.0 bằng SMTP double gửi mất **4,2 giây**: hủy booking trả 500 sau **3.021 ms**, đổi lịch trả 500 sau **3.026 ms**. Nguyên nhân là owner/booking locks được giữ qua SMTP, còn query_timeout và statement_timeout đều 3 giây; các test cạnh tranh trước đây giải phóng SMTP ngay nên không bắt được.
+```http
+PUT /api/admin/settings HTTP/1.1
+Authorization: Bearer {{token:superadmin}}
+Content-Type: application/json
 
-`db/pool.js` nay đặt PostgreSQL **lock_timeout=2000 ms**, ngắn hơn hai deadline 3000 ms. Shared error handler chỉ ánh xạ SQLSTATE **55P03** thành **503 RESOURCE_BUSY**, `Retry-After: 2`, `details: []` và thông báo “Hệ thống đang xử lý lịch hẹn. Vui lòng thử lại sau 2 giây.” Transaction rollback trước khi trả response; không tự replay mutation và không đổi timeout cho truy vấn không chờ khóa. Các lỗi DB khác vẫn đi qua xử lý lỗi hiện có. Chính sách áp dụng cho tất cả connection từ createPool, gồm những API khác chờ cùng owner/booking lock. Runner vẫn giữ thứ tự khóa, đảm bảo lịch đã hủy/đổi không bị gửi sau khi mutation thành công; nếu chính runner chờ khóa quá lâu, command kết thúc lỗi và invocation sau có thể thử lại occurrence chưa được thử.
+{"weekdayHours":{"openTime":"08:00","closeTime":"20:00"},"weekendHours":{"openTime":"08:00","closeTime":"20:00"},"reminderHoursBefore":25}
+```
 
-Contract `76c088e` → test đỏ `be030de` (cả hủy/đổi trả 500 thay 503). Sau sửa, cùng test trả **503 sau 2.013 ms / 2.024 ms**, khi SMTP vẫn đang chạy. Snapshot booking/reminders/tasks/reservations giữ nguyên sau request bị từ chối; SMTP gửi đúng một lần; retry trả 200, giữ sentAt/attempt và lịch sử. `server/test/reminder-lock-contention.test.js` giữ nguyên các assertion đỏ, dùng DB test riêng; không sửa các test trước đó. Client Admin hiện hiển thị nguyên message API qua formError, giữ draft và cho người dùng gửi lại; không cần sửa giao diện.
+Kỳ vọng 200. GET `/api/admin/settings` bằng Superadmin trả lead 25 giờ. Gửi POST accounts hoặc PUT settings bằng Thảo phải trả 403. Khởi động lại server không seed: tài khoản mới và cấu hình vẫn còn. Request/response đầy đủ trong [contract 09](docs/api/09-admin.md).
 
-Kiểm chứng sau sửa trên Node 22.24.0: toàn bộ backend **219/219** (~76 giây), frontend **13/13**, lint, production build và git diff --check pass. Không chạy browser/Mailpit mới cho follow-up này; lỗi chờ khóa được kiểm chứng bằng HTTP thật, PostgreSQL test và SMTP double 4,2 giây.
+### C14 — Kiểm tra trên trình duyệt và lưu dữ liệu
 
-### C13 — G11 từ seed PostgreSQL mới
+Đã kiểm tra catalogue, đăng nhập các vai trò, tư vấn, trùng lịch, đồng ý lịch, tạo GS-1024, công việc Staff, chọn ảnh, giao nhận ảnh và Superadmin trên Express/PostgreSQL. Restart không seed giữ booking, lựa chọn ảnh và cấu hình. Lần này dùng nhiều booking mẫu.
 
-Các kết quả browser ban đầu dưới đây là lịch sử của lượt G11; kiểm chứng bổ sung khóa/mở tài khoản, lưu cấu hình và restart ngày 23/12 nằm ở C14.
-
-Tại `server/`, chạy `node --test --test-concurrency=1 test/admin-contract.test.js test/admin-accounts.test.js test/admin-settings.test.js`. Harness tự seed database test qua `resolveTestDatabaseUrl()` và dùng thư mục upload tạm. Không chạy lệnh seed trên database dev. Không cần gọi ví dụ từ tài liệu khác trước.
-
-- Chuỗi contract 09 dùng login thật cho Superadmin và Thảo. GET accounts trả Thảo, POST tạo Quân thành `usr_admin_02` với role Admin dù body yêu cầu Superadmin. Login Quân, khóa rồi kiểm tra JWT cũ và login đều trả 401, mở khóa rồi JWT còn hạn dùng lại.
-- GET settings trả giờ mặc định 08:00–20:00 và lead 24 giờ. PUT của Superadmin trả 200. POST account và PUT settings của Thảo trả 403. Đọc bằng app và pool PostgreSQL mới, không seed lại, trả cùng dữ liệu.
-- Test bổ sung kiểm tra các field lỗi, JWT hết hạn, hai create cùng email chỉ tạo một bản ghi và hai PUT không trộn dữ liệu. PUT giữ nguyên snapshot booking, reservation, task và reminder. Schedule check và PATCH đổi lịch sau đó dùng giờ mới. Sau khi mở lại giờ phù hợp, GS-1027 đổi lịch thành công, reminder hiện hành mới có lead 48 giờ và các timestamp reminder cũ được giữ.
-- R7 đổi/hủy đã có implementation, test và bằng chứng tại C11. Chính sách retry khi tranh khóa vẫn dùng error handler chung. Kiểm tra tiền cọc dùng dữ liệu và chữ ký test local trong suite thanh toán. Nghiệm thu thanh toán VNPay sandbox đã được người thực hiện xác nhận tại mục 8; các nhánh đổi/hủy ở đây có bằng chứng HTTP local.
-
-Edge dùng production preview port 4174, Express port 3002 và database test. Superadmin mở danh sách có Thảo, tạo tài khoản thử và thấy tài khoản sau reload. Quyền truy cập Edge bị mất khi tiếp tục phiên, nên phần đăng nhập bằng tài khoản mới, khóa/mở, lưu settings và kiểm tra lịch trong trình duyệt chưa chạy hết. HTTP tests kiểm tra các hành vi tương ứng. Smoke test trên cổng 43011 tạo Admin và lưu lead 53 giờ, dừng tiến trình Express kiểm thử, rồi khởi động tiến trình mới với cùng database và không seed lại. Account, đăng nhập và settings đều giữ được. Server npm test 223/223 trên Node 24.15.0, client 13/13, lint và production build pass.
-
-### C14 — Kiểm chứng trình duyệt và restart — 2026-12-23
-
-Source revision: `731e96d`. Operator: Codex, Microsoft Edge browser extension.
-
-#### Environment and isolation
-
-- Existing production build in `client/dist/`, served by Vite preview at `http://localhost:4174`; `/api` proxies to the real Express app on port 3002.
-- Node portable 22.24.0; PostgreSQL 17.12; isolated database `gradstudio_dev_test` restored once before this run. No development database reset.
-- Upload storage: temporary `gradstudio-browser-acceptance` directory under the local OS temp directory, separate from development uploads.
-- Backend process stopped and recreated without seeding during persistence verification. Both temporary servers stopped after the audit; temporary browser tab closed. Test database remains with audit data and can be restored by the next test run.
-- This run used the existing build, did not rebuild or modify application code, and is not a fresh-install/offline check.
-
-#### Observed results
-
-| Area | Browser actions and observed outcome |
-| --- | --- |
-| Public catalogue | Services, package prices, portfolio and reviews load from the real server. |
-| Login | Linh, Thảo, Tuấn and Superadmin sign in and reach their role-specific screens. |
-| Customer inquiry | Linh submits a Premium graduation inquiry for 24/10/2026 at 09:00 with makeup. New `conv_1024` appears and Admin reads it. |
-| Clash handling | Admin checks makeup 09:00–10:00 and shoot 10:00–12:00. UI reports Mai busy 08:00–12:00 and offers alternatives, including makeup 13:00–14:00 / shoot 14:00–16:00 with Tuấn in Phòng B. |
-| Agreement and booking | Admin sends afternoon proposal; Linh sees it and accepts; Admin creates GS-1024. Before acceptance the create button is disabled; after creation it is disabled again with an existing-booking notice. |
-| Booking review | Linh sees GS-1024 waiting for deposit, correct afternoon schedule, 1,800,000 VND total, 540,000 VND deposit, 1,260,000 VND remaining, and deposit button. No payment initiated in this audit. |
-| Staff work | Tuấn sees assigned jobs, opens GS-1027 photography and saves Chưa bắt đầu → Đang làm; success message and updated status appear. |
-| Private gallery and selection | Linh opens GS-1023 gallery; seeded preview images load. Selects IMG_1001.PNG, saves 1/30, and the 1,260,000 VND final-payment button becomes available. Receive-photo button stays disabled without delivery link. |
-| Delivery | On already-paid seeded GS-1025, Admin saves a dummy `https://example.com/gradstudio-acceptance/GS-1025` link. Linh sees paid/locked selection, confirms receipt, and booking becomes Hoàn thành. Dummy link is not opened and is not a real delivered photo. |
-| Superadmin | Locks and unlocks Thảo with correct success feedback; changes reminder setting from 24 to 25 hours and saves successfully in the isolated database. |
-| Persistence | After backend process restart without seed: settings still 25 hours; Linh's list retains newly created GS-1024 and completed GS-1025; GS-1023 retains selected image and final-payment eligibility. |
-| Console | Captured tab error log was empty when inspected before restart. This is not a network or exhaustive console audit. |
-
-#### Limits and follow-up
-
-- **Not a continuous G1–G11 acceptance:** GS-1024 was created through UI, but later phases used independent seeded GS-1023/1025/1027. Seeded payment evidence does not demonstrate real payment.
-- **VNPay not rerun:** User previously confirmed real sandbox deposit/final success. Port 4173 is the fixed provider return origin and was occupied by the existing user setup; this isolated audit uses 4174 and does not change that setup. Login recovery, expiry and replay through the real gateway are not verified here.
-- **Upload blocked by browser tooling:** The extension refused `fileChooser.setFiles` because Allow access to file URLs is disabled. No image upload was completed in this browser run; no extension permissions were changed. Existing API upload tests remain separate evidence.
-- New Admin creation, cancellation/rescheduling, reminder SMTP delivery, forced 401 recovery, responsive layouts and fault-injected loading/error/retry were not exercised in this run. Existing test/documentation evidence must not be conflated with this browser audit.
-- A login action was initially followed too quickly by direct navigation; that interrupted the request. Retried with explicit observed login completion, then continued successfully. No application defect inferred from this operator sequencing error.
-- No application defect observed in the successful actions above. This does not assert all PA#4 requirements are complete.
+Sau đó Nguyễn Hoàng Nam tự thử thành công toàn bộ quy trình trên cùng một booking, gồm đóng trang rồi tiếp tục thanh toán, upload ảnh, trả 70% và nhận ảnh. Kết quả này được ghi theo xác nhận của Nam. Các nhánh lỗi sandbox, mất đăng nhập khi quay về cổng và restart trong lúc thanh toán chưa được thử đầy đủ.
 
 ## 6. Uploads
 
@@ -499,7 +512,7 @@ Frontend lưu token/profile trong `localStorage` tại khóa `gradstudio_auth` �
 | Số tiền và thời gian | Lấy số tiền từ booking; 30%/70%. JWT và thời hạn checkout dùng thời gian thật, không dùng APP_NOW. |
 | Thẻ/tài khoản test | Dùng thẻ NCB sandbox công khai của VNPay theo hướng dẫn bên dưới; không cần tài khoản ngân hàng thật. Thông tin merchant của nhóm cung cấp riêng trong `marking.env`. |
 | Credentials nộp bài | Cần `marking.env` hoạt động, đính kèm riêng ngoài ZIP và không commit Git; hiện chưa có bằng chứng sẵn sàng. |
-| Reminder | `cd server`, `npm run reminders`; gửi occurrence current đến hạn theo APP_NOW, dùng nội dung/địa chỉ/lịch đã lưu. GET chỉ đọc; Customer chỉ thấy booking của mình, Admin có thể lọc bookingId. |
+| Reminder | `cd server`, `npm run reminders`; gửi nhắc lịch hiện hành đến hạn theo APP_NOW, dùng nội dung/địa chỉ/lịch đã lưu. Chạy lệnh khi cần gửi; dự án không dùng scheduler nền. GET chỉ đọc; Customer chỉ thấy booking của mình, Admin có thể lọc bookingId. |
 | SMTP | Nodemailer hiện có; SMTP không auth hoặc user/pass; Mailpit đã kiểm chứng gửi/lặp/lỗi/retry/đổi/hủy. Xem C12 và giới hạn crash bên dưới. |
 
 Chi tiết kiểm tra provider, replay, sai chữ ký/tiền, reconciliation và retry nằm trong [contract 06](docs/api/06-payments.md) và [contract 07](docs/api/07-reminders.md). Payment evidence và reminder lịch sử trong seed không thay thế những kiểm tra này.
@@ -562,47 +575,33 @@ Theo rubric, đính kèm `marking.env` **bên cạnh ZIP trên Classroom**, khô
 
 Frontend và luồng đăng nhập lại khi quay về cổng nằm trong [FRONTEND.md](FRONTEND.md#luồng-thanh-toán). Chi tiết validation, mã lỗi và xử lý kết quả nằm trong [contract 06](docs/api/06-payments.md).
 
+### Tiếp tục giao dịch đang chờ
+
+Customer chủ booking gọi `GET /api/payments/pending/{bookingId}/{phase}` với Bearer token, phase `deposit` hoặc `final`, không query/body. API mới cần thiết để tìm phiên khi khách không còn sessionId sau reload; GET session cũ có quyền Admin và không trả checkout URL. Xem contract 06 cho response đầy đủ, quyền 401/403/404, validation 400 và các lý do không thể tiếp tục. Response có `Cache-Control: private, no-store`.
+
+API chỉ đọc PostgreSQL trong snapshot nhất quán, trả `session`, `bookingStatus`, `depositHeldReason`, `canCheckout`. Ưu tiên phiên đang chờ còn hạn; nếu không có thì đọc lần thử mới nhất. Phiên phù hợp có `checkoutUrl` nguyên bản đã lưu, `createdAt` và `expiresAt` UTC. Không tạo hoặc ký lại giao dịch, không đổi reference/amount/merchant/deadline, không ghi evidence hoặc gọi cổng. GET session/Admin, checkout 409 với deadline, callback verification, settlement và chống áp dụng lặp giữ nguyên. Quy tắc tiếp tục giao dịch còn hạn dựa trên câu trả lời PO ngày 26/11/2026 ở mục 9.
+
+Không cần migration: migration 001 đã lưu checkout_url và các trường bất biến. Server đối chiếu URL lưu với merchant/reference/amount/currency/thời điểm/IP/order/return URL trước khi trả. Dữ liệu cũ thiếu URL hoặc không khớp trả `checkoutUrl: null`, `resumeUnavailableReason: checkout-unavailable`; tiếp tục bị chặn đến khi phiên hết hạn, không âm thầm tạo phiên mới. URL đã xử lý/hết hạn/không đủ điều kiện/cần đối soát cũng bị ẩn. Trình duyệt đóng hoặc mất mạng không ghi nhận cổng thất bại. URL GET chỉ là snapshot; callback vẫn quyết định kết quả khi có race, expiry hoặc settlement sau GET.
+
+Kiểm thử: `payments.test.js` bao phủ quyền sở hữu, URL/thời hạn bất biến, hết hạn và tạo lại app/pool. Frontend có test reload, nhiều tab, lỗi mạng và chặn bấm lặp. Lượt triển khai ghi nhận 230/230 backend, 20/20 frontend, lint và build đạt trên Node 22.
+
 ## 9. Quyết định của product owner
 
-Các câu trả lời PO dưới đây được trích từ bản hỏi đáp trong `D:\New Text Document.txt`. Cột bên phải ghi cách xử lý hiện tại của dự án.
+Các quyết định dưới đây được PO trả lời ngày **26/11/2026**, theo ngày Nguyễn Hoàng Nam cung cấp. Bảng ghi nội dung quyết định và cách xử lý trong dự án.
 
 | Nội dung PO xác nhận | Contract hiện có và phần cần đối chiếu |
 | --- | --- |
 | Đang có phiên 70% còn hạn thì chặn chuyển ngược cả Trang điểm/Chụp ảnh đã Hoàn thành, trả 409 kèm hạn; hết hạn/thất bại thì bỏ khóa tạm. | Contract 08 đã mô tả đầy đủ ở Pending final payment; `services/staff.js` đã có kiểm tra. |
 | Xét hạn theo lúc server nhận kết quả đã xác minh; nhận sau hạn thì phiên Thất bại, tiền ghi riêng và hoàn ngoài hệ thống; kết quả đã xác minh trước hạn chỉ đọc lại. | Contract 06 đã có hạn theo thời gian thực, replay và evidence đối soát. Commit 3ed65d1 đã đưa khoản nhận sau hạn về Thất bại, giữ evidence đối soát và không áp dụng tiền vào booking; test hồi quy ở 563543a. |
-| Một phiên chờ còn hạn cho cùng booking/đợt; tạo thêm trả 409 kèm hạn, UI cho tiếp tục giao dịch cũ. Hủy/thất bại phải được xác minh; đóng tab không tự hủy. Hạn khớp cổng, không bắt buộc mọi cổng 15 phút. | Contract 06 đã có chặn phiên trùng, deadline và kết quả xác minh; 15 phút là cấu hình VNPay của nhóm. Commit 37b1d16 đã bổ sung API owner-only tìm phiên cũ và nút Tiếp tục thanh toán; URL và hạn được giữ nguyên. Người thực hiện đã xác nhận đóng trang rồi tiếp tục thành công, xem C15. |
+| Một phiên chờ còn hạn cho cùng booking/đợt; tạo thêm trả 409 kèm hạn, UI cho tiếp tục giao dịch cũ. Hủy/thất bại phải được xác minh; đóng tab không tự hủy. Hạn khớp cổng, không bắt buộc mọi cổng 15 phút. | Contract 06 đã có chặn phiên trùng, deadline và kết quả xác minh; 15 phút là cấu hình VNPay của nhóm. Commit 37b1d16 đã bổ sung API owner-only tìm phiên cũ và nút Tiếp tục thanh toán; URL và hạn được giữ nguyên. Người thực hiện đã xác nhận đóng trang rồi tiếp tục thành công, xem C14. |
 | Cọc thành công nhưng lịch bị chiếm thì bảo lưu tiền, booking Chờ cọc 30%, thông báo số tiền/đổi giờ và không đóng cọc lại. | Contract 05/06 đã có quy tắc cọc bảo lưu; không cần định nghĩa lại. |
 | Chi tiết booking Admin phải có khoản nhận sau hạn, số tiền và ghi chú hoàn ngoài hệ thống; không cộng vào tiền đã trả; không cần màn riêng. | Contract 05 có paymentReconciliation và tách tiền áp dụng. Commit d6a7d48 đã hiển thị khoản nhận sau hạn với số tiền chính xác và ghi chú hoàn tiền ngoài hệ thống trong chi tiết Admin. PO không bắt buộc ghi chú chỉnh sửa được hoặc hoàn tiền tự động. |
 
-Cần bổ sung ngày trả lời và link từng bình luận trong [bài trao đổi của lớp](https://www.facebook.com/groups/wad.fit.hcmus/permalink/28572365245795609/) để xác định câu trả lời áp dụng từ milestone nào.
+Nguồn: [bài hỏi đáp của lớp](https://www.facebook.com/groups/wad.fit.hcmus/permalink/28572365245795609/). Nội dung quyết định đã được đối chiếu với bản hỏi đáp; chưa có link trực tiếp đến từng bình luận.
 
-## 10. Việc còn lại trước khi nộp
+<a id="10-việc-còn-lại-trước-khi-nộp"></a>
 
-- Kiểm tra `marking.env` với merchant sandbox đã dùng và đính kèm riêng ngoài ZIP.
-- Bổ sung ngày và link từng câu trả lời PO.
-- Chạy lại từ bản sao sạch của phiên bản cuối, chạy từng nhóm ví dụ API từ seed mới và kiểm tra nội dung ZIP.
-- Rà bí mật trong toàn bộ lịch sử Git và các nhánh; kiểm tra lại thứ tự commit test/code cho từng quy tắc.
-- Thử thêm các nhánh mất đăng nhập khi quay về VNPay, hết hạn, gửi lại kết quả và restart trong lúc thanh toán. Các test local đã có, nhưng chưa thử đầy đủ những nhánh này trên sandbox.
+## 10. Chưa hoàn thành
 
-Luồng chính trên cùng booking đã được thử thành công, gồm đóng trang rồi tiếp tục thanh toán, upload ảnh, trả 70% và nhận ảnh (C15). Lượt kiểm tra bản sao sạch tại 7180ab6 đạt 225 test backend; sau khi thêm tiếp tục thanh toán, lượt triển khai ghi nhận 230/230 backend và 20/20 frontend đạt. Cần chạy lại bản sao sạch sau các thay đổi cuối.
-
-## Tiếp tục giao dịch VNPay đang chờ — 23/12/2026
-
-Customer chủ booking gọi `GET /api/payments/pending/{bookingId}/{phase}` với Bearer token, phase `deposit` hoặc `final`, không query/body. API mới cần thiết để tìm phiên khi khách không còn sessionId sau reload; GET session cũ có quyền Admin và không trả checkout URL. Xem contract 06 cho response đầy đủ, quyền 401/403/404, validation 400 và các lý do không thể tiếp tục. Response có `Cache-Control: private, no-store`.
-
-API chỉ đọc PostgreSQL trong snapshot nhất quán, trả `session`, `bookingStatus`, `depositHeldReason`, `canCheckout`. Ưu tiên phiên đang chờ còn hạn; nếu không có thì đọc lần thử mới nhất. Phiên phù hợp có `checkoutUrl` nguyên bản đã lưu, `createdAt` và `expiresAt` UTC. Không tạo hoặc ký lại giao dịch, không đổi reference/amount/merchant/deadline, không ghi evidence hoặc gọi cổng. GET session/Admin, checkout 409 với deadline, callback verification, settlement và chống áp dụng lặp giữ nguyên. Quy tắc tiếp tục và không thay phiên còn hạn thực hiện theo quyết định PO trong yêu cầu người dùng ngày 23/12/2026; không bổ sung quyết định công khai chưa có nguồn.
-
-Không cần migration: migration 001 đã lưu checkout_url và các trường bất biến. Server đối chiếu URL lưu với merchant/reference/amount/currency/thời điểm/IP/order/return URL trước khi trả. Dữ liệu cũ thiếu URL hoặc không khớp trả `checkoutUrl: null`, `resumeUnavailableReason: checkout-unavailable`; tiếp tục bị chặn đến khi phiên hết hạn, không âm thầm tạo phiên mới. URL đã xử lý/hết hạn/không đủ điều kiện/cần đối soát cũng bị ẩn. Trình duyệt đóng hoặc mất mạng không ghi nhận cổng thất bại. URL GET chỉ là snapshot; callback vẫn quyết định kết quả khi có race, expiry hoặc settlement sau GET.
-
-Đã đối chiếu [tài liệu PAY chính thức](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html) qua web search (mở trực tiếp bằng công cụ gặp lỗi); giữ nguyên reference, CreateDate/ExpireDate của request đã lưu. Thao tác đóng trang rồi mở lại giao dịch đã được thử thành công với merchant của nhóm (C15). Không thêm QueryDR/webhook, do đó giao dịch thu tiền nhưng không có browser return vẫn cần đối soát ngoài luồng.
-
-Kiểm tra: từ server dùng Node 22.24.0, `node --test --test-concurrency=1 test/payments.test.js test/payment-callback.test.js`; từ client chạy `node --test test/*.test.mjs`, `npm run lint`, `npm run build`. Test HTTP dùng PostgreSQL riêng theo test-support/database-url.js, không reset development DB. Test mới kiểm tra cọc/70%, URL và timestamp bất biến, snapshot mọi bảng không đổi, tạo lại app/pool, quyền, checkout trùng, legacy/hết hạn/processed/held deposit/reconciliation và timestamp tie. Frontend có test controller cho reload, recheck trước điều hướng, multi-tab 409, double click, lỗi mạng/retry và trạng thái đổi. Test thanh toán dùng khóa local. Kết quả thử thủ công trên sandbox nằm ở C15.
-
-Kết quả cuối lượt triển khai: toàn bộ backend 230/230 trên Node 22.24.0; frontend 20/20, ESLint, production build và git diff --check đạt. Kết quả thử trên trình duyệt được bổ sung ở C15.
-
-
-### C15 — Thử toàn bộ quy trình trên một booking
-
-Nguyễn Hoàng Nam đã tự thử và xác nhận thành công quy trình trên cùng một booking: tạo booking, thanh toán cọc, thực hiện công việc, upload và chọn ảnh, trả 70%, rồi nhận ảnh. Trong quá trình thử đã đóng trang và dùng **Tiếp tục thanh toán** để mở lại giao dịch đang chờ.
-
-Kết quả này được ghi theo xác nhận của Nam. Lần kiểm tra C14 trước đó dùng nhiều booking seed; lần thử này đi xuyên suốt trên một booking. Các nhánh lỗi sandbox và restart trong lúc thanh toán vẫn cần thử riêng.
+- Chưa thử đầy đủ các nhánh mất đăng nhập khi trở về cổng, hết hạn, gửi lại kết quả và restart trong lúc thanh toán trên sandbox. Các nhánh này có test local.
+- Chưa chạy lại toàn bộ ví dụ contract độc lập và bản sao sạch sau các thay đổi cuối. Lượt triển khai gần nhất ghi nhận 230/230 backend và 20/20 frontend đạt.
