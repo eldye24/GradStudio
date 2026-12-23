@@ -1,14 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { apiFetch, AUTH_STORAGE_KEY, readStoredAuth } from '../api/apiFetch.js';
+import { shouldClearRejectedSession } from './authRecovery.js';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(undefined);
   const authAttempt = useRef(0);
+  const activeToken = useRef(null);
 
   const clearSession = useCallback(() => {
     authAttempt.current += 1;
+    activeToken.current = null;
     try {
       localStorage.removeItem(AUTH_STORAGE_KEY);
     } finally {
@@ -29,12 +32,14 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     function onUnauthorized(_error, requestToken) {
-      if (requestToken && requestToken === readStoredAuth()?.token) clearSession();
+      if (shouldClearRejectedSession(requestToken, activeToken.current, readStoredAuth()?.token)) clearSession();
     }
 
     apiFetch.onUnauthorized = onUnauthorized;
+    const restored = readStoredAuth();
+    activeToken.current = restored?.token ?? null;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Restore the session from browser storage on mount.
-    setSession(readStoredAuth());
+    setSession(restored);
 
     return () => {
       if (apiFetch.onUnauthorized === onUnauthorized) delete apiFetch.onUnauthorized;
@@ -52,6 +57,7 @@ export function AuthProvider({ children }) {
     if (attempt === authAttempt.current) {
       const nextSession = { token, user };
       localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(nextSession));
+      activeToken.current = token;
       setSession(nextSession);
     }
     return user;
