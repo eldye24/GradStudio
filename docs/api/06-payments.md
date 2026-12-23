@@ -381,7 +381,7 @@ APP_NOW applies **only** to booking/schedule/reminder business time. JWT and pay
 
 Record these names in .env.example and BACKEND.md in a later authorized task. Use placeholders for credentials there; submit working sandbox credentials through marking.env separately, never in Git/ZIP. Do not expose the hash secret in JSON/client/URL/logs. Missing/empty merchant code or secret is a clear configuration failure, not permission to issue mock checkout. Unexpected/configuration errors use the shared INTERNAL_ERROR envelope without secrets.
 
-Required gateway navigation host is sandbox.vnpayment.vn; this browser-return integration does not call merchant_webapi/querydr or depend on an incoming webhook. Actual merchant acceptance of the HTTP localhost return, merchant category other, grading navigation and official test card/account must still be verified. If the sandbox requires other bank hosts/configuration, document the observed requirement before claiming success; do not invent hosts or credentials or silently change return URL.
+Required gateway navigation host is sandbox.vnpayment.vn; this browser-return integration does not call merchant_webapi/querydr or depend on an incoming webhook. The implementer confirmed the real deposit/final-payment flow complete on 2026-12-23, including the configured localhost return. Grading-environment navigation and test card/account instructions still need submission preparation. If the sandbox requires other bank hosts/configuration, document the observed requirement before claiming success; do not invent hosts or credentials or silently change return URL.
 
 ## Outgoing VNPay PAY fields
 
@@ -1197,9 +1197,11 @@ Content-Type: application/json
 }
 ```
 
-## Sandbox configuration and acceptance evidence still required
+## Sandbox acceptance and verification checklist
 
-- Obtain this project's working sandbox TmnCode/hash secret and confirm 2.1.0 HMAC-SHA512, merchant category other, 15-minute expiry and exact HTTP localhost return acceptance. Use the official current test card/account instructions for the issued merchant; do not invent or commit card/OTP/account values.
+On 2026-12-23 the implementer confirmed the VNPay sandbox integration complete after testing the deposit and final-payment flow. This is manual acceptance reported by the implementer, not an assistant browser run. See [BACKEND.md section 8](../../BACKEND.md#8-thanh-toán-và-nhắc-lịch). The checks below remain a reproducibility/regression checklist; this confirmation does not claim every negative scenario was exercised on the real gateway. Credentials and signed raw returns are not committed.
+
+- For reproduction, configure this project's working sandbox TmnCode/hash secret locally and confirm 2.1.0 HMAC-SHA512, merchant category other, 15-minute expiry and exact HTTP localhost return acceptance. Use the official current test card/account instructions for the issued merchant; do not invent or commit card/OTP/account values.
 - Inspect actual checkout amounts 54000000 and 126000000, real GMT+7 CreateDate/ExpireDate and UTC API dates while APP_NOW remains the October story time. Advance APP_NOW without extending checkout or JWT expiry.
 - Capture real raw success/failure/cancel queries and optional/empty field behavior. Verify both deposit and final success and persistence across restart. This document contains no real captured signature/query.
 - Verify checksum normalization (space/plus/percent), missing/edited signature, amount/merchant/reference tampering, identical replay and simultaneous deposit/resource contention. Controlled local signatures/doubles prove denial/rule behavior only, not real VNPay capture.
@@ -1207,6 +1209,8 @@ Content-Type: application/json
 - Verify capture after expiry/cancellation/ineligible phase goes to reconciliation without duplicate charge/slot/job/reminder; offline refund workflow remains outside this API.
 
 ## Changes
+
+- 2026-12-23 — Record implementer-confirmed sandbox completion for deposit and final payment; retain regression checks and distinguish manual acceptance from local fixtures. No endpoint or payment-rule changes.
 
 - 2026-12-13 — Cross-reference 05's Admin-only booking detail reconciliation projection of existing evidence. Late captures are visible with exact wire amounts and reasons without changing applied paid flags. This is read-only; structured offline-refund notes are not in the current data model.
 

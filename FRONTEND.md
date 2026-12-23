@@ -164,6 +164,12 @@ Nếu cần đăng nhập lại, ứng dụng giữ đường dẫn/query trong 
 
 Liên kết về booking/thư viện tải lại dữ liệu mới từ API. Gửi lại kết quả dựa vào cơ chế chống áp dụng lặp của backend. Route `/payment/test` không được gắn trong ứng dụng. Khóa merchant chỉ ở server.
 
+## Nghiệm thu thanh toán VNPay sandbox — 2026-12-23
+
+Người thực hiện xác nhận phần VNPay đã hoàn thiện sau khi thử luồng booking mới, cọc 30% và thanh toán 70% từ gallery sau khi lưu ảnh chọn. Xác nhận này là kiểm tra thủ công của người thực hiện; assistant không chạy lại luồng browser. Chi tiết cấu hình, sự cố 503/cấu hình URL và phạm vi bằng chứng nằm trong [BACKEND.md mục 8](BACKEND.md#8-thanh-toán-và-nhắc-lịch).
+
+Giữ nguyên giới hạn đã ghi ở trên về khôi phục URL giao dịch còn hạn. Thanh toán đủ tiền không thay thế bước nhân viên hoàn thành chỉnh ảnh, Admin lưu link cuối và khách bấm Nhận ảnh.
+
 ## Đăng nhập và xử lý lỗi
 
 Giao diện dùng AuthContext chung, lưu phiên trong localStorage và gửi Bearer token qua API client. Đăng xuất xóa phiên cục bộ. Khi token bị từ chối, ứng dụng yêu cầu đăng nhập lại và hiển thị thông báo; chỉ quay về route phù hợp vai trò. Lý do nghiệp vụ và lỗi theo field được lấy từ server.
@@ -183,7 +189,7 @@ Repository đang dẫn [bài trao đổi trong nhóm lớp](https://www.facebook
 
 - Các bước nghiệm thu còn lại được ghi ở [BACKEND.md mục 10](BACKEND.md#10-chưa-hoàn-thành).
 - Nghiệm thu toàn bộ hành trình G1–G11 trên Express. Kết quả kiểm tra riêng G8 nằm ở [mục G8](#g8--công-việc-staff-và-ảnh-preview).
-- Nghiệm thu VNPay sandbox cho cả 30%/70%, khôi phục đăng nhập khi quay về cổng và kiểm tra dữ liệu sau restart server.
+- Luồng VNPay sandbox 30%/70% đã được người thực hiện xác nhận hoàn tất (2026-12-23). Khôi phục đăng nhập khi quay về cổng và kiểm tra dữ liệu thanh toán sau restart server chưa có xác nhận riêng trong lần nghiệm thu này.
 
 ## G7 — R9 reminders acceptance (2026-12-22)
 

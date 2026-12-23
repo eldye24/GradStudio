@@ -2,7 +2,7 @@
 
 This directory defines the canonical REST API contract for **GradStudio** (CSC13008 PA#4). The real Express server and frontend clients must strictly adhere to the endpoints, field names, status labels, error payloads, and sequential workflows documented here.
 
-This is the target PA#4 contract, not a statement that the unchanged mock, client, seed or backend already implements these requirements. VNPay sandbox is selected; unverified sandbox configuration is listed in section 9 and 06.
+This is the target PA#4 contract, not a statement that the unchanged mock, client, seed or backend already implements these requirements. VNPay sandbox deposit/final-payment acceptance was confirmed by the implementer on 2026-12-23; see section 9 and BACKEND.md section 8 for evidence scope and submission preparation.
 
 > **PA#4 clock:** Keep the fixed story date `2026-10-24`. Only booking/schedule/reminder business time uses `APP_NOW` (example `2026-10-23T14:00:00+07:00`). JWT issuance/expiry and payment session creation/expiry/processing use real time. VNPay CreateDate/ExpireDate/PayDate use GMT+7 real time; API payment timestamps serialize in UTC. Never freeze or extend a checkout by changing APP_NOW. Existing permission to use past/same-day dates is retained; introducing a new restriction needs a team decision and contract change. Cite relied-on public Product Owner decisions in `BACKEND.md`.
 
@@ -222,11 +222,13 @@ These decisions were supplied by the team on 2026-12-12; they clarify implementa
 | Booking PATCH | Keep current required date/shoot-slot schema; no count-only PATCH (05). |
 | GS-1027 editing fixture | Editing is dated the same day as the shoot, 25/10/2026; date-filtered Tuấn list includes the locked editing task (08). |
 
-Still outstanding: working merchant sandbox credentials and merchant configuration, an actual checkout and signed success/failure/cancel return for both phases, exact callback optional-field variations for this sandbox account, real expiry behavior, replay and tampering checks, and SMTP delivery evidence. See 06's verification checklist; this document is not an integration-success claim. No real credentials or fabricated provider signatures appear here. Existing past/same-day permissions remain unchanged; a new restriction would require another decision.
+Acceptance update (2026-12-23): the implementer confirmed the real VNPay sandbox deposit and final-payment flow complete. See BACKEND.md section 8 for the manual confirmation and its limits; SMTP Mailpit evidence is recorded there at C12. This confirmation does not independently establish sandbox failure/cancel, optional-field, expiry, replay/tampering, login-recovery or restart checks; retain the verification checklist in 06. Prepare the grading test instructions and separate marking.env before submission. No real credentials or fabricated provider signatures appear here. Existing past/same-day permissions remain unchanged; a new restriction would require another decision.
 
 ---
 
 ## Changes
+
+- 2026-12-23 — Record implementer-confirmed VNPay sandbox deposit/final-payment completion and link its evidence scope; no API behavior or schema changes.
 
 - 2026-12-22 — R9 slow-SMTP follow-up: define retryable 503 RESOURCE_BUSY for bounded PostgreSQL lock waits, before the existing 3-second query/statement deadlines. Transactions roll back before the response; callers retry explicitly rather than receiving a generic 500 or silently replaying mutations.
 

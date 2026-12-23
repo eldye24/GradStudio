@@ -132,11 +132,11 @@ Chạy `npm test` từ `server/`. Các bước C1–C9 nằm trong mục 5 và m
 | R1 — Trùng lịch | `src/services/schedule.js`, `src/db/schedule.js`; chat dùng lại kiểm tra này. Kiểm tra từng người/phòng với khoảng nửa mở; chờ cọc/hủy không chặn lịch, reservation đã xác nhận có chặn. | `schedule.test.js`: `R1 Mai at 09:00 and contract example 1 name the busy interval and include the afternoon alternative`; `R1 confirmed booking intervals block, waiting/cancelled do not; exclusion affects only its booking`. | C1; các ví dụ độc lập trong contract 04. |
 | R2 — Khách đồng ý trước tạo booking | `src/services/bookings.js`, `src/db/bookings.js`: proposal active accepted, conversation duy nhất; transaction theo lock order customer/conversation/proposal của chat. | `bookings.test.js`: pending/rejected/expired/foreign proposal; accepted tạo GS-1024; hai thứ tự race với thay proposal; hai POST chỉ một thành công; rollback counter/liên kết. | C5; prerequisites và POST trong contract 05. |
 | R3 — Server tính tiền | Booking snapshot gói/giá đọc từ PostgreSQL; BigInt tính tổng/cọc làm tròn VND/còn lại, từ chối vượt safe integer. Không có payment mutation. | `bookings.test.js`: giá mẫu 1800000/540000/1260000, bỏ qua overrides, kỷ yếu/count/rounding, catalog đổi không sửa lịch sử, held/late payment evidence và lỗi thanh toán mới nhất. | C5; POST/list/detail contract 05. |
-| R4 — Cọc mới giữ lịch | Callback xác nhận cọc trong transaction; khóa tài nguyên rồi đọc lại lịch; slot bị chiếm thì bảo lưu cọc, không giữ lịch/giao việc/tạo reminder. | `payment-callback.test.js`: free/held deposit, hai owner tranh slot, quan sát resource-lock wait, replay và rollback. | C7 bên dưới; proof local PostgreSQL, chưa có capture sandbox thật. |
+| R4 — Cọc mới giữ lịch | Callback xác nhận cọc trong transaction; khóa tài nguyên rồi đọc lại lịch; slot bị chiếm thì bảo lưu cọc, không giữ lịch/giao việc/tạo reminder. | `payment-callback.test.js`: free/held deposit, hai owner tranh slot, quan sát resource-lock wait, replay và rollback. | C7 bên dưới; HTTP proof local PostgreSQL và nghiệm thu sandbox do người thực hiện xác nhận tại mục 8. |
 | R5 — Chọn ảnh | `PUT /api/bookings/{bookingId}/selected-photos`. Customer sở hữu booking lưu danh sách preview có thứ tự trong giới hạn gói. Khóa lựa chọn khi khoản 70% đã áp dụng. | `photo-selection.test.js` kiểm tra API, checkout từ lựa chọn vừa lưu, rollback và hai thứ tự với settlement. | [C9](#c9--kiểm-tra-r5-từ-seed-mới) và contract 05. |
 | R6 — Thứ tự hoàn thành | Gắn link yêu cầu booking Đã đặt lịch, khoản 70% đã áp dụng và Chỉnh ảnh Hoàn thành. Khách sở hữu booking xác nhận nhận ảnh sau khi có link. Khi xác nhận, booking và hội thoại cùng chuyển Hoàn thành trong một transaction. | `staff.test.js`, `preview-read.test.js` và `final-delivery.test.js` bao phủ điều kiện, quyền, khóa công việc, rollback và request đồng thời. | [C8](#c8--kiểm-tra-g8-từ-seed-mới) kiểm tra cập nhật công việc, C9 kiểm tra checkout 70%, C10 kiểm tra giao nhận ảnh. |
 | R7 — Đổi/hủy | PATCH và cancel chỉ cho Admin, kiểm tra trạng thái, cọc, phiên thanh toán theo thời gian thực và lịch R1. Transaction cập nhật reservation/task/reminder, giữ lịch sử và dữ liệu đối soát. | `booking-management.test.js` có test HTTP R7 với nhánh chưa cọc, đã xác nhận, cọc bảo lưu, cạnh tranh slot và rollback. | C11; contract 05/07/08. |
-| R8 — VNPay sandbox | Checkout ký HMAC-SHA512; callback verify raw return/binding, settlement/reconciliation và replay bền vững; GET session. | `payments.test.js`, `payment-callback.test.js`: local key, oracle độc lập, malformed/tampered returns, outcomes, concurrency, rollback, app/pool recreation. | C6/C7 bên dưới; vẫn thiếu giao dịch sandbox thật cho R8. |
+| R8 — VNPay sandbox | Checkout ký HMAC-SHA512; callback verify raw return/binding, settlement/reconciliation và replay bền vững; GET session. | `payments.test.js`, `payment-callback.test.js`: local key, oracle độc lập, malformed/tampered returns, outcomes, concurrency, rollback, app/pool recreation. | C6/C7 bên dưới; người thực hiện đã xác nhận hoàn tất VNPay sandbox cho cả cọc 30% và phần còn lại 70%, xem mục 8. |
 | R9 — Nhắc lịch | `routes/reminders.js`, `db/reminders.js`, `services/reminders.js`, command `src/reminders.js`; dùng occurrence/R7 hiện có. | `R9/S4 reminder API, delivery and R7 history`; `R9 separate commands use real SMTP, concurrent claim, refusal, retry and cleanup`. | Contract 07, C12 dưới đây; SMTP Mailpit thực tế đã kiểm chứng. |
 | S1 — Injection | Truy vấn tham số tại `src/db/users.js`, `catalog.js`, `schedule.js`, `chat.js`. Chỉ xác nhận phạm vi API hiện có. | `auth.test.js`: `S1 login uses database bcrypt hashes, case-insensitive email and real-time signed JWTs for all roles`; `catalog.test.js`: `S1 catalog injection-like parameters never widen results, mutate PostgreSQL or cause 500; positive controls succeed`; `schedule.test.js`: `S1 schedule injection-like values neither widen results nor mutate any table; reads are side-effect free`; `chat.test.js`: `S1 parameterized IDs, text and filters never broaden ownership or cause 500`. | C2; request injection và positive controls trong các test tương ứng. |
 | S2 — Secrets | `src/config/env.js` từ chối thiếu/rỗng JWT_SECRET; secrets local không thuộc tài liệu. | `startup.test.js`: `S2 startup requires JWT_SECRET, with a working PostgreSQL and HTTP control`. Test startup không tự chứng minh toàn bộ Git history sạch secret. | C4 gồm kiểm tra lịch sử và startup thiếu secret. |
@@ -298,7 +298,7 @@ Frontend lưu token/profile trong `localStorage` tại khóa `gradstudio_auth` �
 
 ## 8. Thanh toán và nhắc lịch
 
-**Trạng thái: đã triển khai checkout, callback/settlement và GET session; chưa có bằng chứng thanh toán sandbox thật.** Thiết kế đã thống nhất trong contract:
+**Trạng thái: đã hoàn tất tích hợp VNPay sandbox. Người thực hiện xác nhận đã kiểm chứng thanh toán cọc 30% và phần còn lại 70% trên luồng thực tế (2026-12-23).** Thiết kế đã thống nhất trong contract:
 
 | Nội dung | Cấu hình / yêu cầu |
 | --- | --- |
@@ -312,6 +312,14 @@ Frontend lưu token/profile trong `localStorage` tại khóa `gradstudio_auth` �
 | SMTP | Nodemailer hiện có; SMTP không auth hoặc user/pass; Mailpit đã kiểm chứng gửi/lặp/lỗi/retry/đổi/hủy. Xem C12 và giới hạn crash bên dưới. |
 
 Chi tiết kiểm tra provider, replay, sai chữ ký/tiền, reconciliation và retry nằm trong [contract 06](docs/api/06-payments.md) và [contract 07](docs/api/07-reminders.md). Payment evidence và reminder lịch sử trong seed không thay thế những kiểm tra này.
+
+### Nghiệm thu VNPay sandbox — 2026-12-23
+
+- Nguồn: người thực hiện trực tiếp thử và xác nhận trong phiên làm việc rằng phần VNPay đã hoàn thiện; trước đó đã xác nhận tạo booking mới và cọc 30% thành công, sau đó tiếp tục nghiệm thu phần 70%. Đây là xác nhận thủ công của người thực hiện, không phải một lần chạy browser do assistant thực hiện.
+- Luồng: tạo booking → thanh toán cọc → hoàn thành việc chụp và lưu ảnh chọn → thanh toán phần còn lại. Với gói mẫu, các khoản tương ứng là 540.000đ và 1.260.000đ. Không dùng dữ liệu seed hay chữ ký test làm bằng chứng thanh toán sandbox.
+- Khi thử đã gặp HTTP 503 trên trang cổng. Lỗi INTERNAL_ERROR sau đó được tái hiện do VNP_URL local trỏ sang sandbox.vnpaytest.vn; cấu hình đã được đưa về URL đúng trong bảng trên. Sau khi đổi cấu hình cần restart backend. Không đổi host để né lỗi 503 của cổng.
+- Không lưu raw query có chữ ký, khóa merchant, thẻ/OTP hoặc credentials trong tài liệu này. Hồ sơ nộp vẫn cần hướng dẫn test và marking.env riêng như bảng trên.
+- Xác nhận này không tự chứng minh các nhánh hủy/thất bại, replay, mất đăng nhập, hết hạn hoặc restart đã được thử thực tế trên sandbox. Bằng chứng HTTP local và các giới hạn tương ứng vẫn được giữ nguyên.
 
 ### Quy tắc nghiệp vụ thanh toán
 
@@ -374,7 +382,7 @@ Các tình huống cần đối chiếu với response trong contract 06:
 | Tiền xác minh sau hạn | Ghi nhận riêng để đối soát, không tính vào phần đã thanh toán của booking. |
 | Trả 70% hợp lệ | Cập nhật remainingPaid, không tự hoàn thành booking. |
 
-`payment-callback.test.js` kiểm tra các nhánh trên bằng HTTP/PostgreSQL với test key cục bộ, cùng tranh chấp tài nguyên và rollback khi DB lỗi. Fixture có kiểm soát chuẩn bị các trạng thái chưa có API. Các test này không chứng minh giao dịch sandbox thật hoặc toàn luồng browser; phần đó chưa ghi nhận nghiệm thu trong repository.
+`payment-callback.test.js` kiểm tra các nhánh trên bằng HTTP/PostgreSQL với test key cục bộ, cùng tranh chấp tài nguyên và rollback khi DB lỗi. Fixture có kiểm soát chuẩn bị các trạng thái chưa có API. Các test này chứng minh xử lý local. Nghiệm thu giao dịch sandbox thật được người thực hiện xác nhận riêng tại mục 8; không suy ra mọi nhánh lỗi đã được thử trên sandbox từ kết quả test local.
 
 ### C9 — Kiểm tra R5 từ seed mới
 
@@ -385,7 +393,7 @@ Các tình huống cần đối chiếu với response trong contract 06:
 
 R5 ghi toàn bộ lựa chọn và `updatedAt` trong một giao dịch theo thứ tự khóa tài khoản → booking như checkout và settlement. GET và PUT dùng cùng projection cho thứ tự và điều kiện mở thanh toán. Booking GET trả `photographyCompleted` từ trạng thái công việc Chụp ảnh, kể cả khi khách chưa lưu lựa chọn. Khoản 70% đến muộn hoặc chưa được áp dụng không đánh dấu đã trả.
 
-Chạy `node --test test/photo-selection.test.js` từ `server/` trên database test. Bộ test kiểm tra `photographyCompleted` khi công việc đã hoàn thành, đang làm hoặc chưa được tạo. Các ca còn lại bao phủ giới hạn, validation, quyền, trạng thái, rollback và cả hai thứ tự tranh khóa. Callback ký bằng khóa test kiểm chứng xử lý local. Kiểm tra Edge trên bản build xác nhận thao tác ở thư viện và trạng thái nút 70%. Nghiệm thu giao dịch VNPay sandbox vẫn đang chờ.
+Chạy `node --test test/photo-selection.test.js` từ `server/` trên database test. Bộ test kiểm tra `photographyCompleted` khi công việc đã hoàn thành, đang làm hoặc chưa được tạo. Các ca còn lại bao phủ giới hạn, validation, quyền, trạng thái, rollback và cả hai thứ tự tranh khóa. Callback ký bằng khóa test kiểm chứng xử lý local. Kiểm tra Edge trên bản build xác nhận thao tác ở thư viện và trạng thái nút 70%. Người thực hiện đã xác nhận hoàn tất luồng thanh toán VNPay sandbox, xem mục 8.
 
 ### C10 — Kiểm tra giao nhận ảnh R6 từ seed mới
 
@@ -472,7 +480,7 @@ Tại `server/`, chạy `node --test --test-concurrency=1 test/admin-contract.te
 - Chuỗi contract 09 dùng login thật cho Superadmin và Thảo. GET accounts trả Thảo, POST tạo Quân thành `usr_admin_02` với role Admin dù body yêu cầu Superadmin. Login Quân, khóa rồi kiểm tra JWT cũ và login đều trả 401, mở khóa rồi JWT còn hạn dùng lại.
 - GET settings trả giờ mặc định 08:00–20:00 và lead 24 giờ. PUT của Superadmin trả 200. POST account và PUT settings của Thảo trả 403. Đọc bằng app và pool PostgreSQL mới, không seed lại, trả cùng dữ liệu.
 - Test bổ sung kiểm tra các field lỗi, JWT hết hạn, hai create cùng email chỉ tạo một bản ghi và hai PUT không trộn dữ liệu. PUT giữ nguyên snapshot booking, reservation, task và reminder. Schedule check và PATCH đổi lịch sau đó dùng giờ mới. Sau khi mở lại giờ phù hợp, GS-1027 đổi lịch thành công, reminder hiện hành mới có lead 48 giờ và các timestamp reminder cũ được giữ.
-- R7 đổi/hủy đã có implementation, test và bằng chứng tại C11. Chính sách retry khi tranh khóa vẫn dùng error handler chung. Kiểm tra tiền cọc dùng dữ liệu và chữ ký test local trong suite thanh toán. Nghiệm thu với VNPay sandbox thực tế vẫn đang chờ.
+- R7 đổi/hủy đã có implementation, test và bằng chứng tại C11. Chính sách retry khi tranh khóa vẫn dùng error handler chung. Kiểm tra tiền cọc dùng dữ liệu và chữ ký test local trong suite thanh toán. Nghiệm thu thanh toán VNPay sandbox đã được người thực hiện xác nhận tại mục 8; các nhánh đổi/hủy ở đây có bằng chứng HTTP local.
 
 Edge dùng production preview port 4174, Express port 3002 và database test. Superadmin mở danh sách có Thảo, tạo tài khoản thử và thấy tài khoản sau reload. Quyền truy cập Edge bị mất khi tiếp tục phiên, nên phần đăng nhập bằng tài khoản mới, khóa/mở, lưu settings và kiểm tra lịch trong trình duyệt chưa chạy hết. HTTP tests kiểm tra các hành vi tương ứng. Smoke test trên cổng 43011 tạo Admin và lưu lead 53 giờ, dừng tiến trình Express kiểm thử, rồi khởi động tiến trình mới với cùng database và không seed lại. Account, đăng nhập và settings đều giữ được. Server npm test 223/223 trên Node 24.15.0, client 13/13, lint và production build pass.
 
@@ -484,8 +492,8 @@ Khi áp dụng giải đáp, ghi rõ: liên kết bài trả lời, ngày, quy�
 
 ## 10. Chưa hoàn thành
 
-- API contract 06: checkout deposit/final, callback/settlement và xem session đã có code/HTTP tests. Local merchant/secret có cấu hình nhưng chưa xác minh tính hợp lệ; chưa có sandbox transaction/test account được kiểm chứng hoặc toàn luồng browser thanh toán 70%.
+- VNPay sandbox đã được người thực hiện xác nhận hoàn tất cho 30%/70%. Trước khi nộp, bổ sung hướng dẫn thẻ/tài khoản test cho giảng viên và chuẩn bị `marking.env` riêng; không đưa credentials vào Git/ZIP.
 - R9 đã có API/runner và SMTP Mailpit thực tế (C12). Browser đã kiểm chứng nội dung, lịch sử và reload; chưa fault-inject loading/error/retry vì quyền CDP bị từ chối.
-- R4, R6, R7, R9 có HTTP proof local. R8 có verification/settlement proof local, còn chờ sandbox acceptance. Test S3 với positive control thành công vẫn chưa hoàn tất. Constraints schema/fixture không thay thế kiểm tra nghiệp vụ qua HTTP.
-- Chưa kiểm chứng liên tục toàn bộ G1–G11 trên trình duyệt hoặc khôi phục thanh toán/đăng nhập với VNPay sandbox. Restart tiến trình riêng cho G11 đã pass ở C13.
+- R4, R6, R7, R9 có HTTP proof local. R8 có verification/settlement proof local và xác nhận hoàn tất sandbox từ người thực hiện. Test S3 với positive control thành công vẫn chưa hoàn tất. Constraints schema/fixture không thay thế kiểm tra nghiệp vụ qua HTTP.
+- Chưa ghi nhận kiểm chứng liên tục toàn bộ G1–G11 trên trình duyệt, khôi phục đăng nhập khi trở về cổng hoặc thanh toán qua restart trong lần xác nhận này. Restart tiến trình riêng cho G11 đã pass ở C13.
 - Các bằng chứng/check request cho phần chưa triển khai trong bảng mục 5 cần bổ sung khi chức năng hoàn thành. Không tuyên bố hoàn thành PA#4 từ kết quả các nhóm test hiện có.
