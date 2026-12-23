@@ -235,6 +235,14 @@ test('R3 R8 S1 S4 checkout and lookup on isolated PostgreSQL (local signatures, 
       const r=(await get(s.sessionId).expect(200)).body.session; assert.equal(r.failureReason,'provider review'); assert.equal(r.reconciliationReason,'provider-review-required');
     });
     const resume=(phase='deposit',name='linh',target=app)=>call('get','/pending/GS-1023/'+phase,undefined,name,target);
+    await t.test('R8 discovery prioritizes active attempt over processed attempt with tied timestamps',async()=>{
+      const old=await session(); await fixtureResult(old.sessionId,{status:'Thất bại'});
+      const current=await session();
+      await pool.query("UPDATE gradstudio.payment_sessions SET id='pay_zzzz',created_at=$2,expires_at=$3 WHERE id=$1",[old.sessionId,current.createdAt,current.expiresAt]);
+      const before=await snapshot(), r=await resume().expect(200);
+      assert.equal(r.body.session.sessionId,current.sessionId); assert.equal(r.body.session.checkoutUrl,current.checkoutUrl);
+      assert.deepEqual(await snapshot(),before);
+    });
     await t.test('R8 S4 resume deposit/final persists exact URL and timestamps across repeated reads and new pool',async()=>{
       for(const phase of ['deposit','final']) {
         await reset(); if(phase==='final') await finalReady();
@@ -283,7 +291,7 @@ test('R3 R8 S1 S4 checkout and lookup on isolated PostgreSQL (local signatures, 
       await pool.query("UPDATE gradstudio.bookings SET status='Đã hủy',cancel_reason='isolated test cancellation' WHERE id='GS-1023'");
       let r=await resume().expect(200); assert.equal(r.body.session.checkoutUrl,null); assert.equal(r.body.session.resumeUnavailableReason,'ineligible');
       await pool.query("UPDATE gradstudio.bookings SET status='Chờ cọc 30%' WHERE id='GS-1023'");
-      await pool.query('UPDATE gradstudio.payment_sessions SET reconciliation_required=true WHERE id=$1',[s.sessionId]);
+      await pool.query("UPDATE gradstudio.payment_sessions SET reconciliation_required=true,reconciliation_reason='provider-review-required' WHERE id=$1",[s.sessionId]);
       r=await resume().expect(200); assert.equal(r.body.session.checkoutUrl,null); assert.equal(r.body.canCheckout,false);
       assert.equal(r.body.session.resumeUnavailableReason,'reconciliation-required');
     });
