@@ -191,11 +191,31 @@ test('R4 R8 S1 S4 authenticated callback settlement on real PostgreSQL (local re
         const s=await checkout(); if(reason==='captured-after-expiry') await age(s);
         if(reason==='captured-for-cancelled-booking') await pool.query("UPDATE gradstudio.bookings SET status='Đã hủy',cancel_reason='Controlled cancelled fixture' WHERE id='GS-1024'");
         if(reason==='captured-for-ineligible-phase') await pool.query("UPDATE gradstudio.bookings SET status='Đã đặt lịch' WHERE id='GS-1024'");
-        const raw=signed(fields(s)), r=await callback(raw).expect(200); assert.equal(r.body.session.status,'Đã thanh toán');assert.equal(r.body.session.reconciliationReason,reason);assert.equal((await booking()).paymentSummary.depositPaid,false);
+        const expectedStatus=reason==='captured-after-expiry'?'Thất bại':'Đã thanh toán';
+        const raw=signed(fields(s)), r=await callback(raw).expect(200); assert.equal(r.body.session.status,expectedStatus);assert.equal(r.body.session.reconciliationReason,reason);assert.equal((await booking()).paymentSummary.depositPaid,false);
+        const stored=(await rows('payment_sessions'))[0];assert.equal(stored.status,expectedStatus);
+        const read=(await api('get','/payments/'+s.sessionId).expect(200)).body.session;
+        assert.equal(read.status,expectedStatus);assert.equal(read.reconciliationRequired,true);
+        if(reason==='captured-after-expiry') assert.match(read.failureReason,/nhận sau hạn/i);
         assert.deepEqual(await effects(),[[],[],[]]); const snap=await snapshot();assert.deepEqual((await callback(raw).expect(200)).body,r.body);assert.deepEqual(await snapshot(),snap);
         assert.equal((await rows('payment_evidence'))[0].applied_to_booking,false);
       });
     }
+    await t.test('R8 PO final capture received after expiry stays failed with unapplied evidence across app recreation',async()=>{
+      await pool.query("INSERT INTO gradstudio.photo_selections VALUES('GS-1023','prv_01',1)");
+      const s=await checkout('GS-1023','final');await age(s);
+      const before=await booking('GS-1023'),sideEffects=await effects('GS-1023');
+      const raw=signed(fields(s)),r=(await callback(raw).expect(200)).body;
+      assert.equal(r.session.status,'Thất bại');assert.equal(r.session.reconciliationReason,'captured-after-expiry');
+      assert.equal(r.session.reconciliationRequired,true);assert.match(r.session.failureReason,/nhận sau hạn/i);
+      assert.deepEqual(await booking('GS-1023'),{...before,paymentSummary:{...before.paymentSummary,lastPaymentError:r.session.failureReason},paymentReconciliation:before.paymentReconciliation});
+      assert.deepEqual(await effects('GS-1023'),sideEffects);
+      const snap=await snapshot(),other=createPool({databaseUrl});
+      try {assert.deepEqual((await callback(raw,'linh',createApp({pool:other,config})).expect(200)).body,r);}finally{await other.end();}
+      assert.deepEqual(await snapshot(),snap);
+      const evidence=(await rows('payment_evidence','GS-1023')).find(e=>e.session_id===s.sessionId);
+      assert.equal(evidence.applied_to_booking,false);assert.equal(evidence.applied_amount,null);assert.equal(evidence.actual_wire_amount,'126000000');
+    });
     await t.test('R8 expired definitive failure returns window refusal without changes or provider evidence',async()=>{
       const s=await checkout();await age(s);await refuse(signed({...fields(s),vnp_ResponseCode:'24',vnp_TransactionStatus:'02'}),409,'PAYMENT_WINDOW_EXPIRED');
     });

@@ -1,6 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { checkoutUrl, verifyPaymentReturn, paymentView, paymentError } from '../src/payments/vnpay.js'
+import { checkoutUrl, verifyPaymentReturn, paymentView, paymentError, formatWireAmount } from '../src/payments/vnpay.js'
+
+test('R8 Admin late receipts format exact wire amounts without precision loss', () => {
+  assert.equal(formatWireAmount('54000000'), '540.000 ₫')
+  assert.equal(formatWireAmount('126000000'), '1.260.000 ₫')
+  assert.equal(formatWireAmount('9007199254740993123'), '90.071.992.547.409.931,23 ₫')
+  assert.equal(formatWireAmount('invalid'), 'Không xác định')
+})
 
 test('R8 checkout preserves signed sandbox URL and rejects unsafe destinations', () => {
   const url = 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?vnp_OrderInfo=a%2Bb+%20&vnp_SecureHash=abc'
