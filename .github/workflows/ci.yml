@@ -1,0 +1,93 @@
+name: PA5 gates
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  formatter:
+    name: Formatter
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm run format:check
+
+  frontend-lint:
+    name: Frontend lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm --prefix client ci --ignore-scripts
+      - run: npm --prefix client run lint
+
+  frontend-tests-build:
+    name: Frontend tests and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm --prefix client ci --ignore-scripts
+      - run: node --test client/test/*.test.mjs
+      - run: npm --prefix client run build
+
+  backend-tests:
+    name: Backend tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: gradstudio_ci
+          POSTGRES_PASSWORD: ci-only-disposable
+          POSTGRES_DB: gradstudio_ci_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gradstudio_ci -d gradstudio_ci_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      # Public fixtures for this job's disposable service, never local credentials.
+      DATABASE_URL: postgresql://gradstudio_ci:ci-only-disposable@127.0.0.1:5432/gradstudio_ci_test
+      JWT_SECRET: ci-only-jwt-fixture-not-for-deployment
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm --prefix server ci --ignore-scripts
+      - run: npm --prefix server test
