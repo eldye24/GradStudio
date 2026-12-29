@@ -501,3 +501,10 @@ Asked for: Add a pinned root-level Prettier formatter/check, preserve existing w
 Kept: Prettier 3.6.2, root package.json/package-lock.json, .prettierrc.json, .prettierignore, and format:check/format scripts, committed in f7c64f1. Formatter commands and scope are documented in AGENTS.md, committed in 6200748. Application logic, contracts and test expectations remain unchanged.
 Changed: N/A
 Rejected: N/A
+
+## 2026-12-29 — Prepare independent GitHub Actions gates
+Tool: Codex
+Asked for: Configure PA#5 GitHub Actions on push, pull requests, and manual dispatch using the local formatter, lint, frontend test/build, and backend test commands on Node 22 with isolated PostgreSQL 17.
+Kept: The new .github/workflows/ci.yml (four independent jobs: formatter, frontend-lint, frontend-tests-build, and backend-tests on ubuntu-24.04 with Node 22, contents: read, checkout/setup-node v7, disabled credential persistence, scoped npm caches, 10-minute timeouts, disposable postgres:17 service, and public job-only DATABASE_URL/JWT_SECRET fixtures) and kept all existing lockfiles, Prettier 3.6.2 config (f7c64f1), rules (6200748), app/test/contract/schema/seed files, assignment briefs, and source untouched.
+Changed: N/A
+Rejected: N/A
