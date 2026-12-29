@@ -1,0 +1,33 @@
+# Dependencies, generated output and caches (at any depth).
+**/node_modules/
+**/dist/
+**/dist-ssr/
+**/build/
+**/coverage/
+**/.vite/
+**/.cache/
+**/package-lock.json
+**/*.min.js
+**/*.min.css
+**/*.map
+
+# Runtime/private files. Do not read local credentials into formatter output.
+**/uploads/
+**/.env
+**/.env.*
+**/marking.env
+**/secrets/
+**/*.pem
+**/*.key
+**/*.local
+**/*.log
+
+# Historical prose, prompts and captured gate output are append-only evidence.
+**/*.md
+checks/
+
+# Static assets and fixture data are not source/configuration formatting targets.
+client/public/
+client/src/assets/
+server/db/
+mock/data/
