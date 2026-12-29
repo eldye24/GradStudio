@@ -8,7 +8,8 @@ export async function findUserByEmail(pool, email) {
 
 export async function findAccountById(pool, id) {
   const result = await pool.query(
-    'SELECT id, full_name, email, active FROM gradstudio.users WHERE id = $1', [id],
+    'SELECT id, full_name, email, active FROM gradstudio.users WHERE id = $1',
+    [id],
   );
   return result.rows[0];
 }

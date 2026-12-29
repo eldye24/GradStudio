@@ -7,11 +7,9 @@ export const linksByRole = {
     ['/chat', 'Danh sách hội thoại'],
     ['/admin/bookings', 'Quản lý lịch đặt'],
   ],
-  staff: [
-    ['/staff/jobs', 'Công việc được giao'],
-  ],
+  staff: [['/staff/jobs', 'Công việc được giao']],
   superadmin: [
     ['/admin/accounts', 'Quản lý tài khoản'],
     ['/admin/settings', 'Cài đặt'],
   ],
-}
+};

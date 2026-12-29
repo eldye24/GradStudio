@@ -1,7 +1,10 @@
 // One statement gives availability, conflicts and suggestions the same DB snapshot.
 // Accept a pool or transaction client so later booking flows can reuse this reader.
 export async function readSchedule(queryable, date, excludeBookingId = null) {
-  const { rows:[row] } = await queryable.query(`SELECT
+  const {
+    rows: [row],
+  } = await queryable.query(
+    `SELECT
     (SELECT row_to_json(s) FROM gradstudio.studio_settings s WHERE id=1) AS settings,
     COALESCE((SELECT json_agg(r ORDER BY r.id) FROM (
       SELECT r.id,r.resource_type,r.staff_user_id,r.room_name,u.full_name,u.staff_specialties
@@ -16,6 +19,7 @@ export async function readSchedule(queryable, date, excludeBookingId = null) {
         OR (b.status IN ('Đã đặt lịch','Hoàn thành') AND ($2::text IS NULL OR b.id<>$2)))
     ) i),'[]'::json) AS intervals,
     ($2::text IS NULL OR EXISTS(SELECT 1 FROM gradstudio.bookings WHERE id=$2)) AS excluded_exists`,
-  [date, excludeBookingId]);
+    [date, excludeBookingId],
+  );
   return row;
 }

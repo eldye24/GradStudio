@@ -1,12 +1,19 @@
-import { NOT_FOUND, OUTSIDE_BUSINESS_HOURS, SCHEDULE_CONFLICT, VALIDATION_ERROR } from './errors.mjs';
+import {
+  NOT_FOUND,
+  OUTSIDE_BUSINESS_HOURS,
+  SCHEDULE_CONFLICT,
+  VALIDATION_ERROR,
+} from './errors.mjs';
 import { isDate, isObject, isTime } from './input.mjs';
 import { bookings, schedule, settings } from './state.mjs';
 
 const staffDirectory = new Map();
 const roomDirectory = new Map();
 for (const { staff, rooms } of schedule) {
-  for (const { busySlots, ...resource } of staff) staffDirectory.set(resource.staffId, resource);
-  for (const { busySlots, ...resource } of rooms) roomDirectory.set(resource.roomId, resource);
+  for (const { busySlots, ...resource } of staff)
+    staffDirectory.set(resource.staffId, resource);
+  for (const { busySlots, ...resource } of rooms)
+    roomDirectory.set(resource.roomId, resource);
 }
 
 export function getStudioDay(date) {
@@ -20,21 +27,35 @@ export function getStudioDay(date) {
 }
 
 function slotDetails(slot, field, needsRoom) {
-  if (!isObject(slot)) return [{ field, message: `${field} must be an object.` }];
+  if (!isObject(slot))
+    return [{ field, message: `${field} must be an object.` }];
 
   const details = [];
   for (const key of ['startTime', 'endTime']) {
     if (!isTime(slot[key])) {
-      details.push({ field: `${field}.${key}`, message: `${key} must use HH:mm format.` });
+      details.push({
+        field: `${field}.${key}`,
+        message: `${key} must use HH:mm format.`,
+      });
     }
   }
   for (const key of needsRoom ? ['staffId', 'roomId'] : ['staffId']) {
     if (typeof slot[key] !== 'string' || !slot[key].trim()) {
-      details.push({ field: `${field}.${key}`, message: `${key} is required.` });
+      details.push({
+        field: `${field}.${key}`,
+        message: `${key} is required.`,
+      });
     }
   }
-  if (isTime(slot.startTime) && isTime(slot.endTime) && slot.endTime <= slot.startTime) {
-    details.push({ field: `${field}.endTime`, message: 'endTime must be after startTime.' });
+  if (
+    isTime(slot.startTime) &&
+    isTime(slot.endTime) &&
+    slot.endTime <= slot.startTime
+  ) {
+    details.push({
+      field: `${field}.endTime`,
+      message: 'endTime must be after startTime.',
+    });
   }
   return details;
 }
@@ -43,49 +64,113 @@ function makeSlot({ startTime, endTime }, { staffId, staffName }, room) {
   return { startTime, endTime, staffId, staffName, ...room };
 }
 
-export function validateSchedule(payload, { dateField = 'date', details = [] } = {}) {
+export function validateSchedule(
+  payload,
+  { dateField = 'date', details = [] } = {},
+) {
   const { makeupSlot, shootSlot, excludeBookingId } = payload;
   const date = payload[dateField];
   if (!isDate(date)) {
-    details.push({ field: dateField, message: `${dateField} must use YYYY-MM-DD format.` });
+    details.push({
+      field: dateField,
+      message: `${dateField} must use YYYY-MM-DD format.`,
+    });
   }
-  if (makeupSlot != null) details.push(...slotDetails(makeupSlot, 'makeupSlot', false));
+  if (makeupSlot != null)
+    details.push(...slotDetails(makeupSlot, 'makeupSlot', false));
   details.push(...slotDetails(shootSlot, 'shootSlot', true));
-  if (isTime(makeupSlot?.endTime) && isTime(shootSlot?.startTime) && makeupSlot.endTime > shootSlot.startTime
-    && !details.some(({ field }) => field === 'makeupSlot.endTime')) {
-    details.push({ field: 'makeupSlot.endTime', message: 'Make-up must finish on or before the shoot starts.' });
+  if (
+    isTime(makeupSlot?.endTime) &&
+    isTime(shootSlot?.startTime) &&
+    makeupSlot.endTime > shootSlot.startTime &&
+    !details.some(({ field }) => field === 'makeupSlot.endTime')
+  ) {
+    details.push({
+      field: 'makeupSlot.endTime',
+      message: 'Make-up must finish on or before the shoot starts.',
+    });
   }
-  if (excludeBookingId !== undefined && (typeof excludeBookingId !== 'string' || !excludeBookingId.trim())) {
-    details.push({ field: 'excludeBookingId', message: 'excludeBookingId must be a booking code.' });
+  if (
+    excludeBookingId !== undefined &&
+    (typeof excludeBookingId !== 'string' || !excludeBookingId.trim())
+  ) {
+    details.push({
+      field: 'excludeBookingId',
+      message: 'excludeBookingId must be a booking code.',
+    });
   }
-  if (details.length) return { error: { code: VALIDATION_ERROR, message: 'Invalid schedule payload.', details } };
+  if (details.length)
+    return {
+      error: {
+        code: VALIDATION_ERROR,
+        message: 'Invalid schedule payload.',
+        details,
+      },
+    };
 
   const day = getStudioDay(date);
   const { openTime, closeTime } = day.studioHours;
   const hoursDetails = [];
   let hoursMessage;
   for (const [field, slot] of Object.entries({ makeupSlot, shootSlot })) {
-    if (!slot || (slot.startTime >= openTime && slot.endTime <= closeTime)) continue;
+    if (!slot || (slot.startTime >= openTime && slot.endTime <= closeTime))
+      continue;
     const weekend = day.dayType === 'weekend';
     hoursMessage ??= `Khung giờ yêu cầu (${slot.startTime}–${slot.endTime}) nằm ngoài giờ mở cửa ${weekend ? 'cuối tuần' : 'ngày thường'} của studio (${openTime}–${closeTime}).`;
-    hoursDetails.push({ field, message: `Giờ mở cửa ${weekend ? 'T7–CN' : 'T2–T6'} là ${openTime}–${closeTime}.` });
+    hoursDetails.push({
+      field,
+      message: `Giờ mở cửa ${weekend ? 'T7–CN' : 'T2–T6'} là ${openTime}–${closeTime}.`,
+    });
   }
   if (hoursDetails.length) {
-    return { error: { code: OUTSIDE_BUSINESS_HOURS, message: hoursMessage, details: hoursDetails } };
+    return {
+      error: {
+        code: OUTSIDE_BUSINESS_HOURS,
+        message: hoursMessage,
+        details: hoursDetails,
+      },
+    };
   }
 
   const makeupArtist = staffDirectory.get(makeupSlot?.staffId);
   const photographer = staffDirectory.get(shootSlot.staffId);
   const room = roomDirectory.get(shootSlot.roomId);
   if (makeupSlot && makeupArtist?.specialty !== 'Make-up') {
-    return { error: { code: NOT_FOUND, message: `Make-up artist '${makeupSlot.staffId}' was not found.` } };
+    return {
+      error: {
+        code: NOT_FOUND,
+        message: `Make-up artist '${makeupSlot.staffId}' was not found.`,
+      },
+    };
   }
   if (photographer?.specialty !== 'Photographer') {
-    return { error: { code: NOT_FOUND, message: `Photographer '${shootSlot.staffId}' was not found.` } };
+    return {
+      error: {
+        code: NOT_FOUND,
+        message: `Photographer '${shootSlot.staffId}' was not found.`,
+      },
+    };
   }
-  if (!room) return { error: { code: NOT_FOUND, message: `Room '${shootSlot.roomId}' was not found.` } };
-  if (excludeBookingId && !bookings.some(({ id, bookingCode }) => id === excludeBookingId || bookingCode === excludeBookingId)) {
-    return { error: { code: NOT_FOUND, message: `Booking '${excludeBookingId}' was not found.` } };
+  if (!room)
+    return {
+      error: {
+        code: NOT_FOUND,
+        message: `Room '${shootSlot.roomId}' was not found.`,
+      },
+    };
+  if (
+    excludeBookingId &&
+    !bookings.some(
+      ({ id, bookingCode }) =>
+        id === excludeBookingId || bookingCode === excludeBookingId,
+    )
+  ) {
+    return {
+      error: {
+        code: NOT_FOUND,
+        message: `Booking '${excludeBookingId}' was not found.`,
+      },
+    };
   }
 
   return {
@@ -102,14 +187,21 @@ function dailyReservations(date, excludeBookingId) {
   const rooms = new Map([...roomDirectory.keys()].map((id) => [id, []]));
   for (const entry of schedule) {
     if (entry.date !== date) continue;
-    for (const { staffId, busySlots } of entry.staff) staff.get(staffId).push(...busySlots);
-    for (const { roomId, busySlots } of entry.rooms) rooms.get(roomId).push(...busySlots);
+    for (const { staffId, busySlots } of entry.staff)
+      staff.get(staffId).push(...busySlots);
+    for (const { roomId, busySlots } of entry.rooms)
+      rooms.get(roomId).push(...busySlots);
   }
 
   for (const booking of bookings) {
-    if ((excludeBookingId && (booking.id === excludeBookingId || booking.bookingCode === excludeBookingId))
-      || !['Đã đặt lịch', 'Hoàn thành'].includes(booking.status)
-      || booking.schedule?.shootDate !== date) continue;
+    if (
+      (excludeBookingId &&
+        (booking.id === excludeBookingId ||
+          booking.bookingCode === excludeBookingId)) ||
+      !['Đã đặt lịch', 'Hoàn thành'].includes(booking.status) ||
+      booking.schedule?.shootDate !== date
+    )
+      continue;
     const { makeupSlot, shootSlot } = booking.schedule;
     for (const slot of [makeupSlot, shootSlot]) {
       if (!slot) continue;
@@ -117,8 +209,12 @@ function dailyReservations(date, excludeBookingId) {
       const staffName = staffDirectory.get(staffId)?.staffName;
       const roomName = roomDirectory.get(roomId)?.roomName;
       const window = `${startTime}–${endTime}`;
-      staff.get(staffId)?.push({ startTime, endTime, reason: `${staffName} bận ${window}` });
-      rooms.get(roomId)?.push({ startTime, endTime, reason: `${roomName} bận ${window}` });
+      staff
+        .get(staffId)
+        ?.push({ startTime, endTime, reason: `${staffName} bận ${window}` });
+      rooms
+        .get(roomId)
+        ?.push({ startTime, endTime, reason: `${roomName} bận ${window}` });
     }
   }
 
@@ -134,13 +230,35 @@ function findConflicts({ makeupSlot, shootSlot }, { staff, rooms }) {
   for (const [field, slot] of Object.entries({ makeupSlot, shootSlot })) {
     if (!slot) continue;
     const resources = [
-      ['staff', slot.staffId, staffDirectory.get(slot.staffId)?.staffName, staff.get(slot.staffId)],
-      ['room', slot.roomId, roomDirectory.get(slot.roomId)?.roomName, rooms.get(slot.roomId)],
+      [
+        'staff',
+        slot.staffId,
+        staffDirectory.get(slot.staffId)?.staffName,
+        staff.get(slot.staffId),
+      ],
+      [
+        'room',
+        slot.roomId,
+        roomDirectory.get(slot.roomId)?.roomName,
+        rooms.get(slot.roomId),
+      ],
     ];
-    for (const [resourceType, resourceId, resourceName, busySlots] of resources) {
+    for (const [
+      resourceType,
+      resourceId,
+      resourceName,
+      busySlots,
+    ] of resources) {
       for (const { startTime, endTime, reason } of busySlots ?? []) {
         if (slot.startTime < endTime && startTime < slot.endTime) {
-          conflicts.push({ resourceType, resourceId, resourceName, conflictStart: startTime, conflictEnd: endTime, reason });
+          conflicts.push({
+            resourceType,
+            resourceId,
+            resourceName,
+            conflictStart: startTime,
+            conflictEnd: endTime,
+            reason,
+          });
           details.push({ field, message: reason });
         }
       }
@@ -164,7 +282,9 @@ function toMinutes(time) {
 }
 
 function toTime(minutes) {
-  return [Math.floor(minutes / 60), minutes % 60].map((part) => String(part).padStart(2, '0')).join(':');
+  return [Math.floor(minutes / 60), minutes % 60]
+    .map((part) => String(part).padStart(2, '0'))
+    .join(':');
 }
 
 function shiftSlot(slot, offset) {
@@ -176,17 +296,25 @@ function shiftSlot(slot, offset) {
   };
 }
 
-export function suggestSlots({ date, studioHours }, { makeupSlot, shootSlot }, excludeBookingId) {
+export function suggestSlots(
+  { date, studioHours },
+  { makeupSlot, shootSlot },
+  excludeBookingId,
+) {
   const start = toMinutes((makeupSlot ?? shootSlot).startTime);
   const earliestOffset = toMinutes(studioHours.openTime) - start;
-  const latestOffset = toMinutes(studioHours.closeTime) - toMinutes(shootSlot.endTime);
+  const latestOffset =
+    toMinutes(studioHours.closeTime) - toMinutes(shootSlot.endTime);
   const reservations = dailyReservations(date, excludeBookingId);
   const suggestions = [];
 
   // Find the earliest feasible plan, then space suggestions an hour apart.
   let offset = earliestOffset;
   while (offset <= latestOffset && suggestions.length < 3) {
-    const slots = { makeupSlot: shiftSlot(makeupSlot, offset), shootSlot: shiftSlot(shootSlot, offset) };
+    const slots = {
+      makeupSlot: shiftSlot(makeupSlot, offset),
+      shootSlot: shiftSlot(shootSlot, offset),
+    };
     if (findConflicts(slots, reservations).conflicts.length) {
       offset++;
     } else {
@@ -218,11 +346,19 @@ export function getAvailability(date) {
     ...day,
     staff: [...staffDirectory.values()].map((resource) => {
       const busySlots = staff.get(resource.staffId);
-      return { ...resource, busySlots, freeSlots: freeSlots(busySlots, day.studioHours) };
+      return {
+        ...resource,
+        busySlots,
+        freeSlots: freeSlots(busySlots, day.studioHours),
+      };
     }),
     rooms: [...roomDirectory.values()].map((resource) => {
       const busySlots = rooms.get(resource.roomId);
-      return { ...resource, busySlots, freeSlots: freeSlots(busySlots, day.studioHours) };
+      return {
+        ...resource,
+        busySlots,
+        freeSlots: freeSlots(busySlots, day.studioHours),
+      };
     }),
   };
 }

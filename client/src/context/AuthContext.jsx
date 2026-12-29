@@ -1,4 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { apiFetch, AUTH_STORAGE_KEY, readStoredAuth } from '../api/apiFetch.js';
 import { shouldClearRejectedSession } from './authRecovery.js';
 
@@ -32,7 +39,14 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     function onUnauthorized(_error, requestToken) {
-      if (shouldClearRejectedSession(requestToken, activeToken.current, readStoredAuth()?.token)) clearSession();
+      if (
+        shouldClearRejectedSession(
+          requestToken,
+          activeToken.current,
+          readStoredAuth()?.token,
+        )
+      )
+        clearSession();
     }
 
     apiFetch.onUnauthorized = onUnauthorized;
@@ -42,7 +56,8 @@ export function AuthProvider({ children }) {
     setSession(restored);
 
     return () => {
-      if (apiFetch.onUnauthorized === onUnauthorized) delete apiFetch.onUnauthorized;
+      if (apiFetch.onUnauthorized === onUnauthorized)
+        delete apiFetch.onUnauthorized;
     };
   }, [clearSession]);
 
@@ -64,13 +79,15 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{
-      user: session?.user ?? null,
-      token: session?.token ?? null,
-      loading: session === undefined,
-      login,
-      logout,
-    }}>
+    <AuthContext.Provider
+      value={{
+        user: session?.user ?? null,
+        token: session?.token ?? null,
+        loading: session === undefined,
+        login,
+        logout,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

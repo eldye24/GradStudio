@@ -13,7 +13,9 @@ export async function startServer(config) {
         let deadline;
         try {
           if (server) {
-            const closed = new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+            const closed = new Promise((resolve, reject) =>
+              server.close((error) => (error ? reject(error) : resolve())),
+            );
             // Allow in-flight requests to finish, then force-close at the shutdown deadline.
             deadline = setTimeout(() => server.closeAllConnections(), 3000);
             deadline.unref();
@@ -30,7 +32,11 @@ export async function startServer(config) {
   try {
     await pool.query('SELECT 1');
     server = await new Promise((resolve, reject) => {
-      const listener = createApp({pool,config}).listen(config.port, '0.0.0.0', () => resolve(listener));
+      const listener = createApp({ pool, config }).listen(
+        config.port,
+        '0.0.0.0',
+        () => resolve(listener),
+      );
       listener.once('error', reject);
     });
     return { server, pool, stop };
@@ -40,9 +46,14 @@ export async function startServer(config) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
   try {
-    const config = loadConfig({ envFile: process.argv.includes('--no-env-file') ? false : undefined });
+    const config = loadConfig({
+      envFile: process.argv.includes('--no-env-file') ? false : undefined,
+    });
     const runtime = await startServer(config);
     console.log(`Server ready on port ${config.port}`);
     let shuttingDown = false;
@@ -50,13 +61,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       if (shuttingDown) return;
       shuttingDown = true;
       const deadline = setTimeout(() => process.exit(1), 5000);
-      runtime.stop().then(() => {
-        clearTimeout(deadline);
-        console.log('Server stopped');
-      }, () => {
-        console.error('Shutdown failed');
-        process.exitCode = 1;
-      });
+      runtime.stop().then(
+        () => {
+          clearTimeout(deadline);
+          console.log('Server stopped');
+        },
+        () => {
+          console.error('Shutdown failed');
+          process.exitCode = 1;
+        },
+      );
     };
     process.once('SIGINT', shutdown);
     process.once('SIGTERM', shutdown);

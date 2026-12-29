@@ -4,9 +4,13 @@ export function readStoredAuth() {
   try {
     const auth = JSON.parse(localStorage.getItem(AUTH_STORAGE_KEY));
     const user = auth?.user;
-    if (typeof auth?.token === 'string' && auth.token &&
-        typeof user?.id === 'string' && typeof user.name === 'string' &&
-        typeof user.role === 'string') {
+    if (
+      typeof auth?.token === 'string' &&
+      auth.token &&
+      typeof user?.id === 'string' &&
+      typeof user.name === 'string' &&
+      typeof user.role === 'string'
+    ) {
       return auth;
     }
   } catch {
@@ -18,8 +22,8 @@ export function readStoredAuth() {
 export class ApiError extends Error {
   constructor(status, body) {
     const error = body?.error;
-    super(error?.message ?? "Request failed");
-    this.name = "ApiError";
+    super(error?.message ?? 'Request failed');
+    this.name = 'ApiError';
     this.status = status;
     this.code = error?.code;
     this.details = error?.details ?? [];
@@ -28,32 +32,47 @@ export class ApiError extends Error {
 }
 
 export const previewImageTypes = ['image/jpeg', 'image/png', 'image/webp'];
-const previewPath = /^\/api\/bookings\/((?:[\w.~!'()*-]|%[\da-fA-F]{2})+)\/previews\/((?:[\w.~!'()*-]|%[\da-fA-F]{2})+)$/;
+const previewPath =
+  /^\/api\/bookings\/((?:[\w.~!'()*-]|%[\da-fA-F]{2})+)\/previews\/((?:[\w.~!'()*-]|%[\da-fA-F]{2})+)$/;
 
 function isPreviewPath(path) {
   const match = previewPath.exec(path);
   if (!match || match[0] !== path) return false;
   return match.slice(1).every((segment) => {
     const id = decodeURIComponent(segment);
-    return id.trim() && id !== '.' && id !== '..' && !/[/\\]/.test(id) && !id.includes('\0');
+    return (
+      id.trim() &&
+      id !== '.' &&
+      id !== '..' &&
+      !/[/\\]/.test(id) &&
+      !id.includes('\0')
+    );
   });
 }
 
 export async function apiFetch(path, options = {}) {
   const preview = options.responseType === 'preview';
-  if (preview && !isPreviewPath(path)) throw new TypeError('Invalid private preview URL');
+  if (preview && !isPreviewPath(path))
+    throw new TypeError('Invalid private preview URL');
   const url = path.startsWith('/api/') ? path : `/api${path}`;
   const pathname = url.split('?')[0];
-  const { auth = pathname !== '/api/auth/login', body, token, responseType, ...init } = options;
+  const {
+    auth = pathname !== '/api/auth/login',
+    body,
+    token,
+    responseType,
+    ...init
+  } = options;
   const headers = new Headers(init.headers);
-  const requestToken = auth ? token ?? readStoredAuth()?.token : undefined;
+  const requestToken = auth ? (token ?? readStoredAuth()?.token) : undefined;
   if (requestToken) headers.set('Authorization', `Bearer ${requestToken}`);
   if (!auth) headers.delete('Authorization');
 
-  const isJsonBody = body != null && (
-    Array.isArray(body) || Object.getPrototypeOf(body) === Object.prototype
-  );
-  if (isJsonBody && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  const isJsonBody =
+    body != null &&
+    (Array.isArray(body) || Object.getPrototypeOf(body) === Object.prototype);
+  if (isJsonBody && !headers.has('Content-Type'))
+    headers.set('Content-Type', 'application/json');
 
   const res = await fetch(url, {
     ...init,
@@ -63,8 +82,13 @@ export async function apiFetch(path, options = {}) {
   });
 
   if (res.ok && responseType === 'preview') {
-    const type = res.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase();
-    if (!previewImageTypes.includes(type)) throw new TypeError('Invalid preview image type');
+    const type = res.headers
+      .get('Content-Type')
+      ?.split(';')[0]
+      .trim()
+      .toLowerCase();
+    if (!previewImageTypes.includes(type))
+      throw new TypeError('Invalid preview image type');
     return res.blob();
   }
 

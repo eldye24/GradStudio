@@ -17,7 +17,9 @@ export function waitForMockMode(mode) {
 }
 
 export function shouldForceError(mode, method, pathname) {
-  return mode === 'error' && !(method === 'POST' && pathname === '/api/auth/login');
+  return (
+    mode === 'error' && !(method === 'POST' && pathname === '/api/auth/login')
+  );
 }
 
 export function emptyArrays(_key, value) {

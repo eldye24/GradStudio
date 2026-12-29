@@ -4,7 +4,11 @@ import { INTERNAL_ERROR, NOT_FOUND } from './lib/errors.mjs';
 import { readBody } from './lib/input.mjs';
 import { getMockMode, shouldForceError, waitForMockMode } from './lib/mode.mjs';
 import { sendError, sendJson } from './lib/respond.mjs';
-import { checkScheduleConflict, suggestSlots, validateSchedule } from './lib/schedule.mjs';
+import {
+  checkScheduleConflict,
+  suggestSlots,
+  validateSchedule,
+} from './lib/schedule.mjs';
 import { schedule } from './lib/state.mjs';
 import authRoutes from './routes/auth.mjs';
 import catalogRoutes from './routes/catalog.mjs';
@@ -23,16 +27,26 @@ const adminOnly = requireAuth(['Admin']);
 async function checkSchedule(req, res) {
   const payload = await readBody(req);
   const { day, slots, error } = validateSchedule(payload);
-  if (error) return sendError(res, req, error.code, error.message, error.details);
+  if (error)
+    return sendError(res, req, error.code, error.message, error.details);
 
   const { excludeBookingId } = payload;
-  const { conflicts } = checkScheduleConflict(day.date, slots, excludeBookingId);
+  const { conflicts } = checkScheduleConflict(
+    day.date,
+    slots,
+    excludeBookingId,
+  );
   const hasConflict = conflicts.length > 0;
   let suggestedSlots = [];
   if (hasConflict) {
-    const preferredStart = schedule.find(({ date }) => date === day.date)?.preferredSuggestionStartTime;
+    const preferredStart = schedule.find(
+      ({ date }) => date === day.date,
+    )?.preferredSuggestionStartTime;
     if (preferredStart && preferredStart > day.studioHours.openTime) {
-      const suggestionDay = { ...day, studioHours: { ...day.studioHours, openTime: preferredStart } };
+      const suggestionDay = {
+        ...day,
+        studioHours: { ...day.studioHours, openTime: preferredStart },
+      };
       suggestedSlots = suggestSlots(suggestionDay, slots, excludeBookingId);
     }
     if (suggestedSlots.length === 0) {
@@ -40,16 +54,27 @@ async function checkSchedule(req, res) {
     }
   }
 
-  return sendJson(res, 200, { ...day, hasConflict, conflicts, suggestedSlots }, req);
+  return sendJson(
+    res,
+    200,
+    { ...day, hasConflict, conflicts, suggestedSlots },
+    req,
+  );
 }
 
 const routes = [
   ...authRoutes,
   ...catalogRoutes,
   ...chatRoutes,
-  ...scheduleRoutes.map((route) => route.method === 'POST' && route.path === '/api/schedule/check'
-    ? { ...route, handler: (req, res) => adminOnly(req, res, () => checkSchedule(req, res)) }
-    : route),
+  ...scheduleRoutes.map((route) =>
+    route.method === 'POST' && route.path === '/api/schedule/check'
+      ? {
+          ...route,
+          handler: (req, res) =>
+            adminOnly(req, res, () => checkSchedule(req, res)),
+        }
+      : route,
+  ),
   ...bookingRoutes,
   ...paymentRoutes,
   ...reminderRoutes,
@@ -75,7 +100,12 @@ const server = createServer(async (req, res) => {
 
     await waitForMockMode(mockMode);
     if (shouldForceError(mockMode, req.method, req.pathname)) {
-      return sendError(res, req, INTERNAL_ERROR, 'The mock server is in error mode.');
+      return sendError(
+        res,
+        req,
+        INTERNAL_ERROR,
+        'The mock server is in error mode.',
+      );
     }
 
     for (const { method, pattern, handler } of routes) {
@@ -90,10 +120,17 @@ const server = createServer(async (req, res) => {
     return sendError(res, req, NOT_FOUND, 'Route not found.');
   } catch (error) {
     if (res.headersSent) return res.destroy(error);
-    return sendError(res, req, INTERNAL_ERROR, 'An unexpected server error occurred.');
+    return sendError(
+      res,
+      req,
+      INTERNAL_ERROR,
+      'An unexpected server error occurred.',
+    );
   }
 });
 
 server.listen(port, () => {
-  console.log(`GradStudio mock listening on port ${server.address().port} (${mockMode} mode)`);
+  console.log(
+    `GradStudio mock listening on port ${server.address().port} (${mockMode} mode)`,
+  );
 });

@@ -1,4 +1,4 @@
-import { matchRoutes } from 'react-router-dom'
+import { matchRoutes } from 'react-router-dom';
 
 export const protectedGroups = [
   {
@@ -7,7 +7,12 @@ export const protectedGroups = [
   },
   {
     roles: ['customer'],
-    paths: ['/my-bookings', '/my-bookings/:id', '/payment/vnpay-return', '/gallery/:bookingId'],
+    paths: [
+      '/my-bookings',
+      '/my-bookings/:id',
+      '/payment/vnpay-return',
+      '/gallery/:bookingId',
+    ],
   },
   {
     roles: ['admin'],
@@ -21,15 +26,15 @@ export const protectedGroups = [
     roles: ['superadmin'],
     paths: ['/admin/accounts', '/admin/settings'],
   },
-]
+];
 
 const protectedRoutes = protectedGroups.flatMap(({ roles, paths }) =>
   paths.map((path) => ({ path, caseSensitive: true, handle: { roles } })),
-)
+);
 
 export function canAccessProtectedPath(pathname, role) {
-  if (typeof pathname !== 'string') return false
+  if (typeof pathname !== 'string') return false;
 
-  const match = matchRoutes(protectedRoutes, { pathname })?.[0]
-  return match?.route.handle.roles.includes(role) ?? false
+  const match = matchRoutes(protectedRoutes, { pathname })?.[0];
+  return match?.route.handle.roles.includes(role) ?? false;
 }

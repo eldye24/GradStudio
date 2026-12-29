@@ -15,15 +15,20 @@ export function createApp({ apiRouter = express.Router(), pool, config } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '100kb' }));
-  if (pool && config) app.use('/api/reminders', remindersRouter({pool,config}));
-  if (pool && config) app.use('/api/staff', staffRouter({pool,config}));
-  if (pool && config) app.use('/api/auth', authRouter({pool,config}));
+  if (pool && config)
+    app.use('/api/reminders', remindersRouter({ pool, config }));
+  if (pool && config) app.use('/api/staff', staffRouter({ pool, config }));
+  if (pool && config) app.use('/api/auth', authRouter({ pool, config }));
   if (pool) app.use('/api/catalog', catalogRouter({ pool }));
-  if (pool && config) app.use('/api/schedule', scheduleRouter({ pool,config }));
-  if (pool && config) app.use('/api/conversations', chatRouter({ pool,config }));
-  if (pool && config) app.use('/api/bookings', bookingsRouter({ pool,config }));
-  if (pool && config) app.use('/api/payments', paymentsRouter({ pool,config }));
-  if (pool && config) app.use('/api/admin', adminRouter({pool,config}));
+  if (pool && config)
+    app.use('/api/schedule', scheduleRouter({ pool, config }));
+  if (pool && config)
+    app.use('/api/conversations', chatRouter({ pool, config }));
+  if (pool && config)
+    app.use('/api/bookings', bookingsRouter({ pool, config }));
+  if (pool && config)
+    app.use('/api/payments', paymentsRouter({ pool, config }));
+  if (pool && config) app.use('/api/admin', adminRouter({ pool, config }));
   app.use('/api', apiRouter);
   app.use(notFound);
   app.use(errorHandler);

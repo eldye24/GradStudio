@@ -14,15 +14,28 @@ export function isActiveUser(user) {
   return user.active !== false;
 }
 
-export function requireAuth(allowedRoles, forbiddenMessage = 'Your role cannot access this endpoint.') {
+export function requireAuth(
+  allowedRoles,
+  forbiddenMessage = 'Your role cannot access this endpoint.',
+) {
   return async (req, res, next) => {
-    const token = /^Bearer\s+(token-\S+)$/i.exec(req.headers.authorization ?? '')?.[1];
+    const token = /^Bearer\s+(token-\S+)$/i.exec(
+      req.headers.authorization ?? '',
+    )?.[1];
     const users = token ? await readUsers() : [];
-    const user = users.find((account) =>
-      account.id != null && isActiveUser(account) && createToken(account.id) === token
+    const user = users.find(
+      (account) =>
+        account.id != null &&
+        isActiveUser(account) &&
+        createToken(account.id) === token,
     );
     if (!user) {
-      return sendError(res, req, UNAUTHORIZED, 'Missing or invalid Bearer token.');
+      return sendError(
+        res,
+        req,
+        UNAUTHORIZED,
+        'Missing or invalid Bearer token.',
+      );
     }
     if (allowedRoles && !allowedRoles.includes(user.role)) {
       return sendError(res, req, FORBIDDEN, forbiddenMessage);

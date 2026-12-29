@@ -1,30 +1,32 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import ProtectedRoute from './components/ProtectedRoute.jsx'
-import RoleLayout from './layouts/RoleLayout.jsx'
-import RoutePlaceholder from './pages/RoutePlaceholder.jsx'
-import AdminConversationsPage from './pages/admin/AdminConversationsPage.jsx'
-import AdminBookingsPage from './pages/admin/AdminBookingsPage.jsx'
-import AdminBookingDetailPage from './pages/admin/AdminBookingDetailPage.jsx'
-import CustomerChatPage from './pages/customer/CustomerChatPage.jsx'
-import CustomerBookingsPage from './pages/customer/CustomerBookingsPage.jsx'
-import CustomerBookingDetailPage from './pages/customer/CustomerBookingDetailPage.jsx'
-import CustomerGalleryPage from './pages/customer/CustomerGalleryPage.jsx'
-import VnpayReturnPage from './pages/customer/VnpayReturnPage.jsx'
-import HomePage from './pages/public/HomePage.jsx'
-import Login from './pages/public/Login.jsx'
-import NotFoundPage from './pages/public/NotFoundPage.jsx'
-import StaffJobsPage from './pages/staff/StaffJobsPage.jsx'
-import StaffJobDetailPage from './pages/staff/StaffJobDetailPage.jsx'
-import AdminAccountsPage from './pages/superadmin/AdminAccountsPage.jsx'
-import AdminSettingsPage from './pages/superadmin/AdminSettingsPage.jsx'
-import { useAuth } from './context/AuthContext.jsx'
-import { protectedGroups } from './protectedRoutes.js'
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import ProtectedRoute from './components/ProtectedRoute.jsx';
+import RoleLayout from './layouts/RoleLayout.jsx';
+import RoutePlaceholder from './pages/RoutePlaceholder.jsx';
+import AdminConversationsPage from './pages/admin/AdminConversationsPage.jsx';
+import AdminBookingsPage from './pages/admin/AdminBookingsPage.jsx';
+import AdminBookingDetailPage from './pages/admin/AdminBookingDetailPage.jsx';
+import CustomerChatPage from './pages/customer/CustomerChatPage.jsx';
+import CustomerBookingsPage from './pages/customer/CustomerBookingsPage.jsx';
+import CustomerBookingDetailPage from './pages/customer/CustomerBookingDetailPage.jsx';
+import CustomerGalleryPage from './pages/customer/CustomerGalleryPage.jsx';
+import VnpayReturnPage from './pages/customer/VnpayReturnPage.jsx';
+import HomePage from './pages/public/HomePage.jsx';
+import Login from './pages/public/Login.jsx';
+import NotFoundPage from './pages/public/NotFoundPage.jsx';
+import StaffJobsPage from './pages/staff/StaffJobsPage.jsx';
+import StaffJobDetailPage from './pages/staff/StaffJobDetailPage.jsx';
+import AdminAccountsPage from './pages/superadmin/AdminAccountsPage.jsx';
+import AdminSettingsPage from './pages/superadmin/AdminSettingsPage.jsx';
+import { useAuth } from './context/AuthContext.jsx';
+import { protectedGroups } from './protectedRoutes.js';
 
 function ChatRoute() {
-  const { user } = useAuth()
-  return user.role.toLowerCase() === 'customer'
-    ? <CustomerChatPage />
-    : <AdminConversationsPage />
+  const { user } = useAuth();
+  return user.role.toLowerCase() === 'customer' ? (
+    <CustomerChatPage />
+  ) : (
+    <AdminConversationsPage />
+  );
 }
 
 const pagesByPath = {
@@ -40,7 +42,7 @@ const pagesByPath = {
   '/gallery/:bookingId': CustomerGalleryPage,
   '/staff/jobs': StaffJobsPage,
   '/staff/jobs/:id': StaffJobDetailPage,
-}
+};
 
 export default function App() {
   return (
@@ -59,16 +61,22 @@ export default function App() {
             }
           >
             {paths.map((path) => {
-              const Page = pagesByPath[path]
+              const Page = pagesByPath[path];
 
               return (
                 <Route
                   key={path}
                   caseSensitive
                   path={path}
-                  element={Page ? <Page /> : <RoutePlaceholder path={path} roles={roles} />}
+                  element={
+                    Page ? (
+                      <Page />
+                    ) : (
+                      <RoutePlaceholder path={path} roles={roles} />
+                    )
+                  }
                 />
-              )
+              );
             })}
           </Route>
         ))}
@@ -76,5 +84,5 @@ export default function App() {
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>
-  )
+  );
 }
