@@ -12,6 +12,8 @@
 
 | Purpose | Command |
 | --- | --- |
+| Install root formatter | `npm ci --ignore-scripts` |
+| Formatter check / fix | `npm run format:check` / `npm run format` |
 | Install client / server | `npm --prefix client ci --ignore-scripts` / `npm --prefix server ci --ignore-scripts` |
 | Frontend lint | `npm --prefix client run lint` |
 | Frontend tests | `node --test client/test/*.test.mjs` |
@@ -22,7 +24,7 @@
 | Seed / reminders (read boundaries below) | `npm --prefix server run seed` / `npm --prefix server run reminders` |
 
 - Configure `server/.env` from `.env.example`; see BACKEND.md and HARNESS.md for database setup. Backend tests need an explicitly selected disposable database in `DATABASE_URL`; never use data that must be preserved. Do not run concurrent suites against the same DB.
-- Formatter checking and CI are not configured yet. Do not claim those gates ran. Keep this table and HARNESS.md synchronized when adding them.
+- Prettier 3.6.2 is pinned in the root dev dependencies/lockfile; `.prettierrc.json` and `.prettierignore` apply to client/server source, tests and configuration plus the Node mock. Keep root tooling separate from application installs. Exclude generated output, dependencies, uploads/secrets, static/fixture data and Markdown/history/evidence; do not exclude source to make checks pass. SQL migrations are outside Prettier's supported parsers. Review source diffs as formatting only; preserve contracts, seed data and test expectations.
 
 ## Implementation and review
 - Contract first: document necessary API changes, examples and dated reasons before implementation. Preserve R1–R9, S1–S5 and fixture details in the contracts. Do not silently change schemas, seed or behavior to satisfy a check.
