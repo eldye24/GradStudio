@@ -491,3 +491,13 @@ Asked for: Implement Resume payment for 30%/70% phases while preserving valid pe
 Kept: Contract cc39363 → red tests bf684c1 (HTTP 404 across 3 new groups; 4 frontend tests reported missing createPaymentCheckout). Added GET /api/payments/pending/{bookingId}/{phase} restricted to the booking's Customer owner (no-store, read-only snapshot, returns exact saved URL, checks binding and expiry; no migrations or re-signing). UI re-fetches before opening, handles 409 via GET (no repeated POST), includes loading/error/retry, displays Vietnam time, prevents double clicks, and refreshes on reload/focus/pageshow/expiry. Incomplete legacy sessions return checkout-unavailable. Preserved settlement/verification, held-deposit rules, and existing Admin-only GET session endpoint response/permissions. Final checks passed: backend 230/230 on Node 22.24.0 (~79s, isolated _test DB; previously 229/229 and 55/55 focused payment tests), frontend 20/20, ESLint, production build, and git diff --check. Staged only the task addenda in BACKEND.md/FRONTEND.md while preserving pre-existing user changes and client/dist outside the commit.
 Changed: N/A
 Rejected: N/A
+
+## PA#5
+
+## 2026-12-29 — Add the PA#5 formatter configuration
+
+Tool: Codex
+Asked for: Add a pinned root-level Prettier formatter/check, preserve existing work, and prepare formatter verification for PA#5.
+Kept: Prettier 3.6.2, root package.json/package-lock.json, .prettierrc.json, .prettierignore, and format:check/format scripts, committed in f7c64f1. Formatter commands and scope are documented in AGENTS.md, committed in 6200748. Application logic, contracts and test expectations remain unchanged.
+Changed: N/A
+Rejected: N/A
