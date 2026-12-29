@@ -1,6 +1,6 @@
 # GradStudio — Backend PA#4
 
-Hướng dẫn chạy và kiểm tra backend PA#4. API contract nằm trong [docs/api/README.md](docs/api/README.md); quy tắc làm việc nằm trong [AGENT.md](AGENT.md). Prompt và nhật ký sử dụng AI được lưu riêng tại `brief.md` và `AI-LOG.md`.
+Hướng dẫn chạy và kiểm tra backend PA#4. API contract nằm trong [docs/api/README.md](docs/api/README.md); quy tắc làm việc nằm trong [AGENTS.md](AGENTS.md). Prompt và nhật ký sử dụng AI được lưu riêng tại `brief.md` và `AI-LOG.md`.
 
 ## 1. Thành viên
 
