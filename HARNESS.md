@@ -1,0 +1,129 @@
+# GradStudio — PA#5 Harness and AI dossier
+
+## 1. Team
+
+| Full name | Student ID | Parts worked on |
+| --- | --- | --- |
+| Nguyễn Hoàng Nam | 24120097 | PA#2 static prototype; PA#3 API contracts, Node mock and React frontend; PA#4 Express/PostgreSQL backend, frontend integration, tests and documentation; PA#5 harness review, CI/formatter setup and dossier with assistant support. |
+
+## 2. The gates
+
+Commands run from the repository root. Use `npm.cmd` in PowerShell, or `npm` on other platforms.
+
+| Gate | What it checks | Tool | Command | Where it runs | Commit added | Red evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| Formatter | Source, tests and supported configuration formatting | Prettier 3.6.2 | `npm.cmd run format:check` | Local; CI `formatter` | `f7c64f1` | [Red CI run](https://github.com/eldye24/GradStudio/actions/runs/52513107050) at `79abe2a`; formatting fix `ad0ef7d` produced the [green run](https://github.com/eldye24/GradStudio/actions/runs/52514605751). |
+| Frontend lint | JavaScript/JSX and React rules | ESLint | `npm.cmd --prefix client run lint` | Local; CI `frontend-lint` | `e91c40a` | AI-LOG reports a regex escape error during G8 work, but no failing commit/run is established. Rechecking `b7cdd9c` and `ced79dc` both passed; see [recheck](checks/lint-history-recheck.txt). |
+| Frontend tests | Auth recovery, payments, private previews and delivery | Node test runner | `node --test client/test/*.test.mjs` | Local; CI `frontend-tests-build` | `523c527` | AI-LOG records failing preview regressions at `b7cdd9c`, fixed by `ced79dc`; auth recovery regression `83fcac7`, fix `7180ab6`. |
+| Backend tests | HTTP contracts, persistence, transactions, permissions, uploads and reminders | Node test runner, Supertest, PostgreSQL | `npm.cmd --prefix server test` | Local disposable DB; CI `backend-tests` | `402b1be` | Regressions `be030de` → fix `3e557a6` and `f748e15` → fix `78f5791`; see sections 5.2–5.3. |
+| Production build (extra) | Frontend compilation and bundling | Vite | `npm.cmd --prefix client run build` | Local; CI `frontend-tests-build` | `e91c40a` | No historical red build supplied. |
+
+[CI configuration](.github/workflows/ci.yml), added in `79abe2a`, runs these commands on push and pull request, with manual dispatch available, Node 22 and disposable PostgreSQL 17. No pre-commit hook, backend lint or type checker is configured. CI history and [Actions screenshot](checks/ci-runs.png) cover PA#5 only, not multiple milestones.
+
+**Gate exceptions:** `b01b8e0` added two reasoned ESLint suppressions in `AuthContext.jsx`: restoring browser session state on mount (`react-hooks/set-state-in-effect`) and exporting the auth hook beside its provider (`react-refresh/only-export-components`). Commit `a0ae895` relaxed the test database-name suffix guard to accept an explicitly supplied grading URL; disposable database selection is therefore a human responsibility. The [gate/history review](checks/pa5-history-review.md) records these exceptions and other reviewed test changes. Prettier exclusions and its formatting-only change `ad0ef7d` are covered there; SQL has no configured Prettier parser.
+
+## 3. How to run them
+
+Requires Node.js 22 and PostgreSQL 17. Repository: <https://github.com/eldye24/GradStudio>. Actions: <https://github.com/eldye24/GradStudio/actions>.
+
+From a fresh copy, run these PowerShell commands at the repository root:
+
+```powershell
+node --version
+npm.cmd ci --ignore-scripts
+npm.cmd --prefix client ci --ignore-scripts
+npm.cmd --prefix server ci --ignore-scripts
+if (!(Test-Path server/.env)) { Copy-Item server/.env.example server/.env }
+```
+
+Create an empty disposable PostgreSQL database, for example `gradstudio_pa5_test`, and a role permitted to create schema/application objects in it. Fill local credentials and a nonempty random `JWT_SECRET` in `server/.env`, using [server/.env.example](server/.env.example). Explicitly select the disposable database in the test shell:
+
+```powershell
+# Replace placeholders locally; never commit credentials.
+$env:DATABASE_URL = 'postgresql://TEST_USER:TEST_PASSWORD@127.0.0.1:5432/gradstudio_pa5_test'
+```
+
+| Variables | Configuration for verification |
+| --- | --- |
+| `DATABASE_URL`, `JWT_SECRET` | Local PostgreSQL connection and random JWT secret. The external test URL overrides `.env`; without it, tests append `_test` to the local database name. |
+| `PORT`, `UPLOAD_DIR`, `APP_NOW` | Keep example values `3001`, `./uploads`, `2026-10-23T14:00:00+07:00`. APP_NOW affects business rules, not JWT/payment expiry. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Keep local mail-catcher/example values. Automated SMTP tests use controlled fixtures; real recipients are unnecessary. |
+| `VNP_TMN_CODE`, `VNP_HASH_SECRET` | Automated payment tests use controlled fixtures; real sandbox credentials are only needed for manual provider acceptance. |
+| `VNP_URL`, `VNP_RETURN_URL` | Keep `https://sandbox.vnpayment.vn/paymentv2/vpcpay.html` and `http://localhost:4173/payment/vnpay-return`. |
+
+Run every gate:
+
+```powershell
+npm.cmd run format:check
+npm.cmd --prefix client run lint
+node --test client/test/*.test.mjs
+npm.cmd --prefix server test
+npm.cmd --prefix client run build
+```
+
+Each command must exit 0. Tests prepare schema/fixtures; no manual seed or running application is required. Some tests reset data: use only the selected disposable database and run no concurrent backend suites against it. Manual setup and application verification are in [BACKEND.md](BACKEND.md) and [FRONTEND.md](FRONTEND.md).
+
+**Latest clean-copy result:** the maintainer supplied [the complete log](checks/gates-clean-copy-full-utf8.txt) from `D:\clone\GradStudio` at `a1348bf541561aa00baadebde3dc5cb4a18333d4`, Node 22.24.0 / npm 10.9.9. All five commands exited 0; frontend 20/20 and backend 230/230, no failures/skips/todos. The UTF-8 copy normalizes the original mixed encoding and removes ANSI color codes; it preserves the recorded results. This is a clean-copy check at that commit, not a final-tag check.
+
+**Final evidence still needed:** no tag `final` or `checks/gates-final.txt` exists at this review. After committing the submission and tagging it, run the commands from a fresh checkout of `final` and retain the commit, versions, command output and exit codes in `checks/gates-final.txt`.
+
+## 4. Rules file timeline
+
+The rules moved from `CLAUDE.md` to `AGENT.md` and then [AGENTS.md](AGENTS.md). Inspect all three paths: the delete/add transition in `a261e58` is not fully followed by a single-path Git log. Dates below are commit dates; excerpts summarize each change.
+
+| Date | Commit / file | Lines added, changed or removed | Reason / trace |
+| --- | --- | --- | --- |
+| 2026-11-11 | `f2dcff6`, create `CLAUDE.md` | Static Tailwind build, relative navigation, responsive/semantic checks; “NEVER use the Tailwind CDN `<script>` tag”. | PA#2 stack and assignment constraints; AI-LOG setup entry is dated 2026-11-04, before this commit. The date difference remains unexplained. |
+| 2026-12-02 | `8d530a5`, `CLAUDE.md` | React/Vite/Router and Node mock; “`docs/api/` is the single source of truth”; contract-first and relative API requests. | PA#3 stack transition and corresponding AI-LOG entries. |
+| 2026-12-10 | `a261e58`, `CLAUDE.md` → `AGENT.md` | Express/PostgreSQL, test-first, secrets and never-weaken-tests rules; role-compatible return after login; independent fresh-seed checks. | PA#4 transition. Login wording matches section 5.1, but a direct incident-triggered change is not established. Related rules-review log entries are dated 12/12; the difference remains unexplained. |
+| 2026-12-12 | `6e6da1c`, `AGENT.md` | VNPay sandbox URLs, original signed query, amount/reference binding, expiry/replay checks; real-time versus business-time rules. | Payment-provider selection, contract 06 and PA#4 rules-sync AI-LOG entry. |
+| 2026-12-23 | `ae81348`, `AGENT.md` | Replaced pending payment acceptance with the implementer's confirmation that both sandbox payment phases completed on 2026-12-23. | BACKEND.md section 8; local signatures remain distinct from provider acceptance. |
+| 2026-12-29 | `c8573b2`, `AGENT.md` → `AGENTS.md` | Shortened rules, standardized discovery filename, updated commands; explicitly linked role-aware login to `536a5ed` and UTF-8 password limits to `78f5791`. | PA#5 rules review; retrospective links to sections 5.1 and 5.3, not rules claimed to have been added on the incident dates. A dedicated rules-standardization AI-LOG entry is still missing. |
+| 2026-12-29 | `6200748`, `AGENTS.md` | Root formatter install/check/fix commands, scope/exclusions and formatting-only review. | Formatter setup `f7c64f1` and PA#5 formatter AI-LOG entry. |
+
+### AI-log integrity work still required
+
+`85a3715` rewrote the existing G11 entry, including its Tool and Rejected fields. The appended clarification dated 2026-12-30 in `a1348bf` states that both Codex and Claude were used and that the revision happened before PA#4 submission. The submitted PA#2–PA#4 ZIPs have not been independently compared. This clarification does not erase the rewrite. Several Changed/Rejected fields remain `N/A`; missing human-gate/rules-work entries and unexplained dates remain limitations of the log.
+
+## 5. Self-review
+
+The three incidents span PA#3 and PA#4; sections 5.2–5.3 were caught by automated tests. Historical failure observations below are recorded in AI-LOG and regression commits; these backend historical failures were not rerun during dossier preparation.
+
+### 5.1 PA#3 — Login returned an Admin to a Customer-only route
+
+- **Assistant output / failure:** after opening `/my-bookings` while signed out, logging in as Admin could return to that Customer route and show an access-denied result instead of the Admin home.
+- **Check that exposed it:** the AI-LOG entry “2026-12-02 — Fix role-aware post-login redirect and Admin default route” describes this exact navigation reproduction. **Pending:** identify who performed it and any saved browser/check evidence. The entry does not identify the original observer or an automated failing test.
+- **Fix:** `536a5ed` adds shared route-permission helpers and checks the stored destination against the signed-in role; incompatible destinations fall back to the role home. Inspect `client/src/protectedRoutes.js`, `Login.jsx`, and the matching AI-LOG entry in that commit.
+- **Rule afterwards:** `a261e58` later includes “Return to the intended route only if the role allows it.” This matches the correction, but the recorded reason for that rules commit is broader PA#4 maintenance; a direct incident-to-rule causal claim is pending confirmation. Later, `c8573b2` explicitly linked this rule to fix `536a5ed` and section 5.1. This is a retrospective PA#5 improvement, not a December 2 rule change.
+
+### 5.2 PA#4 — Slow reminder SMTP made booking changes return 500
+
+- **Assistant output / failure:** reminder delivery held booking-related database locks during a 4.2-second SMTP send. A concurrent cancellation or reschedule exceeded a database deadline and returned HTTP 500 rather than a retryable refusal.
+- **Check that caught it:** the R9 entry in AI-LOG records responses at about 3021/3026 ms. Red regression `be030de`, `server/test/reminder-lock-contention.test.js`, expects 503 `RESOURCE_BUSY`, `Retry-After: 2`, unchanged database snapshots and a successful retry after delivery finishes. AI-LOG records the initial 500-versus-503 failure.
+- **Fix:** contract `76c088e` → regression `be030de` → fix `3e557a6`. The fix adds a 2000 ms lock timeout in the pool and maps PostgreSQL lock-timeout SQLSTATE `55P03` to the retryable API error. AI-LOG reports 219/219 backend tests afterwards, with contention responses around 2013/2024 ms.
+- **Rule afterwards / why no new rule:** no matching general rule was added to AGENT.md after this fix. The specific retry/rollback behavior was documented in contracts 05/07/README and covered by the regression test. Existing contract-first and never-weaken-tests rules remained applicable. Keeping this precise behavior in contract/tests avoids duplicating it in the assistant rules file; this is the dossier's rationale, not a claim of an earlier recorded team discussion.
+
+### 5.3 PA#4 — Unicode Admin passwords were silently truncated by bcrypt
+
+- **Assistant output / failure:** Admin creation accepted passwords longer than bcrypt's 72-byte input boundary; counting characters did not reject multibyte strings. A 73-byte value returned 201 instead of the required validation error.
+- **Check that caught it:** `f748e15` adds a regression in `server/test/admin-accounts.test.js`: 73/96 UTF-8 bytes must return 400, exactly 72 bytes must create an account and permit login, and an altered final character must fail login. AI-LOG's G11 entry records the 201-versus-400 failure.
+- **Fix:** contract `16fa500` → red regression `f748e15` → fix `78f5791`. Backend validation checks bcrypt truncation, frontend validation counts UTF-8 bytes, and the form no longer relies on a character `maxlength` for this rule. AI-LOG reports 224/224 backend tests afterwards.
+- **Rule afterwards / why no new rule:** no contemporaneous AGENT.md change is established. The byte limit was documented in contract 09 and regression tests. Later, `c8573b2` explicitly added the UTF-8/bcrypt boundary rule with fix `78f5791` and section 5.3 as references. This is a retrospective PA#5 improvement, not a rule claimed to have been added on December 23.
+
+## 6. Human gates
+
+| Action / retained work | Operator / decision | Where recorded / limit |
+| --- | --- | --- |
+| Reset/seed preserved data or apply destructive migrations | Maintainer approval required; individual historical operators are not fully recorded | AGENTS.md and BACKEND.md section 2. No technical approval hook is claimed. |
+| Select disposable test data | Earlier dossier notes record Nguyễn Hoàng Nam selecting `gradstudio_dev_test`; Codex ran the earlier suite | [Backend transcript](checks/backend-clone-9afd2f8.txt). Human database selection followed by assistant execution; matching AI-log entry is still missing. |
+| Push shared CI commits | Earlier dossier notes identify Nguyễn Hoàng Nam as the operator for `79abe2a` and `ad0ef7d` | [Actions screenshot](checks/ci-runs.png). It identifies the account; human operation is based on the recorded maintainer confirmation. Branch protection and other historical pushes are unverified. |
+| Perform both VNPay sandbox payment phases | Earlier dossier notes identify Nguyễn Hoàng Nam as the direct operator; AI provided instructions | BACKEND.md section 8 and rules update `ae81348`. AI-guided work, not `Tool: none`; matching AI-log clarification and reason for retaining the operation remain missing. |
+| Real-recipient notifications or payments outside sandbox | No such action is established; maintainer decision required before any future action | AGENTS.md; controlled SMTP/payment fixtures do not establish real-recipient delivery or production payments. |
+
+**Non-delegation evidence gap:** human-operated payments and pushes are reported above, but no matching `Tool: none`/Rejected entry and documented reason establish work retained because the team did not yet understand it. The dossier does not claim that rubric requirement is complete.
+
+**Secrets:** `.gitignore` excludes local environment files and `marking.env`; `.env.example` contains placeholders. The [scoped history scan](checks/pa5-history-review.md) at `12b3d93` found no confirmed real-service credentials in scanned text. Ignored files, binary content and the final ZIP were outside its scope. Any exposed credential must be rotated and recorded in AI-LOG without its value.
+
+## 7. What we would change
+
+We would set up CI first, before feature work, running the same formatter, lint and test commands used locally with a disposable PostgreSQL service. GradStudio has useful regression commits, but its CI history starts only in PA#5. Starting earlier would catch failures at every milestone and preserve red runs together with their fixing commits.
