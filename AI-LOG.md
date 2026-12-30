@@ -508,3 +508,12 @@ Asked for: Configure PA#5 GitHub Actions on push, pull requests, and manual disp
 Kept: The new .github/workflows/ci.yml (four independent jobs: formatter, frontend-lint, frontend-tests-build, and backend-tests on ubuntu-24.04 with Node 22, contents: read, checkout/setup-node v7, disabled credential persistence, scoped npm caches, 10-minute timeouts, disposable postgres:17 service, and public job-only DATABASE_URL/JWT_SECRET fixtures) and kept all existing lockfiles, Prettier 3.6.2 config (f7c64f1), rules (6200748), app/test/contract/schema/seed files, assignment briefs, and source untouched.
 Changed: N/A
 Rejected: N/A
+
+
+## 2026-12-30 — Clarify the PA#4 G11 AI-log revision
+
+Tool: Codex (clarification); Codex and Claude (G11 work).
+Asked for: Record the reason for the G11 log revision in 85a3715.
+Kept: The earlier entries remain unchanged by this clarification.
+Changed: During PA#4, before submission, I changed Tool from Codex to Claude for consistency with preceding entries and Rejected to N/A because switching tools produced different outputs. Both tools were used.
+Rejected: N/A
