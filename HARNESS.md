@@ -6,6 +6,8 @@
 | --- | --- | --- |
 | Nguyễn Hoàng Nam | 24120097 | PA#2 static prototype; PA#3 API contracts, Node mock and React frontend; PA#4 Express/PostgreSQL backend, frontend integration, tests and documentation; PA#5 harness review, CI/formatter setup and dossier with assistant support. |
 
+Nguyễn Hoàng Nam is the sole team member and confirmed on 2026-12-30 that he identified the reported incidents. The project used assistant support; automated detecting checks are identified separately in section 5.
+
 ## 2. The gates
 
 Commands run from the repository root. Use `npm.cmd` in PowerShell, or `npm` on other platforms.
@@ -92,7 +94,7 @@ The three incidents span PA#3 and PA#4; sections 5.2–5.3 were caught by automa
 ### 5.1 PA#3 — Login returned an Admin to a Customer-only route
 
 - **Assistant output / failure:** after opening `/my-bookings` while signed out, logging in as Admin could return to that Customer route and show an access-denied result instead of the Admin home.
-- **Check that exposed it:** the AI-LOG entry “2026-12-02 — Fix role-aware post-login redirect and Admin default route” describes this exact navigation reproduction. **Pending:** identify who performed it and any saved browser/check evidence. The entry does not identify the original observer or an automated failing test.
+- **Check that exposed it / observer:** Nguyễn Hoàng Nam, the sole team member, identified the wrong-role redirect during manual navigation checking: open `/my-bookings` while signed out, then sign in as Admin and observe the access-denied destination. The matching AI-LOG entry dated 2026-12-02 and fix `536a5ed` record the behavior and correction; the appended clarification dated 2026-12-30 records his confirmation of the observer. No saved browser screenshot or automated red test is supplied for this incident.
 - **Fix:** `536a5ed` adds shared route-permission helpers and checks the stored destination against the signed-in role; incompatible destinations fall back to the role home. Inspect `client/src/protectedRoutes.js`, `Login.jsx`, and the matching AI-LOG entry in that commit.
 - **Rule afterwards:** `a261e58` later includes “Return to the intended route only if the role allows it.” This matches the correction, but the recorded reason for that rules commit is broader PA#4 maintenance; a direct incident-to-rule causal claim is pending confirmation. Later, `c8573b2` explicitly linked this rule to fix `536a5ed` and section 5.1. This is a retrospective PA#5 improvement, not a December 2 rule change.
 
