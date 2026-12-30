@@ -13,14 +13,14 @@ Commands run from the repository root. Use `npm.cmd` in PowerShell, or `npm` on 
 | Gate | What it checks | Tool | Command | Where it runs | Commit added | Red evidence |
 | --- | --- | --- | --- | --- | --- | --- |
 | Formatter | Source, tests and supported configuration formatting | Prettier 3.6.2 | `npm.cmd run format:check` | Local; CI `formatter` | `f7c64f1` | [Red CI run](https://github.com/eldye24/GradStudio/actions/runs/52513107050) at `79abe2a`; formatting fix `ad0ef7d` produced the [green run](https://github.com/eldye24/GradStudio/actions/runs/52514605751). |
-| Frontend lint | JavaScript/JSX and React rules | ESLint | `npm.cmd --prefix client run lint` | Local; CI `frontend-lint` | `e91c40a` | AI-LOG reports a regex escape error during G8 work, but no failing commit/run is established. Rechecking `b7cdd9c` and `ced79dc` both passed; see [recheck](checks/lint-history-recheck.txt). |
+| Frontend lint | JavaScript/JSX and React rules | ESLint | `npm.cmd --prefix client run lint` | Local; CI `frontend-lint` | `e91c40a` | AI-LOG reports a regex escape error during G8 work, but no failing commit/run is established. Preparation-time lint rechecks at `b7cdd9c` and `ced79dc` both passed; neither is claimed as a lint-red commit. |
 | Frontend tests | Auth recovery, payments, private previews and delivery | Node test runner | `node --test client/test/*.test.mjs` | Local; CI `frontend-tests-build` | `523c527` | AI-LOG records failing preview regressions at `b7cdd9c`, fixed by `ced79dc`; auth recovery regression `83fcac7`, fix `7180ab6`. |
 | Backend tests | HTTP contracts, persistence, transactions, permissions, uploads and reminders | Node test runner, Supertest, PostgreSQL | `npm.cmd --prefix server test` | Local disposable DB; CI `backend-tests` | `402b1be` | Regressions `be030de` → fix `3e557a6` and `f748e15` → fix `78f5791`; see sections 5.2–5.3. |
 | Production build (extra) | Frontend compilation and bundling | Vite | `npm.cmd --prefix client run build` | Local; CI `frontend-tests-build` | `e91c40a` | No historical red build supplied. |
 
 [CI configuration](.github/workflows/ci.yml), added in `79abe2a`, runs these commands on push and pull request, with manual dispatch available, Node 22 and disposable PostgreSQL 17. No pre-commit hook, backend lint or type checker is configured. CI history and [Actions screenshot](checks/ci-runs.png) cover PA#5 only, not multiple milestones.
 
-**Gate exceptions:** `b01b8e0` added two reasoned ESLint suppressions in `AuthContext.jsx`: restoring browser session state on mount (`react-hooks/set-state-in-effect`) and exporting the auth hook beside its provider (`react-refresh/only-export-components`). Commit `a0ae895` relaxed the test database-name suffix guard to accept an explicitly supplied grading URL; disposable database selection is therefore a human responsibility. The [gate/history review](checks/pa5-history-review.md) records these exceptions and other reviewed test changes. Prettier exclusions and its formatting-only change `ad0ef7d` are covered there; SQL has no configured Prettier parser.
+**Gate exceptions:** `b01b8e0` added two reasoned ESLint suppressions in `AuthContext.jsx`: restoring browser session state on mount (`react-hooks/set-state-in-effect`) and exporting the auth hook beside its provider (`react-refresh/only-export-components`). Commit `a0ae895` relaxed the test database-name suffix guard to accept an explicitly supplied grading URL; disposable database selection is therefore a human responsibility. These exceptions can be inspected in the named commits. Formatter scope is defined by `.prettierignore` and `.prettierrc.json`; `ad0ef7d` applies Prettier formatting. SQL has no configured Prettier parser.
 
 ## 3. How to run them
 
@@ -63,7 +63,7 @@ npm.cmd --prefix client run build
 
 Each command must exit 0. Tests prepare schema/fixtures; no manual seed or running application is required. Some tests reset data: use only the selected disposable database and run no concurrent backend suites against it. Manual setup and application verification are in [BACKEND.md](BACKEND.md) and [FRONTEND.md](FRONTEND.md).
 
-**Latest clean-copy result:** the maintainer supplied [the complete log](checks/gates-clean-copy-full-utf8.txt) from `D:\clone\GradStudio` at `a1348bf541561aa00baadebde3dc5cb4a18333d4`, Node 22.24.0 / npm 10.9.9. All five commands exited 0; frontend 20/20 and backend 230/230, no failures/skips/todos. The UTF-8 copy normalizes the original mixed encoding and removes ANSI color codes; it preserves the recorded results. This is a clean-copy check at that commit, not a final-tag check.
+**Preparation check:** a clean-copy run at `a1348bf`, Node 22.24.0 / npm 10.9.9, reported all five commands exiting 0; frontend 20/20 and backend 230/230, no failures/skips/todos. This summarizes the preparation run, whose separate log is not included in the submission. It does not replace the required final-tag output in `checks/gates-final.txt`.
 
 **Final evidence still needed:** no tag `final` or `checks/gates-final.txt` exists at this review. After committing the submission and tagging it, run the commands from a fresh checkout of `final` and retain the commit, versions, command output and exit codes in `checks/gates-final.txt`.
 
@@ -115,14 +115,14 @@ The three incidents span PA#3 and PA#4; sections 5.2–5.3 were caught by automa
 | Action / retained work | Operator / decision | Where recorded / limit |
 | --- | --- | --- |
 | Reset/seed preserved data or apply destructive migrations | Maintainer approval required; individual historical operators are not fully recorded | AGENTS.md and BACKEND.md section 2. No technical approval hook is claimed. |
-| Select disposable test data | Earlier dossier notes record Nguyễn Hoàng Nam selecting `gradstudio_dev_test`; Codex ran the earlier suite | [Backend transcript](checks/backend-clone-9afd2f8.txt). Human database selection followed by assistant execution; matching AI-log entry is still missing. |
+| Select disposable test data | Earlier dossier notes record Nguyễn Hoàng Nam selecting `gradstudio_dev_test`; Codex ran the earlier suite | Historical operator report only; its separate transcript is not included. AGENTS.md defines the disposable-database boundary. Matching AI-log entry is still missing. |
 | Push shared CI commits | Earlier dossier notes identify Nguyễn Hoàng Nam as the operator for `79abe2a` and `ad0ef7d` | [Actions screenshot](checks/ci-runs.png). It identifies the account; human operation is based on the recorded maintainer confirmation. Branch protection and other historical pushes are unverified. |
 | Perform both VNPay sandbox payment phases | Earlier dossier notes identify Nguyễn Hoàng Nam as the direct operator; AI provided instructions | BACKEND.md section 8 and rules update `ae81348`. AI-guided work, not `Tool: none`; matching AI-log clarification and reason for retaining the operation remain missing. |
 | Real-recipient notifications or payments outside sandbox | No such action is established; maintainer decision required before any future action | AGENTS.md; controlled SMTP/payment fixtures do not establish real-recipient delivery or production payments. |
 
 **Non-delegation evidence gap:** human-operated payments and pushes are reported above, but no matching `Tool: none`/Rejected entry and documented reason establish work retained because the team did not yet understand it. The dossier does not claim that rubric requirement is complete.
 
-**Secrets:** `.gitignore` excludes local environment files and `marking.env`; `.env.example` contains placeholders. The [scoped history scan](checks/pa5-history-review.md) at `12b3d93` found no confirmed real-service credentials in scanned text. Ignored files, binary content and the final ZIP were outside its scope. Any exposed credential must be rotated and recorded in AI-LOG without its value.
+**Secrets:** `.gitignore` excludes local environment files and `marking.env`; `.env.example` contains placeholders. A preparation-time text-history scan at `12b3d93` reported no confirmed real-service credentials; the separate audit report is not included. This is a historical summary, not a claim of an independently reproducible scan supplied with the submission. Ignored files, binary content and the final ZIP were outside its scope. Any exposed credential must be rotated and recorded in AI-LOG without its value.
 
 ## 7. What we would change
 
