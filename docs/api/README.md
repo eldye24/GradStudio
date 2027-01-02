@@ -243,7 +243,7 @@ Binary success examples omit their body so the tool compares status rather than 
 
 ## Changes
 
-- 2027-01-03 — Complete 05's ZIP specifications and align shared media types/DELIVERY_LOCKED description. Archive upload supports eligible completed legacy bookings; authenticated owner download requires receipt. No changes to R1–R9/S1–S5, fixtures or payment acceptance.
+- 2027-01-02 — At maintainer request after uploading ZIPs for old bookings, remove URL delivery from Admin/Customer UI. Require active ZIP metadata for UI receipt/download; retain API fields/endpoints and fixtures for compatibility.
 
 - 2027-01-02 — Add private ZIP upload/download alongside legacy URL delivery; see 05 for validation, 100 MiB limit, nullable archive metadata, additive migration and owner/receipt checks. Preserve existing R1–R9/S1–S5, seed, legacy URLs and confirmation semantics.
 
