@@ -67,7 +67,6 @@ Each command must exit 0. Tests prepare schema/fixtures; no manual seed or runni
 
 **Preparation check:** a clean-copy run at `a1348bf`, Node 22.24.0 / npm 10.9.9, reported all five commands exiting 0; frontend 20/20 and backend 230/230, no failures/skips/todos. This summarizes the preparation run, whose separate log is not included in the submission. It does not replace the required final-tag output in `checks/gates-final.txt`.
 
-**Final evidence still needed:** no tag `final` or `checks/gates-final.txt` exists at this review. After committing the submission and tagging it, run the commands from a fresh checkout of `final` and retain the commit, versions, command output and exit codes in `checks/gates-final.txt`.
 
 ## 4. Rules file timeline
 
@@ -130,30 +129,4 @@ The three incidents span PA#3 and PA#4; sections 5.2–5.3 were caught by automa
 
 We would set up CI first, before feature work, running the same formatter, lint and test commands used locally with a disposable PostgreSQL service. GradStudio has useful regression commits, but its CI history starts only in PA#5. Starting earlier would catch failures at every milestone and preserve red runs together with their fixing commits.
 
-## 8. UI completion — 2027-01-02
-
-Maintainer requested all five UI improvements and small commits in the current chat. No new general rules, dependencies or API contracts are required. Existing contract 02/05 fields suffice; server remains authoritative for prerequisites and payments. Original rubric/assignment documents and final submission ZIP are not present in this workspace, so no new whole-submission acceptance is claimed.
-
-Initial audit: 43ba05a/a611308 already implement responsive booking table/cards, week navigation and filter tests; the detail sidebar draft was initially uncommitted. d68f4f2 separates the seven table columns and places quick filters in the toolbar. Remaining work and current verification are pending; the existing untracked checks/gates-final.txt is historical and is preserved outside these commits.
-
-UI implementation commits: d68f4f2 + 4588c7d (seven-column table/compact filters); a30ba30 → 83a286c (red journey tests → customer implementation); f84510e (completed initial Admin detail draft); c40537b → 72d6af9 (red chat layout → three regions/tabs); 3d45108 → f3c8c37 (red home checks → catalog/FAQ); 02aa376 + f6d2a92 → 43fdeaa (text-only package fallback and paid held-deposit milestone); bea26a5 → f3529a6 (browser navigation regression → functional section anchors). b25f59f excludes generated .playwright-mcp snapshots only after format:check identified generated YAML; source/test formatting remains enforced.
-
-Browser regression source now lives in client/test/browser/ and is covered by the root formatter; it is additional opt-in browser evidence, not part of the default Node/CI test command. Fixture scripts pass on production preview at desktop 1440x1000 and mobile 390x844, including retained input, keyboard tabs, correct per-package inquiries, weekly filtering/navigation, held deposits and actual section scrolling. live-readonly.mjs passed against the existing running Express API using only auth and read requests: four bookings, text-only conversation package fallback and customer selection guidance. Two existing GS-1023 preview files returned 404; error/retry displayed. No preserved database reset, real-recipient SMTP or payment operation was performed.
-
-Current frontend gate output will be committed in checks/ui-gates-2027-01-02.txt; backend suite not rerun for this UI-only change. Earlier whole-submission/ZIP and genuine-photo-permission limitations still apply. Build assets and final evidence are pending the final commit; no push or tag is authorized by the current request.
-
-Completion clarification — 2027-01-02: source through f3529a6 is implemented and verified; production assets are committed in f703958. Current frontend output in checks/ui-gates-2027-01-02.txt records five successful local commands and the four scoped browser checks. The earlier pending notes in this section describe intermediate states. All requested UI code is complete; genuine licensed photography remains conditional on supplied assets, and the two missing existing preview files remain a live-data limitation. Documentation/evidence are retained in the following docs commit. No new general AGENTS rules or contract changes were made.
-
-### Căn hàng thẻ gói chụp — 2027-01-02
-
-Theo ảnh phản hồi của maintainer, 59c7d71 thêm regression xác nhận nút tư vấn bị lệch khi số quyền lợi khác nhau; test đỏ tại 1920px trước khi sửa. 2b35d82 sửa cấu trúc co giãn để ghim CTA cuối thẻ, trình bày thời lượng/số ảnh bằng ô thông số, quyền lợi bằng checklist và CTA toàn chiều ngang. Bỏ dịch chuyển thẻ khi hover để không tạo lệch hàng mới. Không đổi dữ liệu/API/quy tắc chung hay thêm thư viện.
-
-Kiểm tra hiện tại trên Node 22.24.0: formatter, lint, 29/29 frontend tests, production build, git diff --check đạt. package-card-layout.mjs đạt tại 1920/1440/1024/768/390/320px và khi hover; home-catalog.mjs cũ vẫn đạt trên production preview 4187. Ảnh kiểm tra với catalog thật xác nhận cả ba CTA có cùng top 1021.600px và chiều cao 51.600px tại viewport 1440x1100. Đây là xác minh bố cục, không phải nghiệm thu lại backend/payment/ZIP. Build đã nằm trong 2b35d82; checks/gates-final.txt cũ giữ ngoài commit.
-
-### Camera favicon — 2027-01-02 (pending, uncommitted)
-
-User requested a new website icon. Replaced the default template favicon with a native camera SVG using the existing #354b34 / #f7f5ef palette. The versioned favicon link refreshes browser caches; tracked production output was rebuilt. No new general rules, API contract changes, dependencies or commits. The original assignment/rubric documents remain unavailable; brief.md and docs/api/README.md were consulted for scope.
-
-Current checks on Node 24.15.0: formatter, production build and git diff --check passed. Headless installed Chrome rendered 16/32/64/128px previews; a temporary loopback HTTP check confirmed the production icon link, HTTP 200, SVG media type and identical source/build bytes. Existing test/CI files are unchanged. Built-in image generation was denied by group permissions, so no generated bitmap or CLI fallback was used. This is static favicon verification only; no Node 22/backend/provider/ZIP acceptance is claimed. The initial untracked checks/gates-final.txt is preserved.
-
-Commit authorization clarification — 2027-01-02: maintainer subsequently requested committing the favicon work. The pending notes above describe its earlier state; the source, build and evidence are included together in the authorized favicon commit. No new rules or API changes.
+We would also automate backup/restore checks covering both PostgreSQL metadata and private uploads. Missing GS-1023 preview bytes and the GS-1024 storage diagnosis show why database-only backups cannot restore photos. ZIP replacement retains older private bytes, so a documented retention/cleanup policy is useful future work; no automatic deletion policy is introduced here.
