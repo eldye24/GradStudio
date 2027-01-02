@@ -10,6 +10,8 @@ export default function ListFilters({
   statuses,
   count,
   total,
+  children,
+  compact = false,
 }) {
   const dateHintId = useId();
   return (
@@ -49,6 +51,7 @@ export default function ListFilters({
           onChange={(event) => setDate(event.target.value)}
         />
       </label>
+      {children}
       <output aria-live="polite">
         {count} / {total} kết quả
       </output>
@@ -65,7 +68,12 @@ export default function ListFilters({
           Xóa bộ lọc
         </button>
       )}
-      <p id={dateHintId} className="m-0 basis-full text-xs text-slate-600">
+      <p
+        id={dateHintId}
+        className={
+          compact ? 'sr-only' : 'm-0 basis-full text-xs text-slate-600'
+        }
+      >
         {date
           ? `Ngày đã chọn: ${date.split('-').reverse().join('/')}`
           : 'Ngày chụp: chọn ngày trên lịch của thiết bị.'}

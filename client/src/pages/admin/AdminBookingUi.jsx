@@ -13,6 +13,15 @@ export function BookingResourceState({ resource, label }) {
 }
 
 export function BookingStatuses({ booking }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <BookingStatus status={booking.status} />
+      <BookingPaymentStatus booking={booking} />
+    </div>
+  );
+}
+
+export function BookingPaymentStatus({ booking }) {
   const { remainingPaid, depositPaid } = booking.paymentSummary;
   const paymentStatus = remainingPaid
     ? 'Đã thanh toán đủ'
@@ -21,11 +30,8 @@ export function BookingStatuses({ booking }) {
       : 'Chưa cọc';
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <BookingStatus status={booking.status} />
-      <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold text-slate-800">
-        {paymentStatus}
-      </span>
-    </div>
+    <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold text-slate-800">
+      {paymentStatus}
+    </span>
   );
 }

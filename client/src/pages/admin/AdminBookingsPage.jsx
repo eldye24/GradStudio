@@ -42,7 +42,7 @@ export default function AdminBookingsPage() {
             aria-pressed={view === 'table'}
             onClick={() => setView('table')}
           >
-            Danh sách
+            Bảng
           </button>
           <button
             type="button"
@@ -56,36 +56,39 @@ export default function AdminBookingsPage() {
       <BookingResourceState resource={resource} label="lịch đặt" />
       {ready && bookings.length > 0 && (
         <>
-          <div
-            className="booking-quick-filters"
-            role="group"
-            aria-label="Lọc nhanh trạng thái"
-          >
-            {[
-              ['', 'Tất cả'],
-              ['Chờ cọc 30%', 'Chờ cọc'],
-              ['Đã đặt lịch', 'Đã đặt lịch'],
-              ['Hoàn thành', 'Hoàn thành'],
-            ].map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={status === value}
-                onClick={() => setStatus(value)}
-              >
-                {label}
-                <span>
-                  {bookings.filter((b) => !value || b.status === value).length}
-                </span>
-              </button>
-            ))}
-          </div>
           <ListFilters
             {...{ search, setSearch, status, setStatus, date, setDate }}
             statuses={['Chờ cọc 30%', 'Đã đặt lịch', 'Hoàn thành', 'Đã hủy']}
             count={visible.length}
             total={bookings.length}
-          />
+            compact
+          >
+            <div
+              className="booking-quick-filters"
+              role="group"
+              aria-label="Lọc nhanh trạng thái"
+            >
+              {[
+                ['Chờ cọc 30%', 'Chờ cọc'],
+                ['Đã đặt lịch', 'Đã đặt lịch'],
+              ].map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={status === value}
+                  onClick={() => setStatus(status === value ? '' : value)}
+                >
+                  {label}
+                  <span>
+                    {
+                      bookings.filter((b) => !value || b.status === value)
+                        .length
+                    }
+                  </span>
+                </button>
+              ))}
+            </div>
+          </ListFilters>
           {visible.length === 0 && (
             <p className="list-empty" role="status">
               Không có lịch đặt phù hợp. Hãy thử đổi hoặc xóa bộ lọc.

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { BookingStatuses } from './AdminBookingUi.jsx';
+import { BookingStatuses, BookingPaymentStatus } from './AdminBookingUi.jsx';
+import { BookingStatus } from '../customer/CustomerBookingUi.jsx';
 import { timeRange } from './adminChatData.js';
 import { formatShootDate } from '../customer/customerBookingData.js';
 import { moveWeek, weekDates } from './bookingList.js';
@@ -19,11 +20,13 @@ export function BookingTable({ bookings }) {
         <thead>
           <tr>
             {[
-              'Mã lịch / Khách hàng',
-              'Ngày & giờ',
+              'Mã lịch',
+              'Khách hàng',
+              'Ngày/giờ',
               'Gói chụp',
-              'Trạng thái & thanh toán',
-              '',
+              'Trạng thái',
+              'Thanh toán',
+              'Chi tiết',
             ].map((label, index) => (
               <th key={index} scope="col">
                 {label || <span className="sr-only">Thao tác</span>}
@@ -36,17 +39,22 @@ export function BookingTable({ bookings }) {
             <tr key={booking.id}>
               <th scope="row">
                 <Link to={detailPath(booking)}>{booking.bookingCode}</Link>
-                <span>{booking.customerName}</span>
               </th>
+              <td>{booking.customerName}</td>
               <td>
                 <time dateTime={booking.schedule.shootDate}>
                   {shortDate.format(new Date(booking.schedule.shootDate))}
                 </time>
-                <span>{timeRange(booking.schedule.shootSlot)}</span>
+                <span className="booking-cell-secondary">
+                  {timeRange(booking.schedule.shootSlot)}
+                </span>
               </td>
               <td>{booking.packageName}</td>
               <td>
-                <BookingStatuses booking={booking} />
+                <BookingStatus status={booking.status} />
+              </td>
+              <td>
+                <BookingPaymentStatus booking={booking} />
               </td>
               <td>
                 <Link
