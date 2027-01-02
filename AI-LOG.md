@@ -643,3 +643,12 @@ Kept: Existing gallery selection, payment and receipt controllers and permission
 Changed: Gallery scrolls/focuses its requested known section after booking data renders; same-page schedule action uses a native anchor.
 Rejected: Changing URL fragments without bringing the relevant controls into view.
 Checks: New scrolling regression in bea26a5 now passes on production preview together with all booking workspace assertions; lint/build pass on Node 22.24.0. No API mutations in fixture checks. Test expectations retained.
+
+## 2027-01-02 — Production build and final UI gates
+
+Tool: Codex / Node 22.24.0 / Playwright
+Asked for: Complete all five improvements in reviewable commits.
+Kept: Backend/schema/seed/locks and all existing tests/gates; preserved initial checks/gates-final.txt outside these commits.
+Changed: Refreshed tracked production JS/CSS/index to match source; frontend setup and evidence documentation updated separately.
+Rejected: Claiming backend/provider/ZIP acceptance or replacing the existing missing preview files with test fixtures.
+Checks: Root formatter, frontend lint, 29/29 Node tests, production build and diff check all exit 0. Final production browser fixture checks for home/chat/bookings and optional real Express read smoke pass for their stated assertions; GS-1023 two preview files still return 404. Actual output is checks/ui-gates-2027-01-02.txt. No database reset, external notifications or financial actions.
