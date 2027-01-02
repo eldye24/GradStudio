@@ -1,7 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 
-const migrationVersions = ['001_initial', '002_package_extras'];
+const migrationVersions = [
+  '001_initial',
+  '002_package_extras',
+  '003_final_archive',
+];
 
 export async function migrate(client) {
   const existing = (

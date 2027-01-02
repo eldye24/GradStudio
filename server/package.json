@@ -11,6 +11,7 @@
     "dev": "node --watch src/server.js",
     "test": "node --test --test-concurrency=1",
     "seed": "node src/db/seed.js",
+    "migrate": "node src/db/migrate-cli.js",
     "reminders": "node src/reminders.js"
   },
   "keywords": [],

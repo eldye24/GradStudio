@@ -12,10 +12,44 @@ import {
   cancelBooking,
 } from '../services/bookings.js';
 import { uploadPreviews, readPreview } from '../services/previews.js';
+import {
+  uploadFinalArchive,
+  readFinalArchive,
+} from '../services/final-archive.js';
+import { pipeline } from 'node:stream/promises';
 
 export function bookingsRouter(dependencies) {
   const router = Router();
   router.use(authenticate(dependencies));
+  router.post(
+    '/:bookingId/final-delivery/archive',
+    requireRoles(['Admin']),
+    async (req, res) => {
+      res.json(
+        await uploadFinalArchive(dependencies, req.params.bookingId, req, res),
+      );
+    },
+  );
+  router.get(
+    '/:bookingId/final-delivery/archive',
+    requireRoles(['Admin', 'Customer']),
+    async (req, res) => {
+      const { handle, size, filename } = await readFinalArchive(
+        dependencies,
+        req.auth.user,
+        req.params.bookingId,
+        req,
+      );
+      res.set({
+        'Content-Type': 'application/zip',
+        'Content-Length': String(size),
+        'Content-Disposition': 'attachment; filename="' + filename + '"',
+        'Cache-Control': 'private, no-store',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      await pipeline(handle.createReadStream({ start: 0 }), res);
+    },
+  );
   router.post(
     '/:bookingId/previews',
     requireRoles(['Staff']),

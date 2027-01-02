@@ -128,7 +128,8 @@ export async function saveFinalDelivery(client, id, url, note, now) {
   return (
     await client.query(
       `UPDATE gradstudio.bookings
-    SET final_file_url=$2,delivery_note=COALESCE($3,delivery_note),updated_at=$4
+    SET final_file_url=$2,delivery_note=COALESCE($3,delivery_note),updated_at=$4,
+    final_archive_key=NULL,final_archive_name=NULL,final_archive_size=NULL,final_archive_sha256=NULL
     WHERE id=$1 RETURNING id,status,final_file_url,delivery_note,updated_at`,
       [id, url, note ?? null, now],
     )

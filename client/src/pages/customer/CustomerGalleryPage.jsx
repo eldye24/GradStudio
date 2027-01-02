@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { apiFetch } from '../../api/apiFetch.js';
 import PrivatePreviewImage from '../../components/PrivatePreviewImage.jsx';
+import FinalDeliveryDownload from '../../components/FinalDeliveryDownload.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import BookingCheckout from './BookingCheckout.jsx';
 import { BookingDataError, BookingStatus } from './CustomerBookingUi.jsx';
@@ -63,12 +64,7 @@ function Delivery({ booking, endpoint, token, onBooking }) {
       )}
       {completed && <p role="status">Đã xác nhận nhận ảnh.</p>}
       {completed && booking.finalFileUrl ? (
-        <a
-          className="booking-button justify-self-start"
-          href={booking.finalFileUrl}
-        >
-          Mở file ảnh
-        </a>
+        <FinalDeliveryDownload booking={booking} />
       ) : (
         <>
           <button
@@ -365,7 +361,11 @@ function GalleryContent({ initialBooking, endpoint, token }) {
         endpoint={endpoint}
         token={token}
         onBooking={(latest) => {
-          setBooking((current) => ({ ...current, ...latest }));
+          setBooking((current) => ({
+            ...current,
+            ...(latest.paymentSummary ? { finalArchive: undefined } : {}),
+            ...latest,
+          }));
           if (latest.selectedPhotoIds) setDraft(latest.selectedPhotoIds);
         }}
       />

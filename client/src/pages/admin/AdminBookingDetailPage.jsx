@@ -47,6 +47,9 @@ function BookingDetail({ initialBooking, path }) {
       });
       setBooking((previous) => ({
         ...previous,
+        ...(Object.hasOwn(updated, 'finalFileUrl')
+          ? { finalArchive: undefined }
+          : {}),
         ...updated,
         schedule: { ...previous.schedule, ...updated.schedule },
         paymentSummary: {
@@ -201,6 +204,14 @@ function BookingDetail({ initialBooking, path }) {
                   method: 'PATCH',
                   body,
                   success: 'Đã lưu link file cuối.',
+                })
+              }
+              onUpload={(body) =>
+                mutate({
+                  suffix: '/final-delivery/archive',
+                  method: 'POST',
+                  body,
+                  success: 'Đã tải ZIP ảnh hoàn thiện lên.',
                 })
               }
             />

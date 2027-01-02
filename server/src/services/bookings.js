@@ -903,6 +903,15 @@ export async function bookingDetail({ pool }, user, bookingId) {
           photographyCompleted: row.photography_done,
           editingCompleted: row.editing_done,
           deliveryNote: row.delivery_note,
+          ...(row.final_archive_key
+            ? {
+                finalArchive: {
+                  filename: row.final_archive_name,
+                  byteSize: Number(row.final_archive_size),
+                  downloadUrl: row.final_file_url,
+                },
+              }
+            : {}),
         },
       };
     },

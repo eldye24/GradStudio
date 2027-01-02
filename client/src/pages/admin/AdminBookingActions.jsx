@@ -6,9 +6,16 @@ import {
 } from '../../chat/ChatHistory.jsx';
 import AdminChatField, { FormError } from './AdminChatField.jsx';
 import { formError, heading, panel } from './adminChatData.js';
+import FinalDeliveryDownload from '../../components/FinalDeliveryDownload.jsx';
 
-export function FinalDelivery({ booking, busy, onSave }) {
-  const [url, setUrl] = useState(booking.finalFileUrl ?? '');
+export function FinalDelivery({ booking, busy, onSave, onUpload }) {
+  const [url, setUrl] = useState(
+    booking.finalArchive ? '' : (booking.finalFileUrl ?? ''),
+  );
+  const [mode, setMode] = useState('archive');
+  const [file, setFile] = useState(null);
+  const fileInput = useRef(null);
+  const sending = useRef(false);
   const [note, setNote] = useState(booking.deliveryNote ?? '');
   const [feedback, setFeedback] = useState({ errors: {} });
   const paid = booking.paymentSummary.remainingPaid;
@@ -16,27 +23,58 @@ export function FinalDelivery({ booking, busy, onSave }) {
     booking.status === 'Đã đặt lịch' &&
     paid &&
     booking.editingCompleted === true;
+  const canUpload =
+    ['Đã đặt lịch', 'Hoàn thành'].includes(booking.status) &&
+    paid &&
+    booking.editingCompleted === true;
 
   async function submit(event) {
     event.preventDefault();
-    if (busy || !canAttach) return;
+    if (
+      busy ||
+      sending.current ||
+      !(mode === 'archive' ? canUpload : canAttach)
+    )
+      return;
+    if (mode === 'archive' && (!file || file.size > 104857600)) {
+      setFeedback({
+        errors: {
+          archive: !file
+            ? 'Chọn file ZIP ảnh hoàn thiện.'
+            : 'File ZIP tối đa 100 MB.',
+        },
+      });
+      return;
+    }
+    sending.current = true;
     setFeedback({ errors: {} });
     try {
-      const saved = await onSave({
-        finalFileUrl: url.trim(),
-        deliveryNote: note,
-      });
+      let saved;
+      if (mode === 'archive') {
+        const body = new FormData();
+        body.append('archive', file);
+        body.append('deliveryNote', note);
+        saved = await onUpload(body);
+      } else
+        saved = await onSave({ finalFileUrl: url.trim(), deliveryNote: note });
       if (saved) {
-        setUrl(saved.finalFileUrl);
+        setUrl(saved.finalArchive ? '' : saved.finalFileUrl);
         setNote(saved.deliveryNote ?? '');
+        if (saved.finalArchive) {
+          setFile(null);
+          if (fileInput.current) fileInput.current.value = '';
+        }
       }
     } catch (error) {
       setFeedback(
         formError(error, {
           finalFileUrl: 'finalFileUrl',
           deliveryNote: 'deliveryNote',
+          archive: 'archive',
         }),
       );
+    } finally {
+      sending.current = false;
     }
   }
 
@@ -45,12 +83,13 @@ export function FinalDelivery({ booking, busy, onSave }) {
       <h2 className={heading}>File ảnh cuối</h2>
       {booking.finalFileUrl ? (
         <>
-          <a
-            className="block break-all text-indigo-800"
-            href={booking.finalFileUrl}
-          >
-            {booking.finalFileUrl}
-          </a>
+          {booking.finalArchive && (
+            <p className="break-all text-sm">
+              {booking.finalArchive.filename} ·{' '}
+              {(booking.finalArchive.byteSize / 1024 / 1024).toFixed(1)} MB
+            </p>
+          )}
+          <FinalDeliveryDownload booking={booking} className={chatButton} />
           {booking.deliveryNote && (
             <p className="m-0 whitespace-pre-wrap text-sm">
               {booking.deliveryNote}
@@ -59,27 +98,85 @@ export function FinalDelivery({ booking, busy, onSave }) {
         </>
       ) : (
         <p className="m-0 text-sm text-slate-600">
-          Chưa có link file ảnh cuối.
+          Chưa có file ảnh hoàn thiện.
         </p>
       )}
-      {canAttach ? (
+      {canUpload ? (
         <form noValidate onSubmit={submit}>
           <fieldset
             disabled={busy}
             className="m-0 min-w-0 space-y-2 border-0 p-0"
           >
-            <AdminChatField
-              name="finalFileUrl"
-              label="URL file ảnh cuối"
-              inputMode="url"
-              required
-              value={url}
-              error={feedback.errors.finalFileUrl}
-              onChange={(event) => {
-                setUrl(event.target.value);
-                setFeedback({ errors: {} });
-              }}
-            />
+            {canAttach && (
+              <div className="flex flex-wrap gap-4 text-sm">
+                <label>
+                  <input
+                    type="radio"
+                    name="deliveryMode"
+                    value="archive"
+                    checked={mode === 'archive'}
+                    onChange={() => {
+                      setMode('archive');
+                      setFeedback({ errors: {} });
+                    }}
+                  />{' '}
+                  Tải file ZIP lên
+                </label>
+                <label>
+                  <input
+                    type="radio"
+                    name="deliveryMode"
+                    value="link"
+                    checked={mode === 'link'}
+                    onChange={() => {
+                      setMode('link');
+                      setFeedback({ errors: {} });
+                    }}
+                  />{' '}
+                  Dùng đường link
+                </label>
+              </div>
+            )}
+            {mode === 'archive' ? (
+              <div className="grid gap-2 text-sm">
+                <label htmlFor="final-archive">File ZIP ảnh hoàn thiện</label>
+                <input
+                  ref={fileInput}
+                  id="final-archive"
+                  name="archive"
+                  type="file"
+                  accept=".zip,application/zip"
+                  aria-invalid={Boolean(feedback.errors.archive)}
+                  aria-describedby="final-archive-help"
+                  onChange={(event) => {
+                    setFile(event.target.files[0] ?? null);
+                    setFeedback({ errors: {} });
+                  }}
+                />
+                <p id="final-archive-help">
+                  Tối đa 100 MB. Khách có thể tải ZIP sau khi xác nhận nhận ảnh.
+                  Dùng ZIP thông thường, không đặt mật khẩu.
+                </p>
+                {feedback.errors.archive && (
+                  <p role="alert" className="text-rose-800">
+                    {feedback.errors.archive}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <AdminChatField
+                name="finalFileUrl"
+                label="URL file ảnh cuối"
+                inputMode="url"
+                required
+                value={url}
+                error={feedback.errors.finalFileUrl}
+                onChange={(event) => {
+                  setUrl(event.target.value);
+                  setFeedback({ errors: {} });
+                }}
+              />
+            )}
             <AdminChatField
               name="deliveryNote"
               label="Ghi chú giao ảnh (tùy chọn)"
@@ -93,7 +190,11 @@ export function FinalDelivery({ booking, busy, onSave }) {
             />
             <FormError>{feedback.failure}</FormError>
             <button type="submit" className={chatPrimaryButton}>
-              Lưu link file cuối
+              {busy
+                ? 'Đang lưu…'
+                : mode === 'archive'
+                  ? 'Tải ZIP và bàn giao'
+                  : 'Lưu link file cuối'}
             </button>
           </fieldset>
         </form>
@@ -101,8 +202,8 @@ export function FinalDelivery({ booking, busy, onSave }) {
         booking.status === 'Đã đặt lịch' && (
           <p className="m-0 text-sm text-slate-600">
             {paid
-              ? 'Công việc Chỉnh ảnh cần Hoàn thành trước khi thêm link file cuối.'
-              : 'Khách cần thanh toán đủ trước khi thêm link file cuối.'}
+              ? 'Công việc Chỉnh ảnh cần Hoàn thành trước khi bàn giao ảnh.'
+              : 'Khách cần thanh toán đủ trước khi bàn giao ảnh.'}
           </p>
         )
       )}

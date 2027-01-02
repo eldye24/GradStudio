@@ -52,6 +52,17 @@ function isPreviewPath(path) {
 
 export async function apiFetch(path, options = {}) {
   const preview = options.responseType === 'preview';
+  const archive = options.responseType === 'archive';
+  if (archive) {
+    const parts = path.split('/');
+    if (
+      parts.length !== 6 ||
+      parts[4] !== 'final-delivery' ||
+      parts[5] !== 'archive' ||
+      !isPreviewPath(parts.slice(0, 4).join('/') + '/previews/archive')
+    )
+      throw new TypeError('Invalid private archive URL');
+  }
   if (preview && !isPreviewPath(path))
     throw new TypeError('Invalid private preview URL');
   const url = path.startsWith('/api/') ? path : `/api${path}`;
@@ -76,19 +87,21 @@ export async function apiFetch(path, options = {}) {
 
   const res = await fetch(url, {
     ...init,
-    ...(preview && { method: 'GET', redirect: 'error' }),
+    ...((preview || archive) && { method: 'GET', redirect: 'error' }),
     headers,
     body: isJsonBody ? JSON.stringify(body) : body,
   });
 
-  if (res.ok && responseType === 'preview') {
+  if (res.ok && (responseType === 'preview' || responseType === 'archive')) {
     const type = res.headers
       .get('Content-Type')
       ?.split(';')[0]
       .trim()
       .toLowerCase();
-    if (!previewImageTypes.includes(type))
-      throw new TypeError('Invalid preview image type');
+    if (
+      !(archive ? type === 'application/zip' : previewImageTypes.includes(type))
+    )
+      throw new TypeError('Invalid private file type');
     return res.blob();
   }
 
