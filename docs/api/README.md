@@ -9,7 +9,7 @@ This is the target PA#4 contract, not a statement that the unchanged mock, clien
 ## 1. Base Path & Media Type
 
 - **Base Path:** `/api`
-- **Media types:** JSON requests and responses use `application/json; charset=utf-8`. Preview uploads use `multipart/form-data`.
+- **Media types:** JSON requests and responses use `application/json; charset=utf-8`. Preview and private final-ZIP uploads use `multipart/form-data`; authenticated final-ZIP downloads return `application/zip` attachments (05).
 - **Timestamps:** ISO-8601 UTC strings (`YYYY-MM-DDTHH:mm:ssZ`), dates in `YYYY-MM-DD`, and 24-hour local studio times in `HH:mm` (`Asia/Ho_Chi_Minh`).
 - **Currency:** Integer values in Vietnamese Dong (`VND`), e.g. `1800000` (`1.800.000đ`).
 
@@ -108,7 +108,7 @@ Every `4xx` and `5xx` response across `/api` returns the following single JSON e
 | `PAYMENT_WINDOW_EXPIRED` | `409` | Unprocessed checkout result arrived after `expiresAt`; independently verified captured funds still require reconciliation (06). |
 | `DUPLICATE_PAYMENT` | `409` | Customer attempted to pay a deposit or final 70% phase that was already paid. |
 | `PHOTO_SELECTION_LOCKED` | `409` | Customer attempted to modify selected photos after the remaining 70% payment succeeded. |
-| `DELIVERY_LOCKED` | `409` | Admin attempted to attach `finalFileUrl` before remaining 70% is paid AND `"Chỉnh ảnh"` task is `"Hoàn thành"`. |
+| `DELIVERY_LOCKED` | `409` | Final delivery requires remaining 70% paid, completed editing and an eligible booking status. Archive download by Customer additionally requires confirmed receipt; see 05 for URL/ZIP status rules. |
 | `TASK_LOCKED` | `409` | The parent booking was cancelled, make-up or photography is locked after final payment, or editing is blocked by unmet prerequisites or an attached final link. |
 | `EMAIL_ALREADY_EXISTS` | `409` | Email address is already registered when creating a new Admin account. |
 | `PAYMENT_SIGNATURE_INVALID` | `400` | VNPay checksum does not verify; nothing is settled. |
@@ -160,6 +160,8 @@ Every `4xx` and `5xx` response across `/api` returns the following single JSON e
 | 20 | `POST` | `/api/bookings/{bookingId}/cancel` | `Admin` | G10 | `05-bookings.md` |
 | 21 | `PUT` | `/api/bookings/{bookingId}/selected-photos` | `Customer` | G9 | `05-bookings.md` |
 | 22 | `PATCH` | `/api/bookings/{bookingId}/final-delivery` | `Admin` | G10 | `05-bookings.md` |
+| 22a | `POST` | `/api/bookings/{bookingId}/final-delivery/archive` | `Admin` | G10 | `05-bookings.md` |
+| 22b | `GET` | `/api/bookings/{bookingId}/final-delivery/archive` | `Admin, Customer` (owner, completed) | G9, G10 | `05-bookings.md` |
 | 23 | `POST` | `/api/bookings/{bookingId}/confirm-delivery` | `Customer` | G9 | `05-bookings.md` |
 | 24 | `POST` | `/api/payments/checkout` | `Customer` | G7, G9 | `06-payments.md` |
 | 25 | `POST` | `/api/payments/callback` | `Customer` (owner resolved by signed VNPay reference; active account) | G7, G9 | `06-payments.md` |
@@ -240,6 +242,10 @@ Executable `http` and curl blocks are checked automatically. Requests requiring 
 Binary success examples omit their body so the tool compares status rather than trying to parse image bytes as JSON. A separate manual check compares the uploaded bytes. Generated file placeholders are tool input; replace them with a local path when using curl yourself.
 
 ## Changes
+
+- 2027-01-03 — Complete 05's ZIP specifications and align shared media types/DELIVERY_LOCKED description. Archive upload supports eligible completed legacy bookings; authenticated owner download requires receipt. No changes to R1–R9/S1–S5, fixtures or payment acceptance.
+
+- 2027-01-02 — Add private ZIP upload/download alongside legacy URL delivery; see 05 for validation, 100 MiB limit, nullable archive metadata, additive migration and owner/receipt checks. Preserve existing R1–R9/S1–S5, seed, legacy URLs and confirmation semantics.
 
 - Contract-check review — Document per-file isolation, automatic versus manual checks and token-table discovery; no endpoints or business rules removed.
 

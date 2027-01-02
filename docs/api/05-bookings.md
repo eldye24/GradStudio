@@ -1379,6 +1379,8 @@ Content-Type: application/json
 
 ## `PATCH /api/bookings/{bookingId}/final-delivery`
 
+This JSON URL API remains supported unchanged for legacy deliveries. Saving a URL after a ZIP upload switches the active delivery back to that URL and clears the active ZIP metadata; it does not delete historical bytes.
+
 Admin attaches the final edited photo album URL to the booking (G10). Vite serves the example ZIP from `client/public/assets/deliveries/gs-1025-final.zip`. It contains a sample image and a README for offline demonstration.
 
 - **Preconditions:** Allowed **only** on a `"Đã đặt lịch"` booking when `paymentSummary.remainingPaid === true` **AND** the `"Chỉnh ảnh"` staff task has status `"Hoàn thành"`; otherwise returns `409 Conflict` (`DELIVERY_LOCKED`).
@@ -1688,7 +1690,108 @@ Booking status is not an editable field. Server-controlled status supplied along
 
 ---
 
+## Private ZIP delivery
+
+ZIP upload is an alternative to the existing URL delivery API. It does not fetch or convert a legacy URL. Existing bookings keep their URL and omit `finalArchive` until an Admin uploads a ZIP. The existing confirmation endpoint and R1–R9/S1–S5 rules remain unchanged.
+
+### Persistence and compatibility
+
+- Apply versioned migration `003_final_archive` explicitly with `npm --prefix server run migrate` before serving archive requests. Startup does not migrate or seed. This additive migration preserves existing rows, seed fixtures and URLs; all four new columns start null. Reapplying the migration runner is idempotent. Do not reseed a database containing data to preserve.
+- Internal columns are `final_archive_key` (text), `final_archive_name` (text), `final_archive_size` (bigint) and `final_archive_sha256` (text). A database constraint requires all four to be null together or all four to be non-null, with size in `1–104857600`. Keys and checksums are never returned by the API.
+- Store accepted bytes under generated private paths in `UPLOAD_DIR`, outside public assets. Never use an uploaded filename as a storage path or expose a public uploads route. Back up storage together with the database.
+- Uploads update the active archive pointer atomically and serialize replacements for a booking. Recheck payment, editing and booking eligibility while holding the booking lock. A refused/failed upload removes its new temporary batch and leaves the prior delivery intact. Superseded files remain private; automatic historical-file deletion is outside this change.
+- Saving a legacy URL through the existing PATCH clears all active archive metadata, retains historical bytes and preserves PATCH's existing eligibility rules. A completed legacy booking may receive a ZIP through POST below without changing its completed state.
+
+### `POST /api/bookings/{bookingId}/final-delivery/archive`
+
+- **Allowed role:** `Admin` only. Authenticate and authorize before accepting file data. Customer, Staff and Superadmin receive 403.
+- **Path:** nonempty `bookingId` without NUL; unknown booking returns 404. No query parameters.
+- **Preconditions:** booking status is `"Đã đặt lịch"` or `"Hoàn thành"`, remaining 70% is paid according to persisted applied payment evidence, and editing is `"Hoàn thành"`. Otherwise return `409 DELIVERY_LOCKED`. Uploading never marks a booking/conversation complete, changes money or creates another payment/task/reminder.
+- **Request:** `multipart/form-data`, exactly one file named `archive` and at most one text field named `deliveryNote`. Do not manually supply a multipart boundary when using FormData/curl.
+
+| Field | Required | Constraints |
+| :--- | :--- | :--- |
+| `archive` | Yes | One structurally valid, non-encrypted ZIP, maximum **100 MiB = 104857600 bytes**. Original filename must be nonempty, at most 120 Unicode code points and contain no NUL. The filename/MIME label is not proof of ZIP content. |
+| `deliveryNote` | No | At most 300 Unicode code points, no NUL. Omit to preserve the existing note; an empty string clears it. |
+
+Duplicate files/notes, unexpected fields, malformed multipart or missing files return 400. The multipart parser additionally bounds text fields to 2048 bytes, field names to 100 bytes, and accepts at most two parts. Oversized file data returns 413.
+
+ZIP validation checks headers, central directory, local-entry consistency, offsets and non-overlapping entry ranges. Only single-disk, non-ZIP64 archives with stored/deflate entries are supported, with 1–10000 entries and a central directory up to 8 MiB. Reject encrypted entries, symbolic links, absolute paths, drive/colon paths, NUL and `.`/`..` path components (including backslash variants). This is structural validation; the server never decompresses/extracts entries and does not claim malware scanning or validation of decompressed photo content.
+
+**Success: `200 OK`, JSON.** `finalFileUrl` becomes the relative protected archive route. The response booking contains `id`, `bookingCode`, unchanged `status`, `finalFileUrl`, nullable `deliveryNote`, `updatedAt` and:
+
+```json
+{
+  "finalArchive": {
+    "filename": "album.zip",
+    "byteSize": 536,
+    "downloadUrl": "/api/bookings/GS-1025/final-delivery/archive"
+  }
+}
+```
+
+This block illustrates the metadata shape, not a complete response. `filename` is the uploaded display name and `byteSize` is the actual stored byte count (536 applies to the supplied demo ZIP). `GET /api/bookings/{bookingId}` additionally exposes this same optional `finalArchive` object for an active ZIP; legacy bookings omit it. List and existing confirmation/PATCH response shapes are unchanged.
+
+### `GET /api/bookings/{bookingId}/final-delivery/archive`
+
+- **Allowed roles:** `Admin`, or owning `Customer`. Other roles return 403. An authenticated Customer requesting another customer's existing booking receives 403 before delivery checks. A missing booking returns 404.
+- **Path/query:** same validation as POST; query parameters are rejected.
+- **Preconditions:** the same paid/editing/status checks as POST. Admin may download before receipt. Customer must additionally have completed `POST /api/bookings/{bookingId}/confirm-delivery` so the booking is `"Hoàn thành"`; otherwise return `409 DELIVERY_LOCKED`.
+- An eligible booking with only a legacy URL has no active private archive and returns 404. Missing/unreadable files, invalid stored ZIP structure, or size/SHA-256 mismatch also return `404 NOT_FOUND`; never redirect to or fetch a legacy URL.
+- **Success: `200 OK`, exact uploaded ZIP bytes**, streamed as an attachment, with these headers for GS-1025:
+
+```http
+Content-Type: application/zip
+Content-Disposition: attachment; filename="GradStudio-GS-1025.zip"
+Cache-Control: private, no-store
+X-Content-Type-Options: nosniff
+```
+
+`Content-Length` is the stored byte count. The attachment filename uses the booking ID with unsafe characters replaced by underscores; it never uses an untrusted uploaded filename. Download does not alter booking, payment or conversation state.
+
+### Shared archive errors
+
+All errors detected before streaming use README's JSON envelope with `error.code`, `message` and `details` (array), without internal paths or stack traces. After response streaming starts, a connection failure may interrupt the download; it cannot be replaced with a JSON response.
+
+| Status | Code | Condition |
+| :--- | :--- | :--- |
+| 400 | `VALIDATION_ERROR` | Invalid path/query; invalid/missing ZIP, filename, note or multipart fields. Field details identify `bookingId`, `query`, `archive` or `deliveryNote`. |
+| 401 | `UNAUTHORIZED` | Missing/invalid/expired JWT or inactive account. |
+| 403 | `FORBIDDEN` | Disallowed role, or Customer is not the owner. |
+| 404 | `NOT_FOUND` | Unknown booking; eligible download has no active archive or stored bytes fail integrity checks. |
+| 409 | `DELIVERY_LOCKED` | Unpaid final balance, incomplete editing, ineligible booking status, or Customer has not confirmed receipt. |
+| 413 | `VALIDATION_ERROR` | Archive exceeds 104857600 bytes; details field is `archive`. |
+| 500 | `INTERNAL_ERROR` | Unexpected storage/database failure. Failed uploads preserve the previous active delivery. |
+
+### Manual binary example (independent of provider/network outcomes)
+
+Use the logins at the start of this file. On a fresh **disposable** seed, GS-1025 already has applied final-payment evidence and completed editing: Admin may upload, Customer receives 409 before receipt, then confirms through the existing endpoint and downloads. If the earlier URL-delivery/confirmation examples have already run, GS-1025 is completed and can receive/download the ZIP directly; do not repeat confirmation solely for this example. No new checkout or provider result is fabricated.
+
+The following commands are manual binary checks, not JSON contract-runner requests. Substitute captured JWTs locally; run from the repository root.
+
+```sh
+curl -i -X POST 'http://localhost:3001/api/bookings/GS-1025/final-delivery/archive' \
+  -H 'Authorization: Bearer {{token:thao}}' \
+  -F 'archive=@client/public/assets/deliveries/gs-1025-final.zip;filename=album.zip;type=application/zip' \
+  -F 'deliveryNote=Album hoàn thiện.'
+
+# Fresh seed only: confirm receipt after the successful upload.
+curl -i -X POST 'http://localhost:3001/api/bookings/GS-1025/confirm-delivery' \
+  -H 'Authorization: Bearer {{token:linh}}'
+
+curl --fail -D archive-headers.txt \
+  -H 'Authorization: Bearer {{token:linh}}' \
+  -o GradStudio-GS-1025.zip \
+  'http://localhost:3001/api/bookings/GS-1025/final-delivery/archive'
+```
+
+Expect upload 200 with the protected URL/metadata, receipt 200 with the existing completion response, and download 200 with matching bytes and attachment headers. Check the downloaded ZIP offline and compare bytes to the input; an HTTP status alone does not establish integrity. The client uses shared Bearer authentication and a relative `/api` request for ZIP downloads, preserves legacy link behavior, offers retry on error and prevents duplicate submissions.
+
 ## Changes
+
+- 2027-01-03 — Complete the missing private ZIP endpoint specifications: multipart validation/limits, roles/receipt checks, metadata/migration/storage, legacy compatibility, attachment headers, errors and a standalone binary example. This fills the incomplete 2027-01-02 entry without changing R1–R9/S1–S5 or seed/payment rules.
+
+- 2027-01-02 — Requested direct ZIP downloads with legacy URL compatibility. Add private Admin ZIP upload and owner download below; optional `finalArchive` in booking detail/upload responses. Preserve existing URL/confirmation contracts, payments, statuses and fixtures.
 
 - Strict-value review — Keep fixed statuses, amounts, IDs and field shapes explicit; mark runtime tokens, timestamps, signed checkout data and generated UUIDs with `…`. Complete list examples and align error text with the existing validation order. Provider-dependent and binary-body checks are labelled manual; no backend or business rule changed.
 
