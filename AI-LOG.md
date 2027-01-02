@@ -544,3 +544,12 @@ Kept: Existing checkout controller, gallery operations, shared auth and all cont
 Changed: Added actionable next-step banner and reusable progress component; handles held deposits, previews pending, saved selections, final-payment locks, editing, delivery and cancellation.
 Rejected: New status/schema and date-based guesses; gallery CTA routes to existing protected controls.
 Checks: New journey regression plus ui-review tests 7/7 passed after implementation; ESLint and diff check passed. Red test is a30ba30. Browser acceptance remains pending.
+
+## 2027-01-02 — Admin detail completion
+
+Tool: Codex
+Asked for: Complete existing two-column detail draft, main content and contextual actions.
+Kept: Initial in-scope uncommitted layout draft, reschedule/cancel guards, payment reconciliation readout and delivery form.
+Changed: Main column now shows assigned retoucher, server-driven progress, protected lazy preview gallery/selection markers and delivery. Sidebar shows current booking/payment status, one contextual primary action and separate management controls. Mobile stacks columns.
+Rejected: Making payment or task changes from UI guesses; initial checks/gates-final.txt remains untouched.
+Checks: Journey and private-preview tests 7/7 passed; ESLint and diff check passed; test diffs reviewed unchanged. Browser verification pending.
