@@ -589,3 +589,12 @@ Kept: Current local catalog images; no new photo assets, permissions claim or in
 Changed: Selectable three-image hero from the supplied portfolio, consistent duration/photo/deposit/makeup metrics, correct inquiry link per package and three FAQs from contract 05.
 Rejected: Routing every package to the first package; adding stock images without permission evidence.
 Checks: checks/ui-home.js passes five fixture groups after red 3d45108; all frontend Node tests 29/29, ESLint and diff check pass. Root formatter reports only generated .playwright-mcp YAML snapshots (including pre-existing ones); source passes targeted formatting. Will exclude generated browser output consistently with formatter rules in a separate tooling commit. Browser fixtures are not integration evidence.
+
+## 2027-01-02 — Exclude generated browser snapshots from formatting
+
+Tool: Codex
+Asked for: Verify UI work with the root formatter gate.
+Kept: Formatter version, source/test/config coverage and existing checks.
+Changed: Excluded only **/.playwright-mcp/ generated browser snapshots/logs, consistent with the existing generated-output boundary.
+Rejected: Formatting historical snapshots or excluding application source to pass the gate.
+Checks: Root format:check now passes on Node 22.24.0; earlier failure was generated YAML only. This is a documented tooling exception, not a suppressed source failure.

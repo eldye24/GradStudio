@@ -6,6 +6,8 @@
 **/coverage/
 **/.vite/
 **/.cache/
+# Browser tool snapshots and logs are generated verification output.
+**/.playwright-mcp/
 **/package-lock.json
 **/*.min.js
 **/*.min.css
