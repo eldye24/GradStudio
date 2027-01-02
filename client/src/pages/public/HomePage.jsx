@@ -47,6 +47,38 @@ const currency = new Intl.NumberFormat('vi-VN', {
 const number = new Intl.NumberFormat('vi-VN');
 const priceUnits = { per_person: 'người', per_booking: 'buổi' };
 
+function PackageIcon({ kind }) {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {kind === 'time' ? (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </>
+      ) : kind === 'photo' ? (
+        <>
+          <rect x="3" y="3" width="18" height="18" rx="3" />
+          <circle cx="8" cy="8" r="1" />
+          <path d="m3 17 6-6 4 4 3-3 5 5" />
+        </>
+      ) : (
+        <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-2 2v-10A8.5 8.5 0 0 1 10.5 3h2A8.5 8.5 0 0 1 21 11.5Z" />
+      )}
+    </svg>
+  );
+}
+
 function Price({ amount, unit }) {
   return (
     <span>
@@ -248,11 +280,17 @@ function ServiceCards({ items }) {
                   </p>
                   <dl className="package-specs">
                     <div>
-                      <dt>Thời lượng</dt>
+                      <dt>
+                        <PackageIcon kind="time" />
+                        Thời lượng
+                      </dt>
                       <dd>{number.format(item.durationMinutes)} phút</dd>
                     </div>
                     <div>
-                      <dt>Ảnh chỉnh sửa</dt>
+                      <dt>
+                        <PackageIcon kind="photo" />
+                        Ảnh chỉnh sửa
+                      </dt>
                       <dd>{number.format(item.editedPhotoLimit)} ảnh</dd>
                     </div>
                     <div>
@@ -268,20 +306,28 @@ function ServiceCards({ items }) {
                       </dd>
                     </div>
                   </dl>
-                  <PackageExtras id={item.id} />
-                  {item.includes.length > 0 && (
-                    <ul className="mt-2 list-disc space-y-1 ps-4 text-sm leading-relaxed text-slate-700">
-                      {item.includes.map((feature) => (
-                        <li key={feature}>{feature}</li>
-                      ))}
-                    </ul>
-                  )}
+                  <div className="package-details">
+                    <PackageExtras id={item.id} />
+                    {item.includes.length > 0 && (
+                      <ul className="package-includes">
+                        {item.includes.map((feature) => (
+                          <li key={feature}>{feature}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
                   <Link
                     to={`/chat?${new URLSearchParams({ serviceType: service.serviceType, packageId: item.id })}`}
                     className="service-cta"
                   >
-                    Tư vấn gói này <span className="sr-only">{item.name}</span>
-                    <span aria-hidden="true">→</span>
+                    <span className="service-cta-label">
+                      <PackageIcon kind="chat" />
+                      Tư vấn gói này
+                    </span>
+                    <span className="sr-only">{item.name}</span>
+                    <span className="service-cta-arrow" aria-hidden="true">
+                      ↗
+                    </span>
                   </Link>
                 </li>
               ))}

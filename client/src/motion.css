@@ -64,7 +64,6 @@
   }
   @media (hover: hover) and (pointer: fine) {
     .catalog-home .service-card:hover {
-      transform: translateY(-4px);
       border-color: #b3bf99;
       box-shadow: 0 12px 26px #28392e0b;
     }

@@ -670,3 +670,12 @@ Kept: Existing package data, prices, per-package inquiry links and unrelated his
 Changed: Added browser layout regression with three cards and unequal feature counts, desktop/tablet/mobile geometry, hover stability and package destinations.
 Rejected: Equalizing feature content or hard-coding card heights to hide the layout defect.
 Checks: The new regression fails as intended at 1920px: Consultation buttons must align despite different feature counts. No implementation changes before this run.
+
+## 2027-01-02 — Align and clarify package cards
+
+Tool: Codex / Node 22.24.0 / Playwright
+Asked for: Fix the uneven consultation row in the supplied screenshot and make package cards more visual.
+Kept: Catalog prices, limits, descriptions, features and package-specific inquiry URLs; no backend/data/API changes.
+Changed: Flexible package body pins full-width consultation buttons to the card bottom; time/photo metrics have clear visual tiles and icons, included features use checkmarks, and card hover keeps its position. Refreshed production assets.
+Rejected: Fixed card heights, filler features, invented recommended-package labels and adding dependencies.
+Checks: Red regression 59c7d71 now passes at 1920/1440/1024/768/390/320px and on hover, on dev and production. Existing home browser suite passes; real catalog screenshot confirms three identical button top coordinates/heights. Formatter, lint, 29/29 frontend tests, build and diff check pass on Node 22.24.0. Existing tests/CI gates unchanged.
