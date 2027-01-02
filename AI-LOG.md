@@ -625,3 +625,12 @@ Kept: API contracts and payment evidence as the authority.
 Changed: Text-only chat context falls back to its linked booking package/service; Admin next-step copy addresses the operator; held deposits show Cọc done and Chốt lịch current.
 Rejected: Claiming a held deposit is still unpaid or asking Admin to perform the customer's selection.
 Checks: Journey 3/3 and lint pass on Node 22.24.0; production build succeeds. Chat and booking browser fixture suites pass. The fallback browser check now waits for its separately loaded booking heading before asserting content; the original missing-fallback expectation is retained. Test reds are 02aa376 and f6d2a92.
+
+## 2027-01-02 — Browser checks and red next-action navigation
+
+Tool: Codex / Playwright
+Asked for: Verify actual desktop/mobile workflows, including next-action destinations.
+Kept: Existing browser assertions and application gates; moved browser scripts into client/test/browser so test source is covered by root formatting rather than the evidence-only checks exclusion.
+Changed: Added booking workspace coverage and optional live-readonly smoke check; new assertions require next-action links to scroll to the relevant gallery/schedule controls.
+Rejected: Passing a hash-only URL change as usable navigation.
+Checks: All original fixture groups passed on production preview; optional real Express smoke saw 4 bookings and customer selection step, with 2 known GS-1023 preview 404s. New gallery scrolling assertion times out as intended before navigation implementation. Fixed the test timeout argument position and supplied the gallery pending-payment GET fixture; no payment POST.
