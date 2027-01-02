@@ -40,6 +40,35 @@
   background: var(--surface);
   box-shadow: none;
 }
+.booking-journey {
+  display: grid;
+  gap: 28px;
+  border-color: var(--accent);
+}
+.booking-next-action {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+}
+.booking-next-action > div {
+  min-width: 0;
+}
+.booking-next-action p {
+  margin-block: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.booking-next-action > .booking-button {
+  flex-shrink: 0;
+}
+@media (max-width: 767px) {
+  .booking-next-action {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+}
 
 .booking-button {
   box-sizing: border-box;

@@ -1,17 +1,15 @@
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
-import BookingCheckout from './BookingCheckout.jsx';
+import BookingNextAction from './BookingNextAction.jsx';
 import {
   BookingDataError,
   BookingField,
   BookingStatus,
 } from './CustomerBookingUi.jsx';
 import {
-  awaitingDeposit,
   formatAmount,
   formatReminderTime,
   formatShootDate,
-  galleryPath,
   useBookingResource,
 } from './customerBookingData.js';
 
@@ -158,24 +156,6 @@ function BookingDetails({ booking }) {
             lịch mới.
           </p>
         )}
-        {booking.status === awaitingDeposit && !payment.depositPaid && (
-          <div className="booking-next-step">
-            <p className="studio-eyebrow">Bước tiếp theo</p>
-            <p>Thanh toán cọc để studio xác nhận lịch chụp.</p>
-            <BookingCheckout bookingId={booking.id} phase="deposit">
-              Thanh toán cọc {payment.depositPercent}%
-            </BookingCheckout>
-          </div>
-        )}
-        {['Đã đặt lịch', 'Hoàn thành'].includes(booking.status) && (
-          <div className="booking-next-step">
-            <p className="studio-eyebrow">Thư viện của bạn</p>
-            <p>Xem ảnh và theo dõi tiến trình giao ảnh tại thư viện.</p>
-            <Link className="booking-button" to={galleryPath(booking.id)}>
-              Xem thư viện ảnh
-            </Link>
-          </div>
-        )}
       </section>
     </div>
   );
@@ -229,6 +209,7 @@ function BookingDetail({ id }) {
       {!loading && !error && !booking && <p>Chưa có thông tin lịch chụp.</p>}
       {booking && (
         <>
+          <BookingNextAction booking={booking} />
           <BookingDetails booking={booking} />
           <BookingReminders bookingId={booking.id} />
         </>

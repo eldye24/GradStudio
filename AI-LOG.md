@@ -535,3 +535,12 @@ Kept: Contract 05 and existing guidance tests unchanged.
 Changed: Added booking-journey.test.mjs covering held deposits, cancellation, completion, photography prerequisites, selection/payment locks, editing and receipt.
 Rejected: Deriving photography completion from dates or preview presence.
 Checks: New test failed as intended because bookingJourney/adminBookingAction exports do not exist yet. No implementation added before this run. Test committed separately; initial detail draft remains separate.
+
+## 2027-01-02 — Customer next action and journey
+
+Tool: Codex
+Asked for: Put the next customer action above booking details with six server-driven milestones.
+Kept: Existing checkout controller, gallery operations, shared auth and all contract prerequisites.
+Changed: Added actionable next-step banner and reusable progress component; handles held deposits, previews pending, saved selections, final-payment locks, editing, delivery and cancellation.
+Rejected: New status/schema and date-based guesses; gallery CTA routes to existing protected controls.
+Checks: New journey regression plus ui-review tests 7/7 passed after implementation; ESLint and diff check passed. Red test is a30ba30. Browser acceptance remains pending.
