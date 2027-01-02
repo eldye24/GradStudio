@@ -679,3 +679,12 @@ Kept: Catalog prices, limits, descriptions, features and package-specific inquir
 Changed: Flexible package body pins full-width consultation buttons to the card bottom; time/photo metrics have clear visual tiles and icons, included features use checkmarks, and card hover keeps its position. Refreshed production assets.
 Rejected: Fixed card heights, filler features, invented recommended-package labels and adding dependencies.
 Checks: Red regression 59c7d71 now passes at 1920/1440/1024/768/390/320px and on hover, on dev and production. Existing home browser suite passes; real catalog screenshot confirms three identical button top coordinates/heights. Formatter, lint, 29/29 frontend tests, build and diff check pass on Node 22.24.0. Existing tests/CI gates unchanged.
+
+## 2027-01-02 — Package layout evidence
+
+Tool: Codex
+Asked for: Complete screenshot feedback with a reviewable fix.
+Kept: Previous logs and historical checks unchanged.
+Changed: Documented red regression 59c7d71, source/build 2b35d82, six-width browser verification and actual catalog measurements in HARNESS/FRONTEND.
+Rejected: Claiming a new backend/provider acceptance from visual checks.
+Checks: All current formatter/lint/29 frontend tests/build and both relevant browser checks passed; no existing tests/CI were weakened. Final worktree should retain only the initial untracked gates-final.txt.
