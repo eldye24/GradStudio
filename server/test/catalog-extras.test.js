@@ -91,7 +91,7 @@ test(
             const applied = await versions(client);
             assert.deepEqual(
               applied.map((row) => row.version),
-              ['001_initial', '002_package_extras'],
+              ['001_initial', '002_package_extras', '003_final_archive'],
             );
             assert.equal(applied[0].checksum, checksum(initialSQL));
             assert.equal(
@@ -170,7 +170,7 @@ test(
             const applied = await versions(client);
             assert.deepEqual(
               applied.map((row) => row.version),
-              ['001_initial', '002_package_extras'],
+              ['001_initial', '002_package_extras', '003_final_archive'],
             );
             assert.equal(applied[0].checksum, checksum(initialSQL));
             await migrate(client);
