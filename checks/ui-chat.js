@@ -1,6 +1,7 @@
 // Browser fixture regression. Run with Playwright browser_run_code_unsafe(filename).
 // All /api requests are intercepted; non-GET requests fail this check.
 async (page) => {
+  const origin = new URL(page.url()).origin;
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
   const conversation = { id: 'conv_ui', customerName: 'Khách kiểm thử', status: 'Đang tư vấn', bookingId: 'GS-UI', inquiry: { packageId: 'pkg_ui', packageName: 'Gói kiểm thử', serviceType: 'Tốt nghiệp cá nhân', extras: [], preferredDate: '2026-10-24' } };
   const proposal = { id: 'prop_ui', status: 'accepted', shootDate: '2026-10-24', shootSlot: { startTime: '14:00', endTime: '16:00', staffId: 'staff_ui', staffName: 'Nhiếp ảnh gia', roomId: 'room_ui', roomName: 'Phòng kiểm thử' } };
@@ -18,12 +19,12 @@ async (page) => {
     else return route.fulfill({status:404, json:{error:{code:'NOT_FOUND',message:'Missing test fixture: '+path,details:[]}}});
     return route.fulfill({json:body});
   };
-  await page.route('http://localhost:4173/api/**', handler);
+  await page.route(origin + '/api/**', handler);
   try {
-    await page.goto('http://localhost:4173/');
+    await page.goto(origin + '/');
     await page.evaluate(() => localStorage.setItem('gradstudio_auth', JSON.stringify({token:'ui-fixture', user:{id:'admin_ui',name:'Admin UI',role:'Admin'}})));
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.goto('http://localhost:4173/chat/conv_ui');
+    await page.goto(origin + '/chat/conv_ui');
     await page.getByRole('heading', {name:'Khách kiểm thử',exact:true}).waitFor();
     const chat = page.locator('#workspace-panel-chat');
     const tools = page.locator('#workspace-panel-schedule');
@@ -36,6 +37,10 @@ async (page) => {
     assert(await tools.getByRole('link', {name:/GS-UI/}).count() > 0, 'Context must link related booking');
     assert((await tools.innerText()).includes('Gói kiểm thử'), 'Context must show current package');
     assert((await tools.innerText()).includes('14:00'), 'Context must show proposal time');
+    conversation.inquiry = null;
+    await page.reload();
+    await tools.getByRole('link', {name:/GS-UI/}).waitFor();
+    assert((await tools.innerText()).includes('Gói kiểm thử'), 'Existing text-only consultation must use linked booking package');
     await page.setViewportSize({ width: 390, height: 844 });
     const listTab = page.getByRole('tab', {name:'Hội thoại',exact:true});
     await listTab.click();
@@ -54,6 +59,6 @@ async (page) => {
     return { passed: ['desktop three regions', 'package/proposal/booking context', 'mobile three tabs', 'retained draft', 'keyboard navigation', 'mobile width'], data: 'controlled API fixtures; not backend integration evidence' };
   } finally {
     await page.evaluate(() => localStorage.removeItem('gradstudio_auth'));
-    await page.unroute('http://localhost:4173/api/**', handler);
+    await page.unroute(origin + '/api/**', handler);
   }
 }

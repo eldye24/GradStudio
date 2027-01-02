@@ -598,3 +598,12 @@ Kept: Formatter version, source/test/config coverage and existing checks.
 Changed: Excluded only **/.playwright-mcp/ generated browser snapshots/logs, consistent with the existing generated-output boundary.
 Rejected: Formatting historical snapshots or excluding application source to pass the gate.
 Checks: Root format:check now passes on Node 22.24.0; earlier failure was generated YAML only. This is a documented tooling exception, not a suppressed source failure.
+
+## 2027-01-02 — Red linked-package context regression
+
+Tool: Codex / Playwright
+Asked for: Finish all UI work and verify with the running API.
+Kept: Real API data unchanged; production preview on 4187 and existing dev/API listeners remain separate.
+Changed: Extended chat regression for a text-only conversation with a linked booking; parameterized browser checks to use the currently open local origin so they can run on production preview.
+Rejected: Treating current GS-1023 preview 404s as a reason to reseed preserved data.
+Checks: Production fixture regression fails as intended when inquiry is null: Existing text-only consultation must use linked booking package. Real API reads confirmed four bookings and three chat regions; two GS-1023 preview routes return NOT_FOUND, an existing data/storage limitation. New fallback not implemented yet.

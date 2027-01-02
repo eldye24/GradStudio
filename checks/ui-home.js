@@ -1,5 +1,6 @@
 // Controlled browser fixtures; no network mutations or provider actions.
 async (page) => {
+  const origin = new URL(page.url()).origin;
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
   const packages = [
     { id: 'pkg_short', name: 'Gói ngắn', price: 900000, priceUnit: 'per_booking', durationMinutes: 90, editedPhotoLimit: 15, depositPercent: 30, makeupIncluded: false, includes: ['File gốc'] },
@@ -17,9 +18,9 @@ async (page) => {
     else return route.fulfill({status:404,json:{error:{code:'NOT_FOUND',message:'Fixture missing',details:[]}}});
     return route.fulfill({json:body});
   };
-  await page.route('http://localhost:4173/api/**',handler);
+  await page.route(origin + '/api/**',handler);
   try {
-    await page.goto('http://localhost:4173/');
+    await page.goto(origin + '/');
     await page.evaluate(() => localStorage.removeItem('gradstudio_auth'));
     await page.reload();
     await page.setViewportSize({width:1440,height:1000});
@@ -44,5 +45,5 @@ async (page) => {
     const metrics = await page.locator('.package-specs').first().boundingBox();
     assert(metrics.width > 200 && metrics.width < 390, 'Package comparison must remain readable on mobile');
     return {passed:['server package metrics','per-package inquiry links','portfolio hero controls','three contract-based FAQs','mobile width'],data:'controlled fixtures, not real-photo permission or backend evidence'};
-  } finally { await page.unroute('http://localhost:4173/api/**',handler); }
+  } finally { await page.unroute(origin + '/api/**',handler); }
 }
