@@ -1,3 +1,5 @@
+import { useId } from 'react';
+
 export default function ListFilters({
   search,
   setSearch,
@@ -9,12 +11,14 @@ export default function ListFilters({
   count,
   total,
 }) {
+  const dateHintId = useId();
   return (
     <div className="list-toolbar" role="search" aria-label="Lọc danh sách">
       <label>
         Tìm kiếm
         <input
           type="search"
+          className="h-11"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Nhập tên hoặc mã lịch chụp…"
@@ -23,6 +27,7 @@ export default function ListFilters({
       <label>
         Trạng thái
         <select
+          className="h-11"
           value={status}
           onChange={(event) => setStatus(event.target.value)}
         >
@@ -38,14 +43,11 @@ export default function ListFilters({
         Ngày chụp
         <input
           type="date"
+          className="h-11"
+          aria-describedby={dateHintId}
           value={date}
           onChange={(event) => setDate(event.target.value)}
         />
-        <span className="text-xs text-slate-600">
-          {date
-            ? `Ngày đã chọn: ${date.split('-').reverse().join('/')}`
-            : 'Chọn ngày trên lịch của thiết bị.'}
-        </span>
       </label>
       <output aria-live="polite">
         {count} / {total} kết quả
@@ -63,6 +65,11 @@ export default function ListFilters({
           Xóa bộ lọc
         </button>
       )}
+      <p id={dateHintId} className="m-0 basis-full text-xs text-slate-600">
+        {date
+          ? `Ngày đã chọn: ${date.split('-').reverse().join('/')}`
+          : 'Ngày chụp: chọn ngày trên lịch của thiết bị.'}
+      </p>
     </div>
   );
 }
