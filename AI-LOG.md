@@ -580,3 +580,12 @@ Kept: Current public catalog schema and approved-contract policy facts.
 Changed: Added checks/ui-home.js with two distinct package fixtures, per-package inquiry destinations, supplied portfolio switching, three FAQs and mobile width.
 Rejected: Fetching or inventing licensed photography; tests use local fixture SVG and make no API mutations.
 Checks: Browser regression fails at intended missing server duration display. Home implementation unchanged before this check.
+
+## 2027-01-02 — Homepage comparison and policy FAQ
+
+Tool: Codex / Playwright
+Asked for: More prominent portfolio, comparable package cards and FAQ based on settled policy.
+Kept: Current local catalog images; no new photo assets, permissions claim or invented delivery/refund deadline.
+Changed: Selectable three-image hero from the supplied portfolio, consistent duration/photo/deposit/makeup metrics, correct inquiry link per package and three FAQs from contract 05.
+Rejected: Routing every package to the first package; adding stock images without permission evidence.
+Checks: checks/ui-home.js passes five fixture groups after red 3d45108; all frontend Node tests 29/29, ESLint and diff check pass. Root formatter reports only generated .playwright-mcp YAML snapshots (including pre-existing ones); source passes targeted formatting. Will exclude generated browser output consistently with formatter rules in a separate tooling commit. Browser fixtures are not integration evidence.

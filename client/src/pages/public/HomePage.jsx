@@ -246,6 +246,28 @@ function ServiceCards({ items }) {
                   <p className="package-price">
                     <Price amount={item.price} unit={item.priceUnit} />
                   </p>
+                  <dl className="package-specs">
+                    <div>
+                      <dt>Thời lượng</dt>
+                      <dd>{number.format(item.durationMinutes)} phút</dd>
+                    </div>
+                    <div>
+                      <dt>Ảnh chỉnh sửa</dt>
+                      <dd>{number.format(item.editedPhotoLimit)} ảnh</dd>
+                    </div>
+                    <div>
+                      <dt>Cọc xác nhận</dt>
+                      <dd>{item.depositPercent}%</dd>
+                    </div>
+                    <div>
+                      <dt>Trang điểm</dt>
+                      <dd>
+                        {item.makeupIncluded
+                          ? 'Đã bao gồm'
+                          : 'Có thể chọn thêm'}
+                      </dd>
+                    </div>
+                  </dl>
                   <PackageExtras id={item.id} />
                   {item.includes.length > 0 && (
                     <ul className="mt-2 list-disc space-y-1 ps-4 text-sm leading-relaxed text-slate-700">
@@ -254,6 +276,13 @@ function ServiceCards({ items }) {
                       ))}
                     </ul>
                   )}
+                  <Link
+                    to={`/chat?${new URLSearchParams({ serviceType: service.serviceType, packageId: item.id })}`}
+                    className="service-cta"
+                  >
+                    Tư vấn gói này <span className="sr-only">{item.name}</span>
+                    <span aria-hidden="true">→</span>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -269,12 +298,14 @@ function ServiceCards({ items }) {
               <p className="text-sm text-slate-600">{services.empty}</p>
             </div>
           )}
-          <Link
-            to={`/chat?${new URLSearchParams({ serviceType: service.serviceType, ...(service.packages[0] ? { packageId: service.packages[0].id } : {}) })}`}
-            className="service-cta"
-          >
-            Tư vấn gói chụp <span aria-hidden="true">→</span>
-          </Link>
+          {!service.packages.length && (
+            <Link
+              to={`/chat?${new URLSearchParams({ serviceType: service.serviceType, ...(service.packages[0] ? { packageId: service.packages[0].id } : {}) })}`}
+              className="service-cta"
+            >
+              Tư vấn gói chụp <span aria-hidden="true">→</span>
+            </Link>
+          )}
         </article>
       ))}
     </div>
@@ -368,13 +399,120 @@ function ReviewCards({ data }) {
   );
 }
 
+function HeroPortfolio({ items }) {
+  const [selected, setSelected] = useState(null);
+  const [failed, setFailed] = useState(null);
+  const images = items.slice(0, 3);
+  const featured = images.find((item) => item.id === selected) ?? images[0];
+  return (
+    <figure className="hero-art">
+      <div className="art-topline">
+        <span>THE GRADUATION EDIT</span>
+        <span>VOL. 01</span>
+      </div>
+      {featured && failed !== featured.imageUrl ? (
+        <img
+          src={featured.imageUrl}
+          alt={featured.alt}
+          width="800"
+          height="500"
+          fetchPriority="high"
+          onError={() => setFailed(featured.imageUrl)}
+        />
+      ) : (
+        <div
+          className="hero-art-placeholder"
+          aria-label="Góc cảm hứng GradStudio"
+        >
+          ✳
+        </div>
+      )}
+      {images.length > 1 && (
+        <div
+          className="hero-portfolio-controls"
+          role="group"
+          aria-label="Bộ ảnh chủ đạo"
+        >
+          {images.map((item, index) => (
+            <button
+              type="button"
+              key={item.id}
+              aria-label={'Xem ảnh chủ đạo ' + (index + 1)}
+              aria-pressed={featured?.id === item.id}
+              onClick={() => setSelected(item.id)}
+            >
+              <span aria-hidden="true">
+                {String(index + 1).padStart(2, '0')}
+              </span>
+              <span>{item.title}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <figcaption>
+        <span>Một khởi đầu mới.</span>
+        <span className="art-caption">{featured?.title ?? 'Góc cảm hứng'}</span>
+      </figcaption>
+    </figure>
+  );
+}
+
+function PolicyFaq() {
+  return (
+    <section
+      id="faq"
+      className="catalog-section home-faq"
+      aria-labelledby="faq-heading"
+    >
+      <div className="section-heading">
+        <div>
+          <p className="eyebrow">TRƯỚC BUỔI HẸN</p>
+          <h2 id="faq-heading">Một vài điều bạn muốn biết</h2>
+        </div>
+        <p className="section-note">
+          Từ khoản cọc đầu tiên đến lúc nhận bộ ảnh.
+        </p>
+      </div>
+      <details>
+        <summary>Cần cọc bao nhiêu để xác nhận lịch?</summary>
+        <p>
+          Cọc 30% sau khi bạn đồng ý lịch đề xuất và studio tạo lịch đặt. Studio
+          xác minh thanh toán và kiểm tra lại khung giờ trước khi xác nhận. Nếu
+          khung giờ không còn trống, khoản cọc được ghi nhận để studio trao đổi
+          lịch mới với bạn.
+        </p>
+      </details>
+      <details>
+        <summary>Mình có thể đổi lịch chụp không?</summary>
+        <p>
+          Liên hệ studio qua hội thoại để kiểm tra khung giờ còn trống. Studio
+          chỉ đổi lịch khi công việc chụp chưa bắt đầu, chưa hoàn thành và không
+          có giao dịch thanh toán đang chờ còn hạn. Lịch đã hủy hoặc hoàn thành
+          không thể đổi.
+        </p>
+      </details>
+      <details>
+        <summary>Khi nào mình được chọn và nhận ảnh?</summary>
+        <p>
+          Sau khi studio xác nhận chụp xong và đăng ảnh xem trước, bạn chọn và
+          lưu từ 1 ảnh đến giới hạn của gói. Khi đủ điều kiện, thanh toán 70%
+          còn lại. Studio giao link sau khi chỉnh ảnh hoàn tất và đã thanh toán
+          đủ; bạn mở thư viện, bấm Nhận ảnh để xác nhận và mở file ảnh.
+        </p>
+      </details>
+      <Link to="/chat" className={secondary}>
+        Trao đổi thêm với studio →
+      </Link>
+    </section>
+  );
+}
+
 export default function HomePage() {
   const { user, loading, logout } = useAuth();
   const accountLinks = linksByRole[user?.role.toLowerCase()] ?? [];
   const serviceResource = useCatalog(services);
   const galleryResource = useCatalog(gallery);
   const reviewResource = useCatalog(reviews);
-  const featuredImage = galleryResource.data?.items[0];
   const home = useRef(null);
 
   useEffect(() => {
@@ -427,6 +565,9 @@ export default function HomePage() {
               </a>
               <a href="#reviews" className={navLink}>
                 Đánh giá
+              </a>
+              <a href="#faq" className={navLink}>
+                Hỏi đáp
               </a>
               {accountLinks.map(([path, label]) => (
                 <Link key={path} to={path} className={navLink}>
@@ -488,29 +629,7 @@ export default function HomePage() {
               dung / CV
             </p>
           </div>
-          <figure className="hero-art">
-            <div className="art-topline">
-              <span>THE GRADUATION EDIT</span>
-              <span>VOL. 01</span>
-            </div>
-            {featuredImage ? (
-              <img
-                src={featuredImage.imageUrl}
-                alt={featuredImage.alt}
-                width="800"
-                height="500"
-                fetchPriority="high"
-              />
-            ) : (
-              <div className="hero-art-placeholder" aria-hidden="true">
-                ✳
-              </div>
-            )}
-            <figcaption>
-              <span>Một khởi đầu mới.</span>
-              <span className="art-caption">Góc cảm hứng</span>
-            </figcaption>
-          </figure>
+          <HeroPortfolio items={galleryResource.data?.items ?? []} />
         </section>
 
         <CatalogSection section={services} resource={serviceResource}>
@@ -546,6 +665,7 @@ export default function HomePage() {
         <CatalogSection section={reviews} resource={reviewResource}>
           {(data) => <ReviewCards data={data} />}
         </CatalogSection>
+        <PolicyFaq />
       </main>
 
       <footer className="home-footer">

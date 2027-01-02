@@ -225,6 +225,82 @@
   font-weight: 600;
   color: var(--ink);
 }
+.catalog-home .package-specs {
+  margin-block: 18px;
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+}
+.catalog-home .package-specs > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.catalog-home .package-specs dt {
+  color: var(--muted);
+}
+.catalog-home .package-specs dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
+.catalog-home .service-card li .service-cta {
+  margin-top: 20px;
+}
+.catalog-home .hero-portfolio-controls {
+  display: flex;
+  gap: 6px;
+  padding-top: 12px;
+}
+.catalog-home .hero-portfolio-controls button {
+  min-height: 44px;
+  min-width: 44px;
+  flex: 1;
+  padding: 8px;
+  background: transparent;
+  border: 1px solid #c2c9b9;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+}
+.catalog-home .hero-portfolio-controls button[aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: white;
+}
+.catalog-home .hero-portfolio-controls button > span + span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100px;
+  margin-inline: auto;
+}
+.catalog-home .home-faq {
+  border-top: 1px solid var(--line);
+  padding-top: 36px;
+}
+.catalog-home .home-faq details {
+  border-bottom: 1px solid var(--line);
+}
+.catalog-home .home-faq summary {
+  min-height: 64px;
+  padding: 20px 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+.catalog-home .home-faq details p {
+  max-width: 760px;
+  padding-bottom: 24px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.9;
+}
+.catalog-home .home-faq > a {
+  margin-top: 24px;
+}
 
 .catalog-home .service-card li ul {
   font-size: 13px;
