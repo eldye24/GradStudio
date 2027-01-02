@@ -14,6 +14,7 @@ function TaskField({ label, children }) {
 
 export function TaskSchedule({ task }) {
   const { date, startTime, endTime, location } = task;
+  const editing = task.taskType === 'editing' || task.taskTitle === 'Chỉnh ảnh';
   const time = [startTime, endTime].filter(Boolean).join(' – ');
 
   return (
@@ -25,8 +26,12 @@ export function TaskSchedule({ task }) {
           'Chưa có ngày'
         )}
       </TaskField>
-      <TaskField label="Giờ">{time || 'Chưa có giờ'}</TaskField>
-      <TaskField label="Địa điểm">{location || 'Chưa có địa điểm'}</TaskField>
+      <TaskField label="Giờ">
+        {time || (editing ? 'Không áp dụng' : 'Chưa có giờ')}
+      </TaskField>
+      <TaskField label="Địa điểm">
+        {location || (editing ? 'Không áp dụng' : 'Chưa có địa điểm')}
+      </TaskField>
     </dl>
   );
 }

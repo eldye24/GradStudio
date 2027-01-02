@@ -2,6 +2,32 @@ import { apiFetch } from '../api/apiFetch.js';
 
 export const conversationsPath = '/api/conversations';
 
+export function inquiryFromSearch(search) {
+  const params = new URLSearchParams(search);
+  const serviceType = params.get('serviceType')?.trim();
+  const packageId = params.get('packageId')?.trim();
+  return serviceType &&
+    serviceType.length <= 80 &&
+    packageId &&
+    packageId.length <= 120
+    ? { serviceType, packageId }
+    : null;
+}
+
+export function filterConversations(items, search, status) {
+  const query = search.trim().toLocaleLowerCase('vi-VN');
+  return items.filter(
+    (item) =>
+      (!status || item.status === status) &&
+      [
+        item.customerName,
+        item.bookingId,
+        item.id,
+        item.inquiry?.packageName,
+      ].some((value) => value?.toLocaleLowerCase('vi-VN').includes(query)),
+  );
+}
+
 const pending = new Map();
 
 export function loadChatData(path, token) {

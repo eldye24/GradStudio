@@ -37,12 +37,17 @@ export default function AdminChatField({
   ...props
 }) {
   const id = useId();
+  const hasTimeHint =
+    !readOnly && (props.type === 'date' || props.type === 'time');
   const field = {
     id,
     name,
     className: input,
     'aria-invalid': Boolean(error),
-    'aria-describedby': error ? `${id}-error` : undefined,
+    'aria-describedby':
+      [error && `${id}-error`, hasTimeHint && `${id}-hint`]
+        .filter(Boolean)
+        .join(' ') || undefined,
     ...props,
   };
   return (
@@ -71,6 +76,17 @@ export default function AdminChatField({
         <textarea {...field} />
       ) : (
         <input {...field} />
+      )}
+      {hasTimeHint && (
+        <p id={`${id}-hint`} className="text-xs text-slate-600">
+          {props.type === 'date'
+            ? props.value
+              ? `Ngày đã chọn: ${props.value.split('-').reverse().join('/')}`
+              : 'Chọn ngày trên lịch của thiết bị.'
+            : props.value
+              ? `Giờ Việt Nam: ${props.value} (24 giờ, UTC+7)`
+              : 'Giờ Việt Nam (UTC+7), 08:00 PM = 20:00.'}
+        </p>
       )}
       {error && (
         <p

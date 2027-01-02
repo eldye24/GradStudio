@@ -71,9 +71,13 @@ export default function ChatComposer({
   busy,
   unavailable,
   allowInquiry = true,
+  initialInquiry = null,
 }) {
-  const [booking, setBooking] = useState(false);
-  const [draft, setDraft] = useState(emptyDraft);
+  const [booking, setBooking] = useState(Boolean(initialInquiry));
+  const [draft, setDraft] = useState(() => ({
+    ...emptyDraft,
+    ...initialInquiry,
+  }));
   const [errors, setErrors] = useState({});
   const [failure, setFailure] = useState('');
   const [catalog, setCatalog] = useState({ status: 'loading', services: [] });
@@ -216,6 +220,12 @@ export default function ChatComposer({
           </button>
         </div>
       )}
+      {booking && (
+        <p className="text-sm text-slate-600">
+          Chọn ngày theo lịch trên thiết bị. Giờ hẹn là giờ Việt Nam (UTC+7);
+          08:00 PM tương ứng 20:00. Studio sẽ tư vấn và xác nhận lịch với bạn.
+        </p>
+      )}
       <form noValidate onSubmit={handleSubmit}>
         <fieldset
           disabled={busy}
@@ -248,6 +258,15 @@ export default function ChatComposer({
               {catalog.status === 'ready' && !catalog.services.length && (
                 <p role="status">Hiện chưa có gói chụp nào.</p>
               )}
+              {catalog.status === 'ready' &&
+                initialInquiry &&
+                draft.packageId === initialInquiry.packageId &&
+                !selectedPackage && (
+                  <p role="status" className="text-sm text-amber-900">
+                    Gói từ liên kết không còn trong danh sách. Vui lòng chọn lại
+                    loại chụp và gói đang có.
+                  </p>
+                )}
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="min-w-0">
                   <label
@@ -299,6 +318,12 @@ export default function ChatComposer({
                     name="preferredDate"
                     message={errors.preferredDate}
                   />
+                  {draft.preferredDate && (
+                    <p className="text-xs text-slate-600">
+                      Ngày đã chọn:{' '}
+                      {draft.preferredDate.split('-').reverse().join('/')}
+                    </p>
+                  )}
                 </div>
                 <div className="min-w-0">
                   <label
@@ -316,6 +341,11 @@ export default function ChatComposer({
                     name="preferredStartTime"
                     message={errors.preferredStartTime}
                   />
+                  {draft.preferredStartTime && (
+                    <p className="text-xs text-slate-600">
+                      Giờ Việt Nam: {draft.preferredStartTime} (24 giờ)
+                    </p>
+                  )}
                 </div>
                 {draft.serviceType === 'Kỷ yếu lớp' && (
                   <div className="min-w-0">

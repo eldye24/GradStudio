@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { apiFetch } from '../../api/apiFetch.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import ChatComposer from '../../chat/ChatComposer.jsx';
@@ -10,6 +11,7 @@ import {
   conversationsPath,
   latestFirst,
   loadChatData,
+  inquiryFromSearch,
   sendChatMessage,
 } from '../../chat/chatRequests.js';
 
@@ -17,6 +19,9 @@ const panel =
   'min-w-0 overflow-hidden rounded-2xl border border-solid border-slate-200 bg-white shadow-sm';
 
 export default function CustomerChatPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialInquiry = inquiryFromSearch(searchParams.toString());
+  const startsInquiry = useRef(Boolean(initialInquiry));
   const { token } = useAuth();
   const [list, setList] = useState({ status: 'loading', conversations: [] });
   const [selectedId, setSelectedId] = useState(null);
@@ -49,7 +54,9 @@ export default function CustomerChatPage() {
         const conversations = latestFirst(data.conversations);
         if (!active) return;
         setList({ status: 'ready', conversations });
-        setSelectedId(conversations[0]?.id ?? null);
+        setSelectedId(
+          startsInquiry.current ? null : (conversations[0]?.id ?? null),
+        );
       })
       .catch(() => {
         if (active) setList({ status: 'error', conversations: [] });
@@ -121,6 +128,8 @@ export default function CustomerChatPage() {
 
   function selectConversation(id) {
     if (id === selectedId) return;
+    startsInquiry.current = false;
+    if (initialInquiry) setSearchParams({}, { replace: true });
     refresh(id);
     setSelectedId(id);
   }
@@ -161,6 +170,8 @@ export default function CustomerChatPage() {
       }));
       updateList(conversation, message);
       setSelectedId(id);
+      startsInquiry.current = false;
+      if (initialInquiry) setSearchParams({}, { replace: true });
       return true;
     } finally {
       actionInFlight.current = false;
@@ -325,7 +336,9 @@ export default function CustomerChatPage() {
                   tabIndex={-1}
                   className="m-0 text-lg font-semibold text-slate-950"
                 >
-                  {selected?.inquiry?.packageName || 'Lịch sử trò chuyện'}
+                  {initialInquiry
+                    ? 'Yêu cầu tư vấn gói chụp'
+                    : selected?.inquiry?.packageName || 'Lịch sử trò chuyện'}
                 </h2>
                 {selected && (
                   <p
@@ -365,6 +378,8 @@ export default function CustomerChatPage() {
               />
             </div>
             <ChatComposer
+              key={initialInquiry ? searchParams.toString() : 'message'}
+              initialInquiry={initialInquiry}
               send={send}
               busy={sending}
               unavailable={needsDetail || responding}

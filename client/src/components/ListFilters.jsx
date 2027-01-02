@@ -41,6 +41,11 @@ export default function ListFilters({
           value={date}
           onChange={(event) => setDate(event.target.value)}
         />
+        <span className="text-xs text-slate-600">
+          {date
+            ? `Ngày đã chọn: ${date.split('-').reverse().join('/')}`
+            : 'Chọn ngày trên lịch của thiết bị.'}
+        </span>
       </label>
       <output aria-live="polite">
         {count} / {total} kết quả

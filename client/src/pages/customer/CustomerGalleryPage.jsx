@@ -38,7 +38,7 @@ function Delivery({ booking, endpoint, token, onBooking }) {
       onBooking(result.booking);
       if (result.refreshed && canConfirmDelivery(result.booking)) {
         setError(
-          'Booking chưa xác nhận nhận ảnh. Bạn có thể bấm Nhận ảnh để thử lại.',
+          'Lịch chụp chưa xác nhận nhận ảnh. Bạn có thể bấm Nhận ảnh để thử lại.',
         );
       }
     } catch (error) {
@@ -130,7 +130,7 @@ function GalleryContent({ initialBooking, endpoint, token }) {
       ? 'Chỉ có thể chọn ảnh khi lịch chụp đã được xác nhận.'
       : booking.photographyCompleted === true
         ? null
-        : 'Công việc Chụp ảnh chưa Hoàn thành.';
+        : 'Sau buổi chụp, studio sẽ đăng ảnh để bạn lựa chọn.';
   const editable = selectionLockReason === null;
   const changed =
     draft.length !== selectedPhotoIds.length ||

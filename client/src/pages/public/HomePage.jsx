@@ -269,7 +269,10 @@ function ServiceCards({ items }) {
               <p className="text-sm text-slate-600">{services.empty}</p>
             </div>
           )}
-          <Link to="/chat" className="service-cta">
+          <Link
+            to={`/chat?${new URLSearchParams({ serviceType: service.serviceType, ...(service.packages[0] ? { packageId: service.packages[0].id } : {}) })}`}
+            className="service-cta"
+          >
             Tư vấn gói chụp <span aria-hidden="true">→</span>
           </Link>
         </article>
@@ -513,6 +516,30 @@ export default function HomePage() {
         <CatalogSection section={services} resource={serviceResource}>
           {(data) => <ServiceCards items={data.services} />}
         </CatalogSection>
+        <section className="catalog-section" aria-labelledby="process-heading">
+          <div className="section-heading">
+            <h2 id="process-heading">Từ buổi hẹn đến bộ ảnh của bạn</h2>
+          </div>
+          <ol className="grid list-decimal gap-4 ps-5 sm:grid-cols-2 lg:grid-cols-3">
+            <li>
+              <strong>Tư vấn & chốt lịch</strong>
+              <p>Chọn gói, gửi yêu cầu và đồng ý với lịch studio đề xuất.</p>
+            </li>
+            <li>
+              <strong>Cọc & chụp ảnh</strong>
+              <p>
+                Thanh toán cọc 30% để xác nhận lịch, rồi đến buổi chụp đã hẹn.
+              </p>
+            </li>
+            <li>
+              <strong>Chọn & nhận ảnh</strong>
+              <p>
+                Lưu ảnh đã chọn, thanh toán 70% còn lại và nhận ảnh sau khi
+                studio hoàn tất chỉnh sửa.
+              </p>
+            </li>
+          </ol>
+        </section>
         <CatalogSection section={gallery} resource={galleryResource}>
           {(data) => <GalleryCards items={data.items} />}
         </CatalogSection>

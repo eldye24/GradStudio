@@ -46,7 +46,7 @@
   border-bottom: 1px solid var(--line);
 }
 .catalog-home .eyebrow {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 1.7px;
   text-transform: uppercase;
@@ -109,7 +109,7 @@
 }
 .catalog-home .hero-footnote {
   margin-top: 32px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 .catalog-home .hero-footnote span {
@@ -126,7 +126,7 @@
   justify-content: space-between;
   margin-bottom: 14px;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 1.7px;
 }
 .catalog-home .hero-art img {
@@ -136,6 +136,7 @@
   object-fit: cover;
 }
 .catalog-home .hero-art figcaption {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -144,7 +145,7 @@
   font: italic 22px var(--heading);
 }
 .catalog-home .art-caption {
-  font: 9px var(--sans);
+  font: 12px var(--sans);
   color: var(--muted);
 }
 .catalog-home .catalog-section {
@@ -268,7 +269,7 @@
   font-size: 12px;
 }
 .catalog-home .review-card figcaption p + p {
-  font-size: 10px;
+  font-size: 12px;
 }
 .catalog-home .review-card figcaption > span {
   width: 32px;
@@ -346,7 +347,7 @@
     padding-bottom: 40px;
   }
   .catalog-home .eyebrow {
-    font-size: 9px;
+    font-size: 12px;
     letter-spacing: 1.3px;
   }
   .catalog-home h1 {
@@ -369,7 +370,7 @@
     font-size: 14px;
   }
   .catalog-home .hero-footnote {
-    font-size: 9px;
+    font-size: 12px;
     margin-top: 20px;
   }
   .catalog-home .hero-footnote span {
@@ -384,10 +385,11 @@
     height: 220px;
   }
   .catalog-home .hero-art figcaption {
+    flex-wrap: wrap;
     font-size: 20px;
   }
   .catalog-home .art-caption {
-    font-size: 8px;
+    font-size: 12px;
   }
   .catalog-home .catalog-section {
     margin-top: 40px;
@@ -403,7 +405,7 @@
     max-width: none;
     text-align: left;
     margin-top: 10px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .catalog-home .service-card {
     padding: 23px;

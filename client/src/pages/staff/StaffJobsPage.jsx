@@ -87,6 +87,9 @@ export default function StaffJobsPage() {
                 </Link>
               </h2>
               <TaskSchedule task={task} />
+              {task.isLocked && task.lockReason && (
+                <p className="text-sm text-amber-900">{task.lockReason}</p>
+              )}
               {task.statusNote && (
                 <p className="text-sm text-amber-900">{task.statusNote}</p>
               )}
