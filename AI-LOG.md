@@ -652,3 +652,12 @@ Kept: Backend/schema/seed/locks and all existing tests/gates; preserved initial 
 Changed: Refreshed tracked production JS/CSS/index to match source; frontend setup and evidence documentation updated separately.
 Rejected: Claiming backend/provider/ZIP acceptance or replacing the existing missing preview files with test fixtures.
 Checks: Root formatter, frontend lint, 29/29 Node tests, production build and diff check all exit 0. Final production browser fixture checks for home/chat/bookings and optional real Express read smoke pass for their stated assertions; GS-1023 two preview files still return 404. Actual output is checks/ui-gates-2027-01-02.txt. No database reset, external notifications or financial actions.
+
+## 2027-01-02 — Final UI documentation and evidence
+
+Tool: Codex
+Asked for: Report what existed, complete the remaining five UI areas and commit in small parts.
+Kept: Original logs/prompts, user data, initial historical gates-final.txt and API contracts.
+Changed: FRONTEND/HARNESS now describe final responsive behavior, browser-check invocation, actual verification and limits; current gate output retained separately. Source is through f3529a6; production build is f703958.
+Rejected: Claiming actual photo permission, successful missing-file reads, rerun backend/provider tests or whole-submission ZIP acceptance.
+Checks: 29/29 frontend tests; format/lint/build/diff passed on Node 22.24.0; production home/chat/booking fixtures and optional real Express read smoke completed. Test/gate diffs reviewed with no skips, weakened expectations or CI disables. Only the pre-existing untracked checks/gates-final.txt is intended to remain outside task commits.

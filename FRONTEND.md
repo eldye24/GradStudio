@@ -60,7 +60,7 @@ Nếu đổi origin/cổng truy cập, cần đăng nhập lại. Luồng thanh 
 
 Trang chủ tải chi tiết từng gói để hiển thị dịch vụ thêm từ API. Ảnh hero dùng dữ liệu từ cùng danh sách ảnh mẫu.
 
-Trong chi tiết hội thoại của Admin, tab **Trò chuyện** dùng để xem và gửi tin; tab **Lịch & đặt chỗ** chứa kiểm tra lịch, đề xuất giờ, tạo booking và lịch tài nguyên. Chuyển tab giữ nội dung đang nhập.
+Trong chi tiết hội thoại của Admin, màn hình từ 1280px hiển thị đồng thời danh sách hội thoại, tin nhắn/ô soạn và thông tin tư vấn/lịch/booking. Màn hình nhỏ hơn dùng ba tab **Hội thoại**, **Trò chuyện**, **Lịch & đặt chỗ**; phím mũi tên/Home/End chuyển tab và giữ nội dung đang nhập.
 
 ## Trạng thái trên Express
 
@@ -228,3 +228,14 @@ Rà soát ban đầu: bảng/thẻ và lịch tuần đã có (43ba05a); chi ti�
 Danh sách Admin dùng bảy cột: mã lịch, khách hàng, ngày/giờ, gói, trạng thái, thanh toán, chi tiết; mobile dùng thẻ. Bộ lọc cùng hàng trên desktop, tự xuống hàng khi thiếu chỗ; Chờ cọc / Đã đặt lịch bấm lại để bỏ lọc. Hai chế độ dùng chung bộ lọc. Giờ lịch theo Asia/Ho_Chi_Minh; lịch chờ cọc chưa giữ tài nguyên.
 
 Không cần đổi API: contract 02 cung cấp thời lượng/số ảnh; contract 05 cung cấp photographyCompleted, editingCompleted, selectedPhotoIds và paymentSummary cho tiến trình. Bản rubric gốc/ZIP không có trong workspace hiện tại; brief.md là tập prompt PA#4, HARNESS.md là hồ sơ PA#5. Đây là đợt hoàn thiện UI, chưa phải nghiệm thu lại toàn bộ bài nộp/ZIP.
+
+Hoàn thiện đợt UI:
+
+- Chi tiết Admin: nội dung chính gồm lịch/khách/nhân sự, tiến trình, preview được bảo vệ và giao ảnh; cột phải có trạng thái, thanh toán, thao tác tiếp theo và quản lý đổi/hủy riêng. Mobile xếp dọc.
+- Khách: khối hành động ở đầu chi tiết, sáu mốc Chốt lịch → Cọc → Chụp → Chọn ảnh → Thanh toán → Nhận ảnh. Dùng trường server, không suy ra chụp xong từ ngày. Cọc bảo lưu vẫn hiển thị đã cọc, yêu cầu thống nhất lại lịch. CTA đưa tới đúng phần lịch/thư viện khi dữ liệu tải xong.
+- Chat: ba vùng từ 1280px; ba tab ở màn hình nhỏ. Hội thoại chỉ có tin nhắn lấy tên gói từ booking liên quan.
+- Trang chủ: bộ ảnh chủ đạo chọn từ tối đa ba ảnh catalog hiện có; thông số thời lượng/số ảnh/cọc/trang điểm đồng nhất; mỗi gói có link tư vấn riêng. FAQ chỉ nhắc chính sách trong contract 05, không tự hứa thời gian giao hay hoàn tiền. Chưa có ảnh thật với bằng chứng quyền sử dụng mới, nên giữ ảnh minh họa hiện có.
+
+Kiểm thử trình duyệt bổ sung nằm trong client/test/browser/: booking-workspaces.mjs, chat-workspace.mjs, home-catalog.mjs dùng fixture GET và chặn ghi; live-readonly.mjs dùng tài khoản chấm công khai với API Express đang chạy, chỉ cho GET và auth login/logout. Mỗi file là hàm async nhận Playwright page đã mở origin local cần kiểm tra; chạy bằng công cụ browser_run_code với filename, hoặc evaluate hàm trong Node rồi truyền page. Không tự seed và không nằm trong 29 unit test mặc định/CI.
+
+Ngày 2027-01-02: production preview cổng 4187 đạt các kiểm tra fixture desktop/mobile và kiểm tra đọc Express thật. Database hiện có trả 4 booking; Linh thấy “Đến bước chọn ảnh rồi” ở GS-1023. Hai preview prv_01/prv_02 của booking đó trả 404 NOT_FOUND; giao diện lỗi/thử lại hoạt động, chưa khẳng định file preview thật đọc thành công và không reset dữ liệu để che lỗi. Không kiểm chứng lại VNPay/SMTP hoặc chạy lại suite backend trong đợt chỉ sửa UI. Log frontend hiện tại: checks/ui-gates-2027-01-02.txt; checks/gates-final.txt thuộc lần cũ, giữ nguyên ngoài commit.
