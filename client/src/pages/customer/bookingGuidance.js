@@ -57,22 +57,22 @@ export function bookingJourney(booking) {
       : { type: 'deposit', label: 'Thanh toán cọc 30%' };
   } else if (payment.remainingPaid) {
     step = 5;
-    id = booking.finalFileUrl
+    id = booking.finalArchive
       ? 'receive'
       : booking.editingCompleted
         ? 'delivery-pending'
         : 'editing';
-    title = booking.finalFileUrl
+    title = booking.finalArchive
       ? 'Ảnh đã sẵn sàng để nhận'
       : booking.editingCompleted
         ? 'Chờ studio giao bộ ảnh'
         : 'Studio đang hoàn thiện bộ ảnh';
-    description = booking.finalFileUrl
+    description = booking.finalArchive
       ? 'Mở thư viện và xác nhận nhận ảnh để hoàn tất lịch chụp.'
-      : 'Bạn đã thanh toán đủ. Theo dõi thư viện để nhận ảnh khi studio thêm link giao ảnh.';
+      : 'Bạn đã thanh toán đủ. Theo dõi thư viện để nhận ảnh khi studio tải ZIP ảnh hoàn thiện lên.';
     action = {
       type: 'gallery',
-      label: booking.finalFileUrl ? 'Nhận ảnh' : 'Theo dõi giao ảnh',
+      label: booking.finalArchive ? 'Nhận ảnh' : 'Theo dõi giao ảnh',
       hash: '#gallery-delivery',
     };
   } else if (booking.photographyCompleted !== true) {

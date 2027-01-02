@@ -704,3 +704,10 @@ Asked for: Downloading final photos as ZIP, agreed old links should keep working
 Kept: Private ZIP upload/download endpoints, nullable migration 003 and explicit migration CLI, Admin ZIP/link controls, Customer authenticated download with retry, regression tests and production assets. The accepted implementation uses private generated storage paths, a 100 MiB limit, structural ZIP validation and stored SHA-256 checks while supporting legacy delivery URLs.
 Changed: Expanded the contract, which initially listed the ZIP routes without their detailed specifications, to document requests/responses, validation, permissions, migration/storage behavior, errors and binary examples.
 Rejected: N/A 
+
+## 2027-01-02 — Remove delivery links from the UI
+Tool: Codex 
+Asked for: Remove link delivery controls after uploading ZIPs for old bookings.
+Kept: ZIP upload/download, authentication, payment/editing/receipt prerequisites, retained inputs, duplicate-submit protection and retry. Existing backend URL API/fields, seed and stored bookings remain compatible. Removed Admin URL form/PATCH callback and Customer URL fallback, updated current setup documentation and rebuilt production assets. Browser regression now checks absence of URL mode/input and URL fallback, plus minimal receipt response matching the server.
+Changed: N/A
+Rejected: N/A

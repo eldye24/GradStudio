@@ -4,7 +4,7 @@ export function canConfirmDelivery(booking) {
   return (
     booking.status === 'Đã đặt lịch' &&
     booking.paymentSummary.remainingPaid &&
-    Boolean(booking.finalFileUrl)
+    Boolean(booking.finalArchive)
   );
 }
 

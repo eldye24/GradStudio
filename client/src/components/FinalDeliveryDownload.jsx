@@ -56,12 +56,7 @@ export default function FinalDeliveryDownload({
       setBusy(false);
     }
   }
-  if (!booking.finalArchive)
-    return (
-      <a className={className} href={booking.finalFileUrl}>
-        Mở file ảnh
-      </a>
-    );
+  if (!booking.finalArchive) return null;
   return (
     <div className="grid gap-2">
       <button

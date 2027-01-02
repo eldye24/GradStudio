@@ -168,7 +168,7 @@ Liên kết về booking/thư viện tải lại dữ liệu mới từ API. G�
 
 Người thực hiện xác nhận phần VNPay đã hoàn thiện sau khi thử luồng booking mới, cọc 30% và thanh toán 70% từ gallery sau khi lưu ảnh chọn. Xác nhận này là kiểm tra thủ công của người thực hiện; assistant không chạy lại luồng browser. Chi tiết cấu hình, sự cố 503/cấu hình URL và phạm vi bằng chứng nằm trong [BACKEND.md mục 8](BACKEND.md#8-thanh-toán-và-nhắc-lịch).
 
-Phiên giao dịch còn hạn có thể được tiếp tục bằng URL gốc từ API pending; phiên hết hạn hoặc không còn đủ điều kiện không được mở lại. Thanh toán đủ tiền không thay thế bước nhân viên hoàn thành chỉnh ảnh, Admin lưu link cuối và khách bấm Nhận ảnh.
+Phiên giao dịch còn hạn có thể được tiếp tục bằng URL gốc từ API pending; phiên hết hạn hoặc không còn đủ điều kiện không được mở lại. Thanh toán đủ tiền không thay thế bước nhân viên hoàn thành chỉnh ảnh, Admin tải ZIP ảnh hoàn thiện và khách bấm Nhận ảnh.
 
 ## Đăng nhập và xử lý lỗi
 

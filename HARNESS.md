@@ -130,3 +130,11 @@ The three incidents span PA#3 and PA#4; sections 5.2–5.3 were caught by automa
 We would set up CI first, before feature work, running the same formatter, lint and test commands used locally with a disposable PostgreSQL service. GradStudio has useful regression commits, but its CI history starts only in PA#5. Starting earlier would catch failures at every milestone and preserve red runs together with their fixing commits.
 
 We would also automate backup/restore checks covering both PostgreSQL metadata and private uploads. Missing GS-1023 preview bytes and the GS-1024 storage diagnosis show why database-only backups cannot restore photos. ZIP replacement retains older private bytes, so a documented retention/cleanup policy is useful future work; no automatic deletion policy is introduced here.
+
+### ZIP-only delivery UI — 2027-01-02 (pending, uncommitted)
+
+Maintainer confirmed old bookings have ZIP uploads and requested removal of delivery links. Admin now offers ZIP upload only; Customer receipt/journey/download requires active archive metadata and never opens a legacy URL. API URL endpoints/fields, fixture data, server checks and storage remain unchanged for compatibility. No new general rules.
+
+Regression in delivery.test.mjs failed before implementation (URL alone incorrectly enabled receipt), then passed. Current checks: 32/32 frontend tests, formatter, lint and production build passed. Edge production fixture verifies no Admin URL mode/input, retained file/note after rejected upload, multipart upload, receipt with the real minimal response shape, exact ZIP download without navigation, 404 retry, hidden legacy URL and 390px layout. Backend suite was not rerun for this frontend change. These checks do not replace final-tag/provider/real-data acceptance; checks/gates-final.txt is preserved. No commit, tag or push performed.
+
+Commit authorization clarification — 2027-01-02: maintainer requested contract → test → code commits. Contract is 5f8b1d3 and regression is 54a2acf; source/build/docs are in the implementation commit containing this note. The pending wording above records the earlier state. These commits split already implemented work; they do not recreate a historical test-first commit sequence. No new general rules, tag or push. The current user request authorizes these commits.

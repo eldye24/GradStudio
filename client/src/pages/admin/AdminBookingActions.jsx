@@ -8,21 +8,13 @@ import AdminChatField, { FormError } from './AdminChatField.jsx';
 import { formError, heading, panel } from './adminChatData.js';
 import FinalDeliveryDownload from '../../components/FinalDeliveryDownload.jsx';
 
-export function FinalDelivery({ booking, busy, onSave, onUpload }) {
-  const [url, setUrl] = useState(
-    booking.finalArchive ? '' : (booking.finalFileUrl ?? ''),
-  );
-  const [mode, setMode] = useState('archive');
+export function FinalDelivery({ booking, busy, onUpload }) {
   const [file, setFile] = useState(null);
   const fileInput = useRef(null);
   const sending = useRef(false);
   const [note, setNote] = useState(booking.deliveryNote ?? '');
   const [feedback, setFeedback] = useState({ errors: {} });
   const paid = booking.paymentSummary.remainingPaid;
-  const canAttach =
-    booking.status === 'Đã đặt lịch' &&
-    paid &&
-    booking.editingCompleted === true;
   const canUpload =
     ['Đã đặt lịch', 'Hoàn thành'].includes(booking.status) &&
     paid &&
@@ -30,13 +22,8 @@ export function FinalDelivery({ booking, busy, onSave, onUpload }) {
 
   async function submit(event) {
     event.preventDefault();
-    if (
-      busy ||
-      sending.current ||
-      !(mode === 'archive' ? canUpload : canAttach)
-    )
-      return;
-    if (mode === 'archive' && (!file || file.size > 104857600)) {
+    if (busy || sending.current || !canUpload) return;
+    if (!file || file.size > 104857600) {
       setFeedback({
         errors: {
           archive: !file
@@ -49,16 +36,11 @@ export function FinalDelivery({ booking, busy, onSave, onUpload }) {
     sending.current = true;
     setFeedback({ errors: {} });
     try {
-      let saved;
-      if (mode === 'archive') {
-        const body = new FormData();
-        body.append('archive', file);
-        body.append('deliveryNote', note);
-        saved = await onUpload(body);
-      } else
-        saved = await onSave({ finalFileUrl: url.trim(), deliveryNote: note });
+      const body = new FormData();
+      body.append('archive', file);
+      body.append('deliveryNote', note);
+      const saved = await onUpload(body);
       if (saved) {
-        setUrl(saved.finalArchive ? '' : saved.finalFileUrl);
         setNote(saved.deliveryNote ?? '');
         if (saved.finalArchive) {
           setFile(null);
@@ -68,7 +50,6 @@ export function FinalDelivery({ booking, busy, onSave, onUpload }) {
     } catch (error) {
       setFeedback(
         formError(error, {
-          finalFileUrl: 'finalFileUrl',
           deliveryNote: 'deliveryNote',
           archive: 'archive',
         }),
@@ -81,7 +62,7 @@ export function FinalDelivery({ booking, busy, onSave, onUpload }) {
   return (
     <section className={`${panel} space-y-3 p-4`}>
       <h2 className={heading}>File ảnh cuối</h2>
-      {booking.finalFileUrl ? (
+      {booking.finalArchive ? (
         <>
           {booking.finalArchive && (
             <p className="break-all text-sm">
@@ -107,76 +88,31 @@ export function FinalDelivery({ booking, busy, onSave, onUpload }) {
             disabled={busy}
             className="m-0 min-w-0 space-y-2 border-0 p-0"
           >
-            {canAttach && (
-              <div className="flex flex-wrap gap-4 text-sm">
-                <label>
-                  <input
-                    type="radio"
-                    name="deliveryMode"
-                    value="archive"
-                    checked={mode === 'archive'}
-                    onChange={() => {
-                      setMode('archive');
-                      setFeedback({ errors: {} });
-                    }}
-                  />{' '}
-                  Tải file ZIP lên
-                </label>
-                <label>
-                  <input
-                    type="radio"
-                    name="deliveryMode"
-                    value="link"
-                    checked={mode === 'link'}
-                    onChange={() => {
-                      setMode('link');
-                      setFeedback({ errors: {} });
-                    }}
-                  />{' '}
-                  Dùng đường link
-                </label>
-              </div>
-            )}
-            {mode === 'archive' ? (
-              <div className="grid gap-2 text-sm">
-                <label htmlFor="final-archive">File ZIP ảnh hoàn thiện</label>
-                <input
-                  ref={fileInput}
-                  id="final-archive"
-                  name="archive"
-                  type="file"
-                  accept=".zip,application/zip"
-                  aria-invalid={Boolean(feedback.errors.archive)}
-                  aria-describedby="final-archive-help"
-                  onChange={(event) => {
-                    setFile(event.target.files[0] ?? null);
-                    setFeedback({ errors: {} });
-                  }}
-                />
-                <p id="final-archive-help">
-                  Tối đa 100 MB. Khách có thể tải ZIP sau khi xác nhận nhận ảnh.
-                  Dùng ZIP thông thường, không đặt mật khẩu.
-                </p>
-                {feedback.errors.archive && (
-                  <p role="alert" className="text-rose-800">
-                    {feedback.errors.archive}
-                  </p>
-                )}
-              </div>
-            ) : (
-              <AdminChatField
-                name="finalFileUrl"
-                label="URL file ảnh cuối"
-                inputMode="url"
-                required
-                value={url}
-                error={feedback.errors.finalFileUrl}
+            <div className="grid gap-2 text-sm">
+              <label htmlFor="final-archive">File ZIP ảnh hoàn thiện</label>
+              <input
+                ref={fileInput}
+                id="final-archive"
+                name="archive"
+                type="file"
+                accept=".zip,application/zip"
+                aria-invalid={Boolean(feedback.errors.archive)}
+                aria-describedby="final-archive-help"
                 onChange={(event) => {
-                  setUrl(event.target.value);
+                  setFile(event.target.files[0] ?? null);
                   setFeedback({ errors: {} });
                 }}
               />
-            )}
+              <p id="final-archive-help">
+                Tối đa 100 MB. Khách có thể tải ZIP sau khi xác nhận nhận ảnh.
+                Dùng ZIP thông thường, không đặt mật khẩu.
+              </p>
+              {feedback.errors.archive && (
+                <p role="alert" className="text-rose-800">
+                  {feedback.errors.archive}
+                </p>
+              )}
+            </div>
             <AdminChatField
               name="deliveryNote"
               label="Ghi chú giao ảnh (tùy chọn)"
@@ -190,11 +126,7 @@ export function FinalDelivery({ booking, busy, onSave, onUpload }) {
             />
             <FormError>{feedback.failure}</FormError>
             <button type="submit" className={chatPrimaryButton}>
-              {busy
-                ? 'Đang lưu…'
-                : mode === 'archive'
-                  ? 'Tải ZIP và bàn giao'
-                  : 'Lưu link file cuối'}
+              {busy ? 'Đang lưu…' : 'Tải ZIP và bàn giao'}
             </button>
           </fieldset>
         </form>

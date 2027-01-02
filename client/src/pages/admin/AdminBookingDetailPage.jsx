@@ -198,14 +198,6 @@ function BookingDetail({ initialBooking, path }) {
             <FinalDelivery
               booking={booking}
               busy={busy}
-              onSave={(body) =>
-                mutate({
-                  suffix: '/final-delivery',
-                  method: 'PATCH',
-                  body,
-                  success: 'Đã lưu link file cuối.',
-                })
-              }
               onUpload={(body) =>
                 mutate({
                   suffix: '/final-delivery/archive',

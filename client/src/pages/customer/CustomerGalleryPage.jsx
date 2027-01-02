@@ -59,11 +59,11 @@ function Delivery({ booking, endpoint, token, onBooking }) {
       <h2 id="gallery-delivery" tabIndex={-1}>
         Ảnh đã chỉnh sửa
       </h2>
-      {booking.finalFileUrl && booking.deliveryNote && (
+      {booking.finalArchive && booking.deliveryNote && (
         <p className="whitespace-pre-wrap">{booking.deliveryNote}</p>
       )}
       {completed && <p role="status">Đã xác nhận nhận ảnh.</p>}
-      {completed && booking.finalFileUrl ? (
+      {completed && booking.finalArchive ? (
         <FinalDeliveryDownload booking={booking} />
       ) : (
         <>
@@ -78,8 +78,8 @@ function Delivery({ booking, endpoint, token, onBooking }) {
           </button>
           {!canReceive && (
             <p id="delivery-unavailable" className="text-sm text-slate-600">
-              {!booking.finalFileUrl
-                ? 'Studio chưa thêm link file ảnh cuối.'
+              {!booking.finalArchive
+                ? 'Studio chưa tải ZIP ảnh hoàn thiện lên.'
                 : booking.status !== 'Đã đặt lịch'
                   ? 'Lịch chụp chưa sẵn sàng để xác nhận nhận ảnh.'
                   : 'Hãy thanh toán phần còn lại để nhận ảnh.'}
