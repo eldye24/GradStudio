@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { apiFetch } from '../../api/apiFetch.js';
 import PrivatePreviewImage from '../../components/PrivatePreviewImage.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -55,7 +55,9 @@ function Delivery({ booking, endpoint, token, onBooking }) {
       className="booking-card grid gap-3"
       aria-labelledby="gallery-delivery"
     >
-      <h2 id="gallery-delivery">Ảnh đã chỉnh sửa</h2>
+      <h2 id="gallery-delivery" tabIndex={-1}>
+        Ảnh đã chỉnh sửa
+      </h2>
       {booking.finalFileUrl && booking.deliveryNote && (
         <p className="whitespace-pre-wrap">{booking.deliveryNote}</p>
       )}
@@ -110,6 +112,18 @@ function Delivery({ booking, endpoint, token, onBooking }) {
 }
 
 function GalleryContent({ initialBooking, endpoint, token }) {
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (
+      !['#gallery-previews', '#gallery-payment', '#gallery-delivery'].includes(
+        hash,
+      )
+    )
+      return;
+    const target = document.getElementById(hash.slice(1));
+    target?.scrollIntoView({ block: 'start' });
+    target?.focus({ preventScroll: true });
+  }, [hash]);
   const [booking, setBooking] = useState(initialBooking);
   const [draft, setDraft] = useState(initialBooking.selectedPhotoIds);
   const saving = useRef(false);
@@ -211,7 +225,9 @@ function GalleryContent({ initialBooking, endpoint, token }) {
         className="booking-card grid gap-4"
         aria-labelledby="gallery-previews"
       >
-        <h2 id="gallery-previews">Chọn ảnh để chỉnh sửa</h2>
+        <h2 id="gallery-previews" tabIndex={-1}>
+          Chọn ảnh để chỉnh sửa
+        </h2>
         {selectionLockReason && <p>{selectionLockReason}</p>}
         {lockedSelectionSync === 'loading' && (
           <p role="status">Đang tải lựa chọn đã khóa…</p>
@@ -302,7 +318,9 @@ function GalleryContent({ initialBooking, endpoint, token }) {
         className="booking-card grid gap-3"
         aria-labelledby="gallery-payment"
       >
-        <h2 id="gallery-payment">Thanh toán phần còn lại</h2>
+        <h2 id="gallery-payment" tabIndex={-1}>
+          Thanh toán phần còn lại
+        </h2>
         {payment.lastPaymentError && !payment.remainingPaid && (
           <p role="alert" className="text-rose-900">
             Thanh toán thất bại. {payment.lastPaymentError}

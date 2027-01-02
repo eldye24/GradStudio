@@ -318,6 +318,7 @@ async function verifyBookingWorkspaces(page) {
         'Admin two-column detail and protected previews',
         'mobile detail stack',
         'customer top action and six steps',
+        'next-action scroll to gallery and schedule',
         'held-deposit CTA',
       ],
       data: 'controlled fixtures; no DB writes',

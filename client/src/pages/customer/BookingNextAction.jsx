@@ -21,15 +21,17 @@ export default function BookingNextAction({ booking }) {
           <BookingCheckout bookingId={booking.id} phase="deposit">
             {action.label}
           </BookingCheckout>
+        ) : action.type === 'schedule' ? (
+          <a className="booking-button" href="#booking-schedule">
+            {action.label}
+          </a>
         ) : (
           <Link
             className="booking-button"
             to={
               action.type === 'gallery'
                 ? galleryPath(booking.id) + (action.hash ?? '')
-                : action.type === 'schedule'
-                  ? '#booking-schedule'
-                  : '/chat'
+                : '/chat'
             }
           >
             {action.label}

@@ -634,3 +634,12 @@ Kept: Existing browser assertions and application gates; moved browser scripts i
 Changed: Added booking workspace coverage and optional live-readonly smoke check; new assertions require next-action links to scroll to the relevant gallery/schedule controls.
 Rejected: Passing a hash-only URL change as usable navigation.
 Checks: All original fixture groups passed on production preview; optional real Express smoke saw 4 bookings and customer selection step, with 2 known GS-1023 preview 404s. New gallery scrolling assertion times out as intended before navigation implementation. Fixed the test timeout argument position and supplied the gallery pending-payment GET fixture; no payment POST.
+
+## 2027-01-02 — Usable next-action anchors
+
+Tool: Codex / Playwright
+Asked for: Finish the customer next-action workflow.
+Kept: Existing gallery selection, payment and receipt controllers and permissions.
+Changed: Gallery scrolls/focuses its requested known section after booking data renders; same-page schedule action uses a native anchor.
+Rejected: Changing URL fragments without bringing the relevant controls into view.
+Checks: New scrolling regression in bea26a5 now passes on production preview together with all booking workspace assertions; lint/build pass on Node 22.24.0. No API mutations in fixture checks. Test expectations retained.
