@@ -149,3 +149,11 @@ Completion clarification — 2027-01-02: source through f3529a6 is implemented a
 Theo ảnh phản hồi của maintainer, 59c7d71 thêm regression xác nhận nút tư vấn bị lệch khi số quyền lợi khác nhau; test đỏ tại 1920px trước khi sửa. 2b35d82 sửa cấu trúc co giãn để ghim CTA cuối thẻ, trình bày thời lượng/số ảnh bằng ô thông số, quyền lợi bằng checklist và CTA toàn chiều ngang. Bỏ dịch chuyển thẻ khi hover để không tạo lệch hàng mới. Không đổi dữ liệu/API/quy tắc chung hay thêm thư viện.
 
 Kiểm tra hiện tại trên Node 22.24.0: formatter, lint, 29/29 frontend tests, production build, git diff --check đạt. package-card-layout.mjs đạt tại 1920/1440/1024/768/390/320px và khi hover; home-catalog.mjs cũ vẫn đạt trên production preview 4187. Ảnh kiểm tra với catalog thật xác nhận cả ba CTA có cùng top 1021.600px và chiều cao 51.600px tại viewport 1440x1100. Đây là xác minh bố cục, không phải nghiệm thu lại backend/payment/ZIP. Build đã nằm trong 2b35d82; checks/gates-final.txt cũ giữ ngoài commit.
+
+### Camera favicon — 2027-01-02 (pending, uncommitted)
+
+User requested a new website icon. Replaced the default template favicon with a native camera SVG using the existing #354b34 / #f7f5ef palette. The versioned favicon link refreshes browser caches; tracked production output was rebuilt. No new general rules, API contract changes, dependencies or commits. The original assignment/rubric documents remain unavailable; brief.md and docs/api/README.md were consulted for scope.
+
+Current checks on Node 24.15.0: formatter, production build and git diff --check passed. Headless installed Chrome rendered 16/32/64/128px previews; a temporary loopback HTTP check confirmed the production icon link, HTTP 200, SVG media type and identical source/build bytes. Existing test/CI files are unchanged. Built-in image generation was denied by group permissions, so no generated bitmap or CLI fallback was used. This is static favicon verification only; no Node 22/backend/provider/ZIP acceptance is claimed. The initial untracked checks/gates-final.txt is preserved.
+
+Commit authorization clarification — 2027-01-02: maintainer subsequently requested committing the favicon work. The pending notes above describe its earlier state; the source, build and evidence are included together in the authorized favicon commit. No new rules or API changes.

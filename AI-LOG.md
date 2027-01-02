@@ -688,3 +688,11 @@ Kept: Previous logs and historical checks unchanged.
 Changed: Documented red regression 59c7d71, source/build 2b35d82, six-width browser verification and actual catalog measurements in HARNESS/FRONTEND.
 Rejected: Claiming a new backend/provider acceptance from visual checks.
 Checks: All current formatter/lint/29 frontend tests/build and both relevant browser checks passed; no existing tests/CI were weakened. Final worktree should retain only the initial untracked gates-final.txt.
+
+## 2027-01-02 — GradStudio camera favicon
+
+Tool: Codex
+Asked for: Changed GradStudio web icon.
+Kept: The template favicon with a small two-color camera SVG; added a descriptive favicon URL version to refresh cached icons; rebuilt tracked client/dist assets.
+Changed: N/A
+Rejected: N/A
