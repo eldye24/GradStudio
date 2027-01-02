@@ -1,0 +1,1663 @@
+GradStudio PA#5 — final gate verification
+Started: 2026-12-30T19:46:32.6195813+07:00
+Repository: D:\clone\GradStudio
+HEAD: 590ae18345e1a89d185ea303e00e0e8cc112592e
+Tag final: 590ae18345e1a89d185ea303e00e0e8cc112592e
+Initial git status --short: clean
+Node: v22.24.0
+npm: 10.9.9
+Database server: 17.12 (Debian 17.12-1.pgdg13+1)
+Database: gradstudio_test on local Docker container gradstudio-postgres; explicitly selected disposable test database; no active connections before run.
+Configuration: DATABASE_URL and random JWT_SECRET supplied through process environment; credentials omitted. APP_NOW=2026-10-23T14:00:00+07:00. No .env file created.
+Scope: setup and gates from HARNESS.md; commands run serially from repository root. Generated tracked build output will be restored after verification.
+
+COMMAND: npm.cmd ci --ignore-scripts
+Started: 2026-12-30T19:46:34.3131922+07:00
+
+added 1 package, and audited 2 packages in 7s
+
+1 package is looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+EXIT CODE: 0
+Finished: 2026-12-30T19:46:41.8501810+07:00
+
+COMMAND: npm.cmd --prefix client ci --ignore-scripts
+Started: 2026-12-30T19:46:41.9132996+07:00
+
+added 160 packages, and audited 167 packages in 4s
+
+34 packages are looking for funding
+  run `npm fund` for details
+
+1 moderate severity vulnerability
+
+To address all issues, run:
+  npm audit fix
+
+Run `npm audit` for details.
+EXIT CODE: 0
+Finished: 2026-12-30T19:46:46.6040283+07:00
+
+COMMAND: npm.cmd --prefix server ci --ignore-scripts
+Started: 2026-12-30T19:46:46.6240003+07:00
+
+added 125 packages, and audited 126 packages in 2s
+
+39 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+EXIT CODE: 0
+Finished: 2026-12-30T19:46:49.2334247+07:00
+
+COMMAND: npm.cmd run format:check
+Started: 2026-12-30T19:46:49.2421768+07:00
+
+> format:check
+> prettier --check .
+
+Checking formatting...
+All matched files use Prettier code style!
+EXIT CODE: 0
+Finished: 2026-12-30T19:46:50.9778218+07:00
+
+COMMAND: npm.cmd --prefix client run lint
+Started: 2026-12-30T19:46:50.9843476+07:00
+
+> client@0.0.0 lint
+> eslint .
+
+EXIT CODE: 0
+Finished: 2026-12-30T19:46:56.9114662+07:00
+
+COMMAND: node --test client/test/*.test.mjs
+Started: 2026-12-30T19:46:56.9171174+07:00
+TAP version 13
+# Subtest: 401 clears the active rejected session even when browser storage was removed
+ok 1 - 401 clears the active rejected session even when browser storage was removed
+  ---
+  duration_ms: 0.6492
+  type: 'test'
+  ...
+# Subtest: late 401 never clears a newer session or an unrelated anonymous request
+ok 2 - late 401 never clears a newer session or an unrelated anonymous request
+  ---
+  duration_ms: 0.1172
+  type: 'test'
+  ...
+# Subtest: R6 delivery confirmation uses the POST result on success
+ok 3 - R6 delivery confirmation uses the POST result on success
+  ---
+  duration_ms: 21.5755
+  type: 'test'
+  ...
+# Subtest: R6 delivery 409 reads the completed booking and final URL instead of repeating POST
+ok 4 - R6 delivery 409 reads the completed booking and final URL instead of repeating POST
+  ---
+  duration_ms: 0.786
+  type: 'test'
+  ...
+# Subtest: R6 delivery retry after a lost POST response and failed GET only sends GET
+ok 5 - R6 delivery retry after a lost POST response and failed GET only sends GET
+  ---
+  duration_ms: 0.6878
+  type: 'test'
+  ...
+# Subtest: R6 delivery rereads state after an ambiguous server response and honors fresh eligibility
+ok 6 - R6 delivery rereads state after an ambiguous server response and honors fresh eligibility
+  ---
+  duration_ms: 1.153
+  type: 'test'
+  ...
+# Subtest: R6 delivery surfaces a definitive denial without another request
+ok 7 - R6 delivery surfaces a definitive denial without another request
+  ---
+  duration_ms: 0.9824
+  type: 'test'
+  ...
+# Subtest: R8 reload discovers original checkout, start rechecks and duplicate clicks never POST
+ok 8 - R8 reload discovers original checkout, start rechecks and duplicate clicks never POST
+  ---
+  duration_ms: 1.6201
+  type: 'test'
+  ...
+# Subtest: R8 multi-tab checkout 409 reloads existing attempt once without automatic POST retry
+ok 9 - R8 multi-tab checkout 409 reloads existing attempt once without automatic POST retry
+  ---
+  duration_ms: 0.9406
+  type: 'test'
+  ...
+# Subtest: R8 network failures offer explicit read retry, no checkout loop and processed state cannot navigate
+ok 10 - R8 network failures offer explicit read retry, no checkout loop and processed state cannot navigate
+  ---
+  duration_ms: 0.206
+  type: 'test'
+  ...
+# Subtest: R8 expiry or held deposit discovered before click suppresses stale URL; final uses scoped endpoint
+ok 11 - R8 expiry or held deposit discovered before click suppresses stale URL; final uses scoped endpoint
+  ---
+  duration_ms: 0.2235
+  type: 'test'
+  ...
+# Subtest: private preview uses the relative route, bearer and decoded image bytes
+ok 12 - private preview uses the relative route, bearer and decoded image bytes
+  ---
+  duration_ms: 20.4357
+  type: 'test'
+  ...
+# Subtest: private preview rejects unsafe paths before fetch
+ok 13 - private preview rejects unsafe paths before fetch
+  ---
+  duration_ms: 0.6283
+  type: 'test'
+  ...
+# Subtest: private preview rejects a successful response with a non-image content type
+ok 14 - private preview rejects a successful response with a non-image content type
+  ---
+  duration_ms: 0.3754
+  type: 'test'
+  ...
+# Subtest: private preview keeps JSON errors and forwards the original token on a late 401
+ok 15 - private preview keeps JSON errors and forwards the original token on a late 401
+  ---
+  duration_ms: 2.0701
+  type: 'test'
+  ...
+# Subtest: R8 Admin late receipts format exact wire amounts without precision loss
+ok 16 - R8 Admin late receipts format exact wire amounts without precision loss
+  ---
+  duration_ms: 13.4562
+  type: 'test'
+  ...
+# Subtest: R8 checkout preserves signed sandbox URL and rejects unsafe destinations
+ok 17 - R8 checkout preserves signed sandbox URL and rejects unsafe destinations
+  ---
+  duration_ms: 0.3032
+  type: 'test'
+  ...
+# Subtest: R8 return preserves raw query, bearer token, body and coalesces concurrent verification
+ok 18 - R8 return preserves raw query, bearer token, body and coalesces concurrent verification
+  ---
+  duration_ms: 0.7237
+  type: 'test'
+  ...
+# Subtest: R4/R8 held deposit, final, verified failure and reconciliation stay distinct
+ok 19 - R4/R8 held deposit, final, verified failure and reconciliation stay distinct
+  ---
+  duration_ms: 0.2539
+  type: 'test'
+  ...
+# Subtest: R8 HTTP checkout phases, raw callback, 401 and network retry
+ok 20 - R8 HTTP checkout phases, raw callback, 401 and network retry
+  ---
+  duration_ms: 40.8967
+  type: 'test'
+  ...
+1..20
+# tests 20
+# suites 0
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 206.8353
+EXIT CODE: 0
+Finished: 2026-12-30T19:46:57.1806126+07:00
+
+COMMAND: npm.cmd --prefix server test
+Started: 2026-12-30T19:46:57.1871713+07:00
+
+> server@1.0.0 test
+> node --test --test-concurrency=1
+
+TAP version 13
+# Subtest: S1 S4 G11 accounts HTTP lifecycle
+ok 1 - S1 S4 G11 accounts HTTP lifecycle
+  ---
+  duration_ms: 1276.299
+  type: 'test'
+  ...
+# Subtest: S1 G11 Admin create rejects bcrypt truncation and accepts exactly 72 UTF-8 bytes
+ok 2 - S1 G11 Admin create rejects bcrypt truncation and accepts exactly 72 UTF-8 bytes
+  ---
+  duration_ms: 714.3969
+  type: 'test'
+  ...
+# Subtest: S4 G11 runs the independent contract 09 examples from a fresh seed
+ok 3 - S4 G11 runs the independent contract 09 examples from a fresh seed
+  ---
+  duration_ms: 825.3535
+  type: 'test'
+  ...
+# Subtest: S1 S4 G11 atomic persistent studio settings
+ok 4 - S1 S4 G11 atomic persistent studio settings
+  ---
+  duration_ms: 682.4204
+  type: 'test'
+  ...
+# Subtest: S4 G11 settings change subsequent schedule and reschedule reminders
+ok 5 - S4 G11 settings change subsequent schedule and reschedule reminders
+  ---
+  duration_ms: 609.237
+  type: 'test'
+  ...
+# Subtest: real PostgreSQL authentication HTTP contract
+    # Subtest: S1 login uses database bcrypt hashes, case-insensitive email and real-time signed JWTs for all roles
+    ok 1 - S1 login uses database bcrypt hashes, case-insensitive email and real-time signed JWTs for all roles
+      ---
+      duration_ms: 479.3015
+      type: 'test'
+      ...
+    # Subtest: login validates missing, typed, bounded fields and malformed JSON without leaking internals
+    ok 2 - login validates missing, typed, bounded fields and malformed JSON without leaking internals
+      ---
+      duration_ms: 17.4911
+      type: 'test'
+      ...
+    # Subtest: S4 verified JWT required on me and logout; rejects tampering, expiry, wrong secret and algorithms
+    ok 3 - S4 verified JWT required on me and logout; rejects tampering, expiry, wrong secret and algorithms
+      ---
+      duration_ms: 106.3633
+      type: 'test'
+      ...
+    # Subtest: S4 account lock applies to issued tokens immediately and unlock restores them; missing accounts denied
+    ok 4 - S4 account lock applies to issued tokens immediately and unlock restores them; missing accounts denied
+      ---
+      duration_ms: 135.2397
+      type: 'test'
+      ...
+    # Subtest: logout acknowledges client cleanup without revoking a copied valid JWT
+    ok 5 - logout acknowledges client cleanup without revoking a copied valid JWT
+      ---
+      duration_ms: 65.5091
+      type: 'test'
+      ...
+    # Subtest: S4 role middleware permits Superadmin and denies body identity/role escalation over HTTP
+    ok 6 - S4 role middleware permits Superadmin and denies body identity/role escalation over HTTP
+      ---
+      duration_ms: 125.3574
+      type: 'test'
+      ...
+    1..6
+ok 6 - real PostgreSQL authentication HTTP contract
+  ---
+  duration_ms: 1077.3929
+  type: 'test'
+  ...
+# Dedicated auth test target: 127.0.0.1:5432/gradstudio_test
+# Subtest: R7 Admin booking management on isolated PostgreSQL
+    # Subtest: R7 Admin-only mutations validate fields and preserve all data on refusal
+    ok 1 - R7 Admin-only mutations validate fields and preserve all data on refusal
+      ---
+      duration_ms: 292.7432
+      type: 'test'
+      ...
+    # Subtest: R7 unpaid class count uses the booking price snapshot and creates no effects
+    ok 2 - R7 unpaid class count uses the booking price snapshot and creates no effects
+      ---
+      duration_ms: 211.0833
+      type: 'test'
+      ...
+    # Subtest: R7 confirmed move preserves task identities and reminder history, then cancellation releases the new slot
+    ok 3 - R7 confirmed move preserves task identities and reminder history, then cancellation releases the new slot
+      ---
+      duration_ms: 263.1814
+      type: 'test'
+      ...
+    # Subtest: R7 a held deposit confirms once and does not write a second payment
+    ok 4 - R7 a held deposit confirms once and does not write a second payment
+      ---
+      duration_ms: 290.4828
+      type: 'test'
+      ...
+    # Subtest: R7 conflicts, outside hours, and disallowed states leave records unchanged
+    ok 5 - R7 conflicts, outside hours, and disallowed states leave records unchanged
+      ---
+      duration_ms: 262.8366
+      type: 'test'
+      ...
+    # Subtest: R7 pending deposit and balance lock both mutations until real expiry or failure
+    ok 6 - R7 pending deposit and balance lock both mutations until real expiry or failure
+      ---
+      duration_ms: 328.2278
+      type: 'test'
+      ...
+    # Subtest: R7 competing deposit settlement and reschedule cannot reserve the same slot
+    ok 7 - R7 competing deposit settlement and reschedule cannot reserve the same slot
+      ---
+      duration_ms: 234.0572
+      type: 'test'
+      ...
+    # Subtest: R7 write failures roll back move and cancellation completely
+    ok 8 - R7 write failures roll back move and cancellation completely
+      ---
+      duration_ms: 246.5492
+      type: 'test'
+      ...
+    # Subtest: R7 two owners moving to one slot produce one winner and preserve the losing plan
+    ok 9 - R7 two owners moving to one slot produce one winner and preserve the losing plan
+      ---
+      duration_ms: 185.3081
+      type: 'test'
+      ...
+    # Subtest: R7 task and reservation write failures restore booking and reminder state
+    ok 10 - R7 task and reservation write failures restore booking and reminder state
+      ---
+      duration_ms: 212.3663
+      type: 'test'
+      ...
+    1..10
+ok 7 - R7 Admin booking management on isolated PostgreSQL
+  ---
+  duration_ms: 3119.9351
+  type: 'test'
+  ...
+# Subtest: R2 R3 S1 S4 booking create/read on isolated PostgreSQL
+    # Subtest: R2 pending, rejected and replaced proposals refuse; active customer acceptance creates GS-1024
+    ok 1 - R2 pending, rejected and replaced proposals refuse; active customer acceptance creates GS-1024
+      ---
+      duration_ms: 385.5743
+      type: 'test'
+      ...
+    # Subtest: R2 replacing accepted proposal invalidates acceptance until customer agrees again
+    ok 2 - R2 replacing accepted proposal invalidates acceptance until customer agrees again
+      ---
+      duration_ms: 241.2741
+      type: 'test'
+      ...
+    # Subtest: R2 foreign proposal and missing references refuse without writes with successful control
+    ok 3 - R2 foreign proposal and missing references refuse without writes with successful control
+      ---
+      duration_ms: 345.6642
+      type: 'test'
+      ...
+    # Subtest: R3 full create/detail contract, ignored overrides and no slot/tasks/reminders/payments or history edits
+    ok 4 - R3 full create/detail contract, ignored overrides and no slot/tasks/reminders/payments or history edits
+      ---
+      duration_ms: 199.0921
+      type: 'test'
+      ...
+    # Subtest: R3 class count is required from booking body, bounded and integer; exact half-up rounding and snapshots persist
+    ok 5 - R3 class count is required from booking body, bounded and integer; exact half-up rounding and snapshots persist
+      ---
+      duration_ms: 348.0891
+      type: 'test'
+      ...
+    # Subtest: R3 safe-integer overflow refuses instead of truncating money; largest valid fixed price stays exact
+    ok 6 - R3 safe-integer overflow refuses instead of truncating money; largest valid fixed price stays exact
+      ---
+      duration_ms: 214.2862
+      type: 'test'
+      ...
+    # Subtest: R2 schedule recheck uses accepted plan and refuses current conflicts and opening hours with positive control
+    ok 7 - R2 schedule recheck uses accepted plan and refuses current conflicts and opening hours with positive control
+      ---
+      duration_ms: 209.1743
+      type: 'test'
+      ...
+    # Subtest: S1 body types, nested IDs, extras and assignment matching validate with no mass assignment
+    ok 8 - S1 body types, nested IDs, extras and assignment matching validate with no mass assignment
+      ---
+      duration_ms: 1066.4263
+      type: 'test'
+      ...
+    # Subtest: S4 create/list/detail role and ownership with positive controls; planned assigned Staff can read only detail
+    ok 9 - S4 create/list/detail role and ownership with positive controls; planned assigned Staff can read only detail
+      ---
+      duration_ms: 260.3263
+      type: 'test'
+      ...
+    # Subtest: S4 missing/invalid tokens and inactive account refuse all endpoints and recover after unlocking
+    ok 10 - S4 missing/invalid tokens and inactive account refuse all endpoints and recover after unlocking
+      ---
+      duration_ms: 171.5734
+      type: 'test'
+      ...
+    # Subtest: R3 list filters and full persisted fixture details reflect tasks, selection, payment and protected previews
+    ok 11 - R3 list filters and full persisted fixture details reflect tasks, selection, payment and protected previews
+      ---
+      duration_ms: 194.4923
+      type: 'test'
+      ...
+    # Subtest: S1 malformed path encoding, scalar query forms and injection-like input are safe with successful control
+    ok 12 - S1 malformed path encoding, scalar query forms and injection-like input are safe with successful control
+      ---
+      duration_ms: 230.5628
+      type: 'test'
+      ...
+    # Subtest: R3 held applied deposit is paid while waiting; unapplied late receipts remain separate and Admin-only
+    ok 13 - R3 held applied deposit is paid while waiting; unapplied late receipts remain separate and Admin-only
+      ---
+      duration_ms: 189.8132
+      type: 'test'
+      ...
+    # Subtest: R3 late deposit alone never marks deposit paid and latest persisted failure is read
+    ok 14 - R3 late deposit alone never marks deposit paid and latest persisted failure is read
+      ---
+      duration_ms: 166.8805
+      type: 'test'
+      ...
+    # Subtest: R2 concurrent creates yield exactly one booking and one 409 without 500
+    ok 15 - R2 concurrent creates yield exactly one booking and one 409 without 500
+      ---
+      duration_ms: 149.5358
+      type: 'test'
+      ...
+    # Subtest: R2 proposal replacement race: booking transaction first
+    ok 16 - R2 proposal replacement race: booking transaction first
+      ---
+      duration_ms: 187.6494
+      type: 'test'
+      ...
+    # Subtest: R2 proposal replacement race: proposal transaction first
+    ok 17 - R2 proposal replacement race: proposal transaction first
+      ---
+      duration_ms: 212.9687
+      type: 'test'
+      ...
+    # Subtest: R2 forced post-insert failure rolls back booking, links, counters and all other rows
+    ok 18 - R2 forced post-insert failure rolls back booking, links, counters and all other rows
+      ---
+      duration_ms: 206.971
+      type: 'test'
+      ...
+    # Subtest: S1 overlapping assignment failures return one detail per field with valid creation control
+    ok 19 - S1 overlapping assignment failures return one detail per field with valid creation control
+      ---
+      duration_ms: 196.0667
+      type: 'test'
+      ...
+    # Subtest: R3 latest processed success clears old payment error; pending attempt does not invent a result
+    ok 20 - R3 latest processed success clears old payment error; pending attempt does not invent a result
+      ---
+      duration_ms: 179.952
+      type: 'test'
+      ...
+    # Subtest: R2 PostgreSQL persists booking through app and pool recreation without reseeding
+    ok 21 - R2 PostgreSQL persists booking through app and pool recreation without reseeding
+      ---
+      duration_ms: 167.9182
+      type: 'test'
+      ...
+    1..21
+ok 8 - R2 R3 S1 S4 booking create/read on isolated PostgreSQL
+  ---
+  duration_ms: 6087.6893
+  type: 'test'
+  ...
+# Test DB: 127.0.0.1:5432/gradstudio_test; fixtures created without development seed
+# Subtest: catalog extras PostgreSQL migration, persistence and deterministic seed
+    # Subtest: new migration creates persistent per-package extras on an empty application schema
+    ok 1 - new migration creates persistent per-package extras on an empty application schema
+      ---
+      duration_ms: 78.625
+      type: 'test'
+      ...
+    # Subtest: upgrades tracked 001 schema without resetting packages or changing historical checksum
+    ok 2 - upgrades tracked 001 schema without resetting packages or changing historical checksum
+      ---
+      duration_ms: 69.3003
+      type: 'test'
+      ...
+    # Subtest: seed persists fixture extras, HTTP reads database changes and two reseeds restore identical state
+    ok 3 - seed persists fixture extras, HTTP reads database changes and two reseeds restore identical state
+      ---
+      duration_ms: 645.8356
+      type: 'test'
+      ...
+    1..3
+ok 9 - catalog extras PostgreSQL migration, persistence and deterministic seed
+  ---
+  duration_ms: 820.156
+  type: 'test'
+  ...
+# Dedicated extras test target: 127.0.0.1:5432/gradstudio_test
+# Subtest: public catalog HTTP contract with isolated real PostgreSQL fixtures
+    # Subtest: S3 real catalog returns 200 and expected data without granting cross-origin access
+    ok 1 - S3 real catalog returns 200 and expected data without granting cross-origin access
+      ---
+      duration_ms: 27.9674
+      type: 'test'
+      ...
+    # Subtest: services projects only contract fields, prices, packages and exact filters
+    ok 2 - services projects only contract fields, prices, packages and exact filters
+      ---
+      duration_ms: 23.3113
+      type: 'test'
+      ...
+    # Subtest: package detail supports existing nonempty IDs, both price units and derived amounts
+    ok 3 - package detail supports existing nonempty IDs, both price units and derived amounts
+      ---
+      duration_ms: 11.3859
+      type: 'test'
+      ...
+    # Subtest: gallery supports exact category filtering, default and boundary limits with stable ordering
+    ok 4 - gallery supports exact category filtering, default and boundary limits with stable ordering
+      ---
+      duration_ms: 20.2426
+      type: 'test'
+      ...
+    # Subtest: reviews returns newest first, global aggregate independent of the limit and exact public fields
+    ok 5 - reviews returns newest first, global aggregate independent of the limit and exact public fields
+      ---
+      duration_ms: 10.2525
+      type: 'test'
+      ...
+    # Subtest: validates scalar types, repeated keys, decimal integers and all query bounds before use
+    ok 6 - validates scalar types, repeated keys, decimal integers and all query bounds before use
+      ---
+      duration_ms: 74.2344
+      type: 'test'
+      ...
+    # Subtest: validates blank and malformed encoded package paths with field errors
+    ok 7 - validates blank and malformed encoded package paths with field errors
+      ---
+      duration_ms: 6.7281
+      type: 'test'
+      ...
+    # Subtest: S1 catalog injection-like parameters never widen results, mutate PostgreSQL or cause 500; positive controls succeed
+    ok 8 - S1 catalog injection-like parameters never widen results, mutate PostgreSQL or cause 500; positive controls succeed
+      ---
+      duration_ms: 70.1125
+      type: 'test'
+      ...
+    # Subtest: empty catalog collections return 200 and zero review aggregate
+    ok 9 - empty catalog collections return 200 and zero review aggregate
+      ---
+      duration_ms: 11.2276
+      type: 'test'
+      ...
+    1..9
+ok 10 - public catalog HTTP contract with isolated real PostgreSQL fixtures
+  ---
+  duration_ms: 352.0543
+  type: 'test'
+  ...
+# Dedicated catalog test target: 127.0.0.1:5432/gradstudio_test; rollback-only fixtures
+# Subtest: chat proposal reopening guard on real PostgreSQL including both transaction race orders
+    # Subtest: 409 preserves every table, active acceptance and counters for either open B status
+    ok 1 - 409 preserves every table, active acceptance and counters for either open B status
+      ---
+      duration_ms: 311.1738
+      type: 'test'
+      ...
+    # Subtest: positive control without B reopens A, expires only its prior active proposal and routes new inquiry to A
+    ok 2 - positive control without B reopens A, expires only its prior active proposal and routes new inquiry to A
+      ---
+      duration_ms: 170.9257
+      type: 'test'
+      ...
+    # Subtest: accepted unbooked B no longer blocks reopening A
+    ok 3 - accepted unbooked B no longer blocks reopening A
+      ---
+      duration_ms: 200.6386
+      type: 'test'
+      ...
+    # Subtest: concurrent inquiry wins lock first: creates B and replacement refuses without partial writes
+    ok 4 - concurrent inquiry wins lock first: creates B and replacement refuses without partial writes
+      ---
+      duration_ms: 243.1701
+      type: 'test'
+      ...
+    # Subtest: concurrent replacement wins lock first: reopens A and inquiry reuses A with no second thread
+    ok 5 - concurrent replacement wins lock first: reopens A and inquiry reuses A with no second thread
+      ---
+      duration_ms: 217.2536
+      type: 'test'
+      ...
+    1..5
+ok 11 - chat proposal reopening guard on real PostgreSQL including both transaction race orders
+  ---
+  duration_ms: 1410.6879
+  type: 'test'
+  ...
+# Reopening regression target: 127.0.0.1:5432/gradstudio_test; no manual seed
+# Subtest: S1 S4 chat fixed-clock routing and malformed URL identifier regressions
+    # Subtest: fixed APP_NOW routes to latest received message across accepted A/B, survives app recreation and ignores per-thread lengths
+    ok 1 - fixed APP_NOW routes to latest received message across accepted A/B, survives app recreation and ignores per-thread lengths
+      ---
+      duration_ms: 370.6525
+      type: 'test'
+      ...
+    # Subtest: positive controls retain seeded latest-timestamp fallback and open-thread routing priority
+    ok 2 - positive controls retain seeded latest-timestamp fallback and open-thread routing priority
+      ---
+      duration_ms: 189.8324
+      type: 'test'
+      ...
+    # Subtest: S1 malformed conversationId encoding returns field-specific 400 on detail and every mutation without writes
+    ok 3 - S1 malformed conversationId encoding returns field-specific 400 on detail and every mutation without writes
+      ---
+      duration_ms: 230.0859
+      type: 'test'
+      ...
+    # Subtest: S1 malformed proposalId encoding returns proposalId 400 even before resource lookup and preserves state
+    ok 4 - S1 malformed proposalId encoding returns proposalId 400 even before resource lookup and preserves state
+      ---
+      duration_ms: 190.1177
+      type: 'test'
+      ...
+    # Subtest: both broken IDs report one error per field; authentication still precedes decoding failures
+    ok 5 - both broken IDs report one error per field; authentication still precedes decoding failures
+      ---
+      duration_ms: 132.5983
+      type: 'test'
+      ...
+    # Subtest: valid percent encoding still resolves IDs, nonexistent decoded IDs return 404 and genuine server faults remain safe 500
+    ok 6 - valid percent encoding still resolves IDs, nonexistent decoded IDs return 404 and genuine server faults remain safe 500
+      ---
+      duration_ms: 199.1858
+      type: 'test'
+      ...
+    1..6
+ok 12 - S1 S4 chat fixed-clock routing and malformed URL identifier regressions
+  ---
+  duration_ms: 1645.635
+  type: 'test'
+  ...
+# Chat routing/encoding regression target: 127.0.0.1:5432/gradstudio_test; self-contained fixtures
+# Subtest: chat business clock configuration accepts explicit offsets and refuses ambiguous/invalid instants
+ok 13 - chat business clock configuration accepts explicit offsets and refuses ambiguous/invalid instants
+  ---
+  duration_ms: 1.818
+  type: 'test'
+  ...
+# Subtest: R1 S1 S4 chat contract with real HTTP and concurrent PostgreSQL transactions
+    # Subtest: routing prioritizes open unbooked threads, preserves inquiry snapshots and uses latest noncompleted message
+    ok 1 - routing prioritizes open unbooked threads, preserves inquiry snapshots and uses latest noncompleted message
+      ---
+      duration_ms: 210.9695
+      type: 'test'
+      ...
+    # Subtest: list/filter/detail shapes, chronological order and Admin reply state with trusted identity
+    ok 2 - list/filter/detail shapes, chronological order and Admin reply state with trusted identity
+      ---
+      duration_ms: 198.8313
+      type: 'test'
+      ...
+    # Subtest: R1 conflict refusal is atomic, valid afternoon card persists and accepts without booking side effects
+    ok 3 - R1 conflict refusal is atomic, valid afternoon card persists and accepts without booking side effects
+      ---
+      duration_ms: 192.4287
+      type: 'test'
+      ...
+    # Subtest: superseding accepted/pending proposals, rejection comments and repeated/stale response guards
+    ok 4 - superseding accepted/pending proposals, rejection comments and repeated/stale response guards
+      ---
+      duration_ms: 282.4473
+      type: 'test'
+      ...
+    # Subtest: S4 every route protects ownership, role and active verified JWT with successful controls
+    ok 5 - S4 every route protects ownership, role and active verified JWT with successful controls
+      ---
+      duration_ms: 319.1498
+      type: 'test'
+      ...
+    # Subtest: S1 parameterized IDs, text and filters never broaden ownership or cause 500
+    ok 6 - S1 parameterized IDs, text and filters never broaden ownership or cause 500
+      ---
+      duration_ms: 278.316
+      type: 'test'
+      ...
+    # Subtest: body/path/query validation, unknown fields and missing resources leave state unchanged
+    ok 7 - body/path/query validation, unknown fields and missing resources leave state unchanged
+      ---
+      duration_ms: 327.2039
+      type: 'test'
+      ...
+    # Subtest: structured class inquiry bounds, fixed-package defaults and optional makeup proposals
+    ok 8 - structured class inquiry bounds, fixed-package defaults and optional makeup proposals
+      ---
+      duration_ms: 174.7142
+      type: 'test'
+      ...
+    # Subtest: concurrent starts/messages/proposals/responses serialize with one active proposal and atomic history
+    ok 9 - concurrent starts/messages/proposals/responses serialize with one active proposal and atomic history
+      ---
+      duration_ms: 311.6524
+      type: 'test'
+      ...
+    # Subtest: database failure during message insert rolls back routing/proposal supersession and counter changes
+    ok 10 - database failure during message insert rolls back routing/proposal supersession and counter changes
+      ---
+      duration_ms: 191.898
+      type: 'test'
+      ...
+    1..10
+ok 14 - R1 S1 S4 chat contract with real HTTP and concurrent PostgreSQL transactions
+  ---
+  duration_ms: 3036.4035
+  type: 'test'
+  ...
+# Dedicated chat target: 127.0.0.1:5432/gradstudio_test; independent committed fixtures for multi-connection races
+# Subtest: PORT validates integer range and configuration can be injected without local .env
+ok 15 - PORT validates integer range and configuration can be injected without local .env
+  ---
+  duration_ms: 1.1507
+  type: 'test'
+  ...
+# Subtest: DATABASE_URL is required and must be a PostgreSQL URL
+ok 16 - DATABASE_URL is required and must be a PostgreSQL URL
+  ---
+  duration_ms: 0.2055
+  type: 'test'
+  ...
+# Subtest: external values including empty JWT_SECRET override .env; disabled loading never restores a secret
+ok 17 - external values including empty JWT_SECRET override .env; disabled loading never restores a secret
+  ---
+  duration_ms: 7.993
+  type: 'test'
+  ...
+# Subtest: test database uses explicit grading URL verbatim regardless of its database name
+ok 18 - test database uses explicit grading URL verbatim regardless of its database name
+  ---
+  duration_ms: 0.6017
+  type: 'test'
+  ...
+# Subtest: local test database remains separate from the configured development database
+ok 19 - local test database remains separate from the configured development database
+  ---
+  duration_ms: 0.117
+  type: 'test'
+  ...
+# Subtest: an explicitly empty database URL fails instead of falling back to development
+ok 20 - an explicitly empty database URL fails instead of falling back to development
+  ---
+  duration_ms: 0.1906
+  type: 'test'
+  ...
+# Subtest: R6 final delivery through Express and PostgreSQL
+    # Subtest: R6 Admin attaches a link and note without completing the booking or chat, then editing locks
+    ok 1 - R6 Admin attaches a link and note without completing the booking or chat, then editing locks
+      ---
+      duration_ms: 108.1427
+      type: 'test'
+      ...
+    # Subtest: R6 Admin booking GET exposes completed, incomplete and absent editing tasks
+    ok 2 - R6 Admin booking GET exposes completed, incomplete and absent editing tasks
+      ---
+      duration_ms: 180.3717
+      type: 'test'
+      ...
+    # Subtest: R6 rejects both actions when capture exists but was not applied
+    ok 3 - R6 rejects both actions when capture exists but was not applied
+      ---
+      duration_ms: 147.9982
+      type: 'test'
+      ...
+    # Subtest: R6 a pending checkout session is insufficient for either delivery action
+    ok 4 - R6 a pending checkout session is insufficient for either delivery action
+      ---
+      duration_ms: 175.5073
+      type: 'test'
+      ...
+    # Subtest: R6 rejects incomplete editing, missing delivery link and invalid booking status
+    ok 5 - R6 rejects incomplete editing, missing delivery link and invalid booking status
+      ---
+      duration_ms: 187.7746
+      type: 'test'
+      ...
+    # Subtest: R6 validates every invalid field and preserves saved URL, note and timestamp
+    ok 6 - R6 validates every invalid field and preserves saved URL, note and timestamp
+      ---
+      duration_ms: 223.4499
+      type: 'test'
+      ...
+    # Subtest: R6 authenticates both routes, checks role and ownership, and returns 404 for missing bookings
+    ok 7 - R6 authenticates both routes, checks role and ownership, and returns 404 for missing bookings
+      ---
+      duration_ms: 182.775
+      type: 'test'
+      ...
+    # Subtest: R6 Linh confirms once, with atomic booking and conversation timestamps and no body overrides
+    ok 8 - R6 Linh confirms once, with atomic booking and conversation timestamps and no body overrides
+      ---
+      duration_ms: 156.4496
+      type: 'test'
+      ...
+    # Subtest: R6 conversation write failure rolls back the booking write
+    ok 9 - R6 conversation write failure rolls back the booking write
+      ---
+      duration_ms: 134.6501
+      type: 'test'
+      ...
+    # Subtest: R6 two simultaneous confirmations can only complete the booking once
+    ok 10 - R6 two simultaneous confirmations can only complete the booking once
+      ---
+      duration_ms: 140.0315
+      type: 'test'
+      ...
+    # Subtest: R6 concurrent delivery and editing reversion leave consistent state
+    ok 11 - R6 concurrent delivery and editing reversion leave consistent state
+      ---
+      duration_ms: 122.594
+      type: 'test'
+      ...
+    1..11
+ok 21 - R6 final delivery through Express and PostgreSQL
+  ---
+  duration_ms: 2340.7342
+  type: 'test'
+  ...
+# Subtest: unknown API route returns the canonical 404 envelope
+ok 22 - unknown API route returns the canonical 404 envelope
+  ---
+  duration_ms: 22.5849
+  type: 'test'
+  ...
+# Subtest: JSON parser accepts valid input and rejects malformed JSON over HTTP
+ok 23 - JSON parser accepts valid input and rejects malformed JSON over HTTP
+  ---
+  duration_ms: 14.4519
+  type: 'test'
+  ...
+# Subtest: unexpected async errors return safe 500 without internal details
+ok 24 - unexpected async errors return safe 500 without internal details
+  ---
+  duration_ms: 3.2684
+  type: 'test'
+  ...
+# Subtest: JSON body limit returns a validation envelope over HTTP
+ok 25 - JSON body limit returns a validation envelope over HTTP
+  ---
+  duration_ms: 3.9397
+  type: 'test'
+  ...
+# Subtest: production app exposes no test routes or CORS origin
+ok 26 - production app exposes no test routes or CORS origin
+  ---
+  duration_ms: 2.675
+  type: 'test'
+  ...
+# Subtest: real PostgreSQL startup binds all interfaces and stop closes HTTP and pool
+ok 27 - real PostgreSQL startup binds all interfaces and stop closes HTTP and pool
+  ---
+  duration_ms: 53.1199
+  type: 'test'
+  ...
+# Subtest: unreachable local PostgreSQL fails startup promptly with a safe diagnostic
+ok 28 - unreachable local PostgreSQL fails startup promptly with a safe diagnostic
+  ---
+  duration_ms: 5.7467
+  type: 'test'
+  ...
+# Subtest: R4 R8 S1 S4 authenticated callback settlement on real PostgreSQL (local returns only)
+    # Subtest: R4 R8 valid deposit confirms exact segments, jobs and DB-configured earliest reminder; allowlisted response
+    ok 1 - R4 R8 valid deposit confirms exact segments, jobs and DB-configured earliest reminder; allowlisted response
+      ---
+      duration_ms: 236.041
+      type: 'test'
+      ...
+    # Subtest: R4 R8 replay after expiry, changed APP_NOW and app/pool recreation and concurrent identical requests applies once
+    ok 2 - R4 R8 replay after expiry, changed APP_NOW and app/pool recreation and concurrent identical requests applies once
+      ---
+      duration_ms: 247.7701
+      type: 'test'
+      ...
+    # Subtest: R4 two owners contend concurrently; loser retains paid deposit without resources and cannot recharge
+    ok 3 - R4 two owners contend concurrently; loser retains paid deposit without resources and cannot recharge
+      ---
+      duration_ms: 293.2554
+      type: 'test'
+      ...
+    # Subtest: R4 occupied after checkout retains applied deposit without assigning anything
+    ok 4 - R4 occupied after checkout retains applied deposit without assigning anything
+      ---
+      duration_ms: 179.3095
+      type: 'test'
+      ...
+    # Subtest: R4 R8 settings changes do not retroactively invalidate the existing booking hours
+    ok 5 - R4 R8 settings changes do not retroactively invalidate the existing booking hours
+      ---
+      duration_ms: 180.7425
+      type: 'test'
+      ...
+    # Subtest: R4 R8 resource check uses committed intervals after a demonstrated resource-lock wait
+    ok 6 - R4 R8 resource check uses committed intervals after a demonstrated resource-lock wait
+      ---
+      duration_ms: 194.3285
+      type: 'test'
+      ...
+    # Subtest: R8 processed conflicting canonical result and transaction reuse are bounded 409 without writes
+    ok 7 - R8 processed conflicting canonical result and transaction reuse are bounded 409 without writes
+      ---
+      duration_ms: 259.5571
+      type: 'test'
+      ...
+    # Subtest: S4 callback requires active owner Customer and authentic JWT before parsing
+    ok 8 - S4 callback requires active owner Customer and authentic JWT before parsing
+      ---
+      duration_ms: 366.9247
+      type: 'test'
+      ...
+    # Subtest: R8 raw parser rejects duplicate decoded keys, malformed percent/UTF8, route fields and oversized/invalid bodies
+    ok 9 - R8 raw parser rejects duplicate decoded keys, malformed percent/UTF8, route fields and oversized/invalid bodies
+      ---
+      duration_ms: 528.5291
+      type: 'test'
+      ...
+    # Subtest: R8 signature formats, weaker algorithm, required fields, optional formats and safe signature precedence
+    ok 10 - R8 signature formats, weaker algorithm, required fields, optional formats and safe signature precedence
+      ---
+      duration_ms: 609.9709
+      type: 'test'
+      ...
+    # Subtest: R8 preserve optional empties, extension Unicode +/%2B/%25 and canonical replay independent of wire order
+    ok 11 - R8 preserve optional empties, extension Unicode +/%2B/%25 and canonical replay independent of wire order
+      ---
+      duration_ms: 198.1156
+      type: 'test'
+      ...
+    # Subtest: R8 binding wrong merchant/reference/order refuses unchanged; verified amount mismatch audits once and blocks recharge
+    ok 12 - R8 binding wrong merchant/reference/order refuses unchanged; verified amount mismatch audits once and blocks recharge
+      ---
+      duration_ms: 305.6916
+      type: 'test'
+      ...
+    # Subtest: R8 codes 51/02 failure never settle booking
+    ok 13 - R8 codes 51/02 failure never settle booking
+      ---
+      duration_ms: 197.3227
+      type: 'test'
+      ...
+    # Subtest: R8 codes 24/02 cancel never settle booking
+    ok 14 - R8 codes 24/02 cancel never settle booking
+      ---
+      duration_ms: 205.3879
+      type: 'test'
+      ...
+    # Subtest: R8 codes 07/00 review never settle booking
+    ok 15 - R8 codes 07/00 review never settle booking
+      ---
+      duration_ms: 193.911
+      type: 'test'
+      ...
+    # Subtest: R8 codes 00/07 review never settle booking
+    ok 16 - R8 codes 00/07 review never settle booking
+      ---
+      duration_ms: 206.4932
+      type: 'test'
+      ...
+    # Subtest: R8 codes 00/04 review never settle booking
+    ok 17 - R8 codes 00/04 review never settle booking
+      ---
+      duration_ms: 199.1778
+      type: 'test'
+      ...
+    # Subtest: R8 codes 00/01 incomplete never settle booking
+    ok 18 - R8 codes 00/01 incomplete never settle booking
+      ---
+      duration_ms: 209.7444
+      type: 'test'
+      ...
+    # Subtest: R8 codes 00/02 incomplete never settle booking
+    ok 19 - R8 codes 00/02 incomplete never settle booking
+      ---
+      duration_ms: 213.2176
+      type: 'test'
+      ...
+    # Subtest: R8 codes 51/00 incomplete never settle booking
+    ok 20 - R8 codes 51/00 incomplete never settle booking
+      ---
+      duration_ms: 213.0405
+      type: 'test'
+      ...
+    # Subtest: R8 codes 00/00 zero never settle booking
+    ok 21 - R8 codes 00/00 zero never settle booking
+      ---
+      duration_ms: 210.9346
+      type: 'test'
+      ...
+    # Subtest: R8 captured-after-expiry preserves unapplied funds and stable replay
+    ok 22 - R8 captured-after-expiry preserves unapplied funds and stable replay
+      ---
+      duration_ms: 207.6546
+      type: 'test'
+      ...
+    # Subtest: R8 captured-for-cancelled-booking preserves unapplied funds and stable replay
+    ok 23 - R8 captured-for-cancelled-booking preserves unapplied funds and stable replay
+      ---
+      duration_ms: 223.0662
+      type: 'test'
+      ...
+    # Subtest: R8 captured-for-ineligible-phase preserves unapplied funds and stable replay
+    ok 24 - R8 captured-for-ineligible-phase preserves unapplied funds and stable replay
+      ---
+      duration_ms: 201.4655
+      type: 'test'
+      ...
+    # Subtest: R8 PO final capture received after expiry stays failed with unapplied evidence across app recreation
+    ok 25 - R8 PO final capture received after expiry stays failed with unapplied evidence across app recreation
+      ---
+      duration_ms: 225.8057
+      type: 'test'
+      ...
+    # Subtest: R8 expired definitive failure returns window refusal without changes or provider evidence
+    ok 26 - R8 expired definitive failure returns window refusal without changes or provider evidence
+      ---
+      duration_ms: 206.9971
+      type: 'test'
+      ...
+    # Subtest: R6 R8 final applies latest selection and leaves booking/tasks/resources/reminders intact
+    ok 27 - R6 R8 final applies latest selection and leaves booking/tasks/resources/reminders intact
+      ---
+      duration_ms: 205.7907
+      type: 'test'
+      ...
+    # Subtest: R6 R8 final ineligible latest selection goes to reconciliation
+    ok 28 - R6 R8 final ineligible latest selection goes to reconciliation
+      ---
+      duration_ms: 176.5339
+      type: 'test'
+      ...
+    # Subtest: R6 R8 final ineligible latest photography goes to reconciliation
+    ok 29 - R6 R8 final ineligible latest photography goes to reconciliation
+      ---
+      duration_ms: 159.5321
+      type: 'test'
+      ...
+    # Subtest: R6 R8 final ineligible latest deposit goes to reconciliation
+    ok 30 - R6 R8 final ineligible latest deposit goes to reconciliation
+      ---
+      duration_ms: 167.2237
+      type: 'test'
+      ...
+    # Subtest: R4 R8 forced payment_evidence failure rolls back entire settlement
+    ok 31 - R4 R8 forced payment_evidence failure rolls back entire settlement
+      ---
+      duration_ms: 213.4243
+      type: 'test'
+      ...
+    # Subtest: R4 R8 forced resource_intervals failure rolls back entire settlement
+    ok 32 - R4 R8 forced resource_intervals failure rolls back entire settlement
+      ---
+      duration_ms: 202.0809
+      type: 'test'
+      ...
+    # Subtest: R4 R8 forced staff_tasks failure rolls back entire settlement
+    ok 33 - R4 R8 forced staff_tasks failure rolls back entire settlement
+      ---
+      duration_ms: 223.8633
+      type: 'test'
+      ...
+    # Subtest: R4 R8 forced reminders failure rolls back entire settlement
+    ok 34 - R4 R8 forced reminders failure rolls back entire settlement
+      ---
+      duration_ms: 220.9611
+      type: 'test'
+      ...
+    # Subtest: R4 R8 forced bookings update rolls back entire settlement
+    ok 35 - R4 R8 forced bookings update rolls back entire settlement
+      ---
+      duration_ms: 207.4676
+      type: 'test'
+      ...
+    # Subtest: R4 R8 forced payment_sessions update rolls back entire settlement
+    ok 36 - R4 R8 forced payment_sessions update rolls back entire settlement
+      ---
+      duration_ms: 213.7968
+      type: 'test'
+      ...
+    1..36
+ok 29 - R4 R8 S1 S4 authenticated callback settlement on real PostgreSQL (local returns only)
+  ---
+  duration_ms: 8952.8159
+  type: 'test'
+  ...
+# Subtest: R3 R8 S1 S4 checkout and lookup on isolated PostgreSQL (local signatures, no sandbox capture)
+    # Subtest: R3 R8 deposit snapshots, complete URL/checksum, true IP and exact response allowlists without business effects
+    ok 1 - R3 R8 deposit snapshots, complete URL/checksum, true IP and exact response allowlists without business effects
+      ---
+      duration_ms: 159.7983
+      type: 'test'
+      ...
+    # Subtest: R8 canonical encoding vector preserves Vietnamese, space, plus, percent and encodeURIComponent punctuation
+    ok 2 - R8 canonical encoding vector preserves Vietnamese, space, plus, percent and encodeURIComponent punctuation
+      ---
+      duration_ms: 106.0784
+      type: 'test'
+      ...
+    # Subtest: R3 R8 final requires applied deposit, photography complete, valid saved selection; success charges snapshot balance
+    ok 3 - R3 R8 final requires applied deposit, photography complete, valid saved selection; success charges snapshot balance
+      ---
+      duration_ms: 280.3006
+      type: 'test'
+      ...
+    # Subtest: S4 checkout and GET enforce active owner Customer and Admin read only with successful controls
+    ok 4 - S4 checkout and GET enforce active owner Customer and Admin read only with successful controls
+      ---
+      duration_ms: 213.931
+      type: 'test'
+      ...
+    # Subtest: S1 body/path validation, malformed encoding, query forgery and injection remain bounded with positive controls
+    ok 5 - S1 body/path validation, malformed encoding, query forgery and injection remain bounded with positive controls
+      ---
+      duration_ms: 822.9919
+      type: 'test'
+      ...
+    # Subtest: R8 absent or invalid gateway config fails safely without disrupting catalog or creating sessions
+    ok 6 - R8 absent or invalid gateway config fails safely without disrupting catalog or creating sessions
+      ---
+      duration_ms: 385.7253
+      type: 'test'
+      ...
+    # Subtest: R8 wire overflow is refused before insert; largest supported amount stays exact
+    ok 7 - R8 wire overflow is refused before insert; largest supported amount stays exact
+      ---
+      duration_ms: 136.1645
+      type: 'test'
+      ...
+    # Subtest: R8 APP_NOW past/future and app recreation cannot extend real payment deadlines
+    ok 8 - R8 APP_NOW past/future and app recreation cannot extend real payment deadlines
+      ---
+      duration_ms: 120.9725
+      type: 'test'
+      ...
+    # Subtest: R8 unexpired pending blocks another attempt across phases without new row; timeout retains history and new reference
+    ok 9 - R8 unexpired pending blocks another attempt across phases without new row; timeout retains history and new reference
+      ---
+      duration_ms: 199.1902
+      type: 'test'
+      ...
+    # Subtest: R8 concurrent checkouts serialize into exactly one 201 and one pending 409, never 500
+    ok 10 - R8 concurrent checkouts serialize into exactly one 201 and one pending 409, never 500
+      ---
+      duration_ms: 108.0726
+      type: 'test'
+      ...
+    # Subtest: R3 R8 applied paid phases, held deposits, session/evidence review risks block recharge; status alone is not paid
+    ok 11 - R3 R8 applied paid phases, held deposits, session/evidence review risks block recharge; status alone is not paid
+      ---
+      duration_ms: 249.4839
+      type: 'test'
+      ...
+    # Subtest: R8 processed/reconciliation sessions survive expiry and pool/app recreation without money or gateway-result changes
+    ok 12 - R8 processed/reconciliation sessions survive expiry and pool/app recreation without money or gateway-result changes
+      ---
+      duration_ms: 149.7991
+      type: 'test'
+      ...
+    # Subtest: R8 discovery prioritizes active attempt over processed attempt with tied timestamps
+    ok 13 - R8 discovery prioritizes active attempt over processed attempt with tied timestamps
+      ---
+      duration_ms: 140.5107
+      type: 'test'
+      ...
+    # Subtest: R8 S4 resume deposit/final persists exact URL and timestamps across repeated reads and new pool
+    ok 14 - R8 S4 resume deposit/final persists exact URL and timestamps across repeated reads and new pool
+      ---
+      duration_ms: 458.2381
+      type: 'test'
+      ...
+    # Subtest: R8 resume handles empty, expired, processed, legacy and held deposit without replacing attempts
+    ok 15 - R8 resume handles empty, expired, processed, legacy and held deposit without replacing attempts
+      ---
+      duration_ms: 361.1469
+      type: 'test'
+      ...
+    # Subtest: R8 pending reconciliation and changed booking eligibility suppress continuation
+    ok 16 - R8 pending reconciliation and changed booking eligibility suppress continuation
+      ---
+      duration_ms: 110.7004
+      type: 'test'
+      ...
+    # Subtest: R8 insert/update forced failures roll back expiry retirement and insert together, then recover
+    ok 17 - R8 insert/update forced failures roll back expiry retirement and insert together, then recover
+      ---
+      duration_ms: 190.5659
+      type: 'test'
+      ...
+    # Subtest: R8 eligibility is reread after waiting for booking lock; a new paid phase cannot be charged
+    ok 18 - R8 eligibility is reread after waiting for booking lock; a new paid phase cannot be charged
+      ---
+      duration_ms: 113.7813
+      type: 'test'
+      ...
+    1..18
+ok 30 - R3 R8 S1 S4 checkout and lookup on isolated PostgreSQL (local signatures, no sandbox capture)
+  ---
+  duration_ms: 4739.5812
+  type: 'test'
+  ...
+# Subtest: R5 photo selection through HTTP on isolated PostgreSQL
+    # Subtest: R5 booking detail reports photography completion independently of selection and payment
+    ok 1 - R5 booking detail reports photography completion independently of selection and payment
+      ---
+      duration_ms: 125.813
+      type: 'test'
+      ...
+    # Subtest: R5 saves and replaces in request order, updates GET and enables checkout from persisted selection
+    ok 2 - R5 saves and replaces in request order, updates GET and enables checkout from persisted selection
+      ---
+      duration_ms: 192.6618
+      type: 'test'
+      ...
+    # Subtest: R5 uses the booking limit and rejects invalid, duplicate and foreign photo IDs without changes
+    ok 3 - R5 uses the booking limit and rejects invalid, duplicate and foreign photo IDs without changes
+      ---
+      duration_ms: 183.7781
+      type: 'test'
+      ...
+    # Subtest: R5 requires an authenticated active customer who owns the booking
+    ok 4 - R5 requires an authenticated active customer who owns the booking
+      ---
+      duration_ms: 133.5271
+      type: 'test'
+      ...
+    # Subtest: R5 rejects wrong booking and photography states, and preserves the fully paid GS-1025 selection
+    ok 5 - R5 rejects wrong booking and photography states, and preserves the fully paid GS-1025 selection
+      ---
+      duration_ms: 169.8941
+      type: 'test'
+      ...
+    # Subtest: R5 ignores a late locally verified capture that settlement did not apply
+    ok 6 - R5 ignores a late locally verified capture that settlement did not apply
+      ---
+      duration_ms: 151.1554
+      type: 'test'
+      ...
+    # Subtest: R5 rolls back the deletion and partial insert when writing the second row fails
+    ok 7 - R5 rolls back the deletion and partial insert when writing the second row fails
+      ---
+      duration_ms: 121.3108
+      type: 'test'
+      ...
+    # Subtest: R5 serializes concurrent selection and settlement with selection first
+    ok 8 - R5 serializes concurrent selection and settlement with selection first
+      ---
+      duration_ms: 196.2682
+      type: 'test'
+      ...
+    # Subtest: R5 serializes concurrent selection and settlement with settlement first
+    ok 9 - R5 serializes concurrent selection and settlement with settlement first
+      ---
+      duration_ms: 184.6914
+      type: 'test'
+      ...
+    1..9
+ok 31 - R5 photo selection through HTTP on isolated PostgreSQL
+  ---
+  duration_ms: 1780.5025
+  type: 'test'
+  ...
+# Subtest: R6 S1 S4 S5 protected preview reads and G8 integration
+    # Subtest: S4 S5 each allowed reader receives exact uploaded and seeded bytes, private headers and no public bypass
+    ok 1 - S4 S5 each allowed reader receives exact uploaded and seeded bytes, private headers and no public bypass
+      ---
+      duration_ms: 264.0584
+      type: 'test'
+      ...
+    # Subtest: S1 S4 wrong role/ownership, tokens, cross-booking IDs and malformed paths are denied
+    ok 2 - S1 S4 wrong role/ownership, tokens, cross-booking IDs and malformed paths are denied
+      ---
+      duration_ms: 205.0013
+      type: 'test'
+      ...
+    # Subtest: S4 S5 storage and metadata survive app/pool recreation without reseeding
+    ok 3 - S4 S5 storage and metadata survive app/pool recreation without reseeding
+      ---
+      duration_ms: 147.4262
+      type: 'test'
+      ...
+    # Subtest: R6 concurrent checkout and task regression cannot both succeed
+    ok 4 - R6 concurrent checkout and task regression cannot both succeed
+      ---
+      duration_ms: 132.7014
+      type: 'test'
+      ...
+    # Subtest: R6 signed final settlement and completed task regression serialize with preserved eligibility
+    ok 5 - R6 signed final settlement and completed task regression serialize with preserved eligibility
+      ---
+      duration_ms: 146.3754
+      type: 'test'
+      ...
+    # Subtest: S5 ten accepted files and concurrent batches retain full gallery
+    ok 6 - S5 ten accepted files and concurrent batches retain full gallery
+      ---
+      duration_ms: 147.0482
+      type: 'test'
+      ...
+    1..6
+ok 32 - R6 S1 S4 S5 protected preview reads and G8 integration
+  ---
+  duration_ms: 1609.2764
+  type: 'test'
+  ...
+# Subtest: R6 S1 S4 S5 slow preview upload and encoded-path regressions
+    # Subtest: R6 S5 slow file reception does not block final payment callback or force reconciliation
+    ok 1 - R6 S5 slow file reception does not block final payment callback or force reconciliation
+      ---
+      duration_ms: 199.4668
+      type: 'test'
+      ...
+    # Subtest: S4 S5 authorization/state changes during reception are rechecked and clean the batch
+    ok 2 - S4 S5 authorization/state changes during reception are rechecked and clean the batch
+      ---
+      duration_ms: 390.7938
+      type: 'test'
+      ...
+    # Subtest: S1 malformed booking/photo URL segments report each actual field, with auth-first and success controls
+    ok 3 - S1 malformed booking/photo URL segments report each actual field, with auth-first and success controls
+      ---
+      duration_ms: 151.4032
+      type: 'test'
+      ...
+    1..3
+ok 33 - R6 S1 S4 S5 slow preview upload and encoded-path regressions
+  ---
+  duration_ms: 1306.002
+  type: 'test'
+  ...
+# Subtest: S1 S4 S5 real preview upload batches on PostgreSQL
+    # Subtest: S5 PNG/JPEG/WebP bytes persist with safe generated paths and incremental galleries
+    ok 1 - S5 PNG/JPEG/WebP bytes persist with safe generated paths and incremental galleries
+      ---
+      duration_ms: 168.1258
+      type: 'test'
+      ...
+    # Subtest: S5 invalid batches leave existing files and metadata untouched
+    ok 2 - S5 invalid batches leave existing files and metadata untouched
+      ---
+      duration_ms: 284.3498
+      type: 'test'
+      ...
+    # Subtest: S4 authorization and booking state are checked before upload storage
+    ok 3 - S4 authorization and booking state are checked before upload storage
+      ---
+      duration_ms: 233.5558
+      type: 'test'
+      ...
+    # Subtest: S5 multipart truncation and DB failure roll back full batches and clean disk
+    ok 4 - S5 multipart truncation and DB failure roll back full batches and clean disk
+      ---
+      duration_ms: 191.5736
+      type: 'test'
+      ...
+    1..4
+ok 34 - S1 S4 S5 real preview upload batches on PostgreSQL
+  ---
+  duration_ms: 1441.4709
+  type: 'test'
+  ...
+# Subtest: R9 SMTP configuration is lazy, safe and supports optional authentication
+ok 35 - R9 SMTP configuration is lazy, safe and supports optional authentication
+  ---
+  duration_ms: 1.7855
+  type: 'test'
+  ...
+# Subtest: R9 separate commands use real SMTP, concurrent claim, refusal, retry and cleanup
+ok 36 - R9 separate commands use real SMTP, concurrent claim, refusal, retry and cleanup
+  ---
+  duration_ms: 5451.4415
+  type: 'test'
+  ...
+# Subtest: R9/R7 slow SMTP returns retryable contention for booking mutations
+    # Subtest: R9/R7 cancel during 4.2-second SMTP rolls back and retries safely
+    ok 1 - R9/R7 cancel during 4.2-second SMTP rolls back and retries safely
+      ---
+      duration_ms: 4370.4743
+      type: 'test'
+      ...
+    # Subtest: R9/R7 reschedule during 4.2-second SMTP rolls back and retries safely
+    ok 2 - R9/R7 reschedule during 4.2-second SMTP rolls back and retries safely
+      ---
+      duration_ms: 4372.5144
+      type: 'test'
+      ...
+    1..2
+ok 37 - R9/R7 slow SMTP returns retryable contention for booking mutations
+  ---
+  duration_ms: 9323.5109
+  type: 'test'
+  ...
+# cancel: HTTP 503 after 2012ms
+# reschedule: HTTP 503 after 2023ms
+# Subtest: R9/S4 reminder API, delivery and R7 history
+    # Subtest: S4 roles, ownership, scalar filters, inactive accounts and contract fields
+    ok 1 - S4 roles, ownership, scalar filters, inactive accounts and contract fields
+      ---
+      duration_ms: 168.2003
+      type: 'test'
+      ...
+    # Subtest: R9 due boundary, stored content, repeat and concurrent runners
+    ok 2 - R9 due boundary, stored content, repeat and concurrent runners
+      ---
+      duration_ms: 243.0871
+      type: 'test'
+      ...
+    # Subtest: R9 failure retries only next invocation and cancellation prevents retry
+    ok 3 - R9 failure retries only next invocation and cancellation prevents retry
+      ---
+      duration_ms: 264.2403
+      type: 'test'
+      ...
+    # Subtest: R9 reschedule preserves sent history and sends the new occurrence separately
+    ok 4 - R9 reschedule preserves sent history and sends the new occurrence separately
+      ---
+      duration_ms: 169.0865
+      type: 'test'
+      ...
+    # Subtest: R9 owner lock serializes cancellation with SMTP and unknown attempts block blind retries
+    ok 5 - R9 owner lock serializes cancellation with SMTP and unknown attempts block blind retries
+      ---
+      duration_ms: 237.6982
+      type: 'test'
+      ...
+    # Subtest: R9 skips account-only/unpaid occurrences and settings never recalculate a saved due time
+    ok 6 - R9 skips account-only/unpaid occurrences and settings never recalculate a saved due time
+      ---
+      duration_ms: 130.0459
+      type: 'test'
+      ...
+    # Subtest: R9 reschedule waits for SMTP and retains the old sent occurrence
+    ok 7 - R9 reschedule waits for SMTP and retains the old sent occurrence
+      ---
+      duration_ms: 138.7732
+      type: 'test'
+      ...
+    # Subtest: R9 database failure after SMTP preserves durable unknown and releases runner locks
+    ok 8 - R9 database failure after SMTP preserves durable unknown and releases runner locks
+      ---
+      duration_ms: 129.0787
+      type: 'test'
+      ...
+    1..8
+ok 38 - R9/S4 reminder API, delivery and R7 history
+  ---
+  duration_ms: 2089.2245
+  type: 'test'
+  ...
+# Subtest: R1 schedule HTTP contract on isolated PostgreSQL with rollback-only fixtures
+    # Subtest: R1 Mai at 09:00 and contract example 1 name the busy interval and include the afternoon alternative
+    ok 1 - R1 Mai at 09:00 and contract example 1 name the busy interval and include the afternoon alternative
+      ---
+      duration_ms: 77.5836
+      type: 'test'
+      ...
+    # Subtest: R1 availability matches the check, clips and merges busy intervals for free time
+    ok 2 - R1 availability matches the check, clips and merges busy intervals for free time
+      ---
+      duration_ms: 12.9016
+      type: 'test'
+      ...
+    # Subtest: R1 separate photographer and room clashes, adjacency, optional makeup and no alternatives
+    ok 3 - R1 separate photographer and room clashes, adjacency, optional makeup and no alternatives
+      ---
+      duration_ms: 30.1194
+      type: 'test'
+      ...
+    # Subtest: R1 confirmed booking intervals block, waiting/cancelled do not; exclusion affects only its booking
+    ok 4 - R1 confirmed booking intervals block, waiting/cancelled do not; exclusion affects only its booking
+      ---
+      duration_ms: 34.556
+      type: 'test'
+      ...
+    # Subtest: R1 operating hours come from weekday/weekend settings, boundary inclusive; past/same-day permitted
+    ok 5 - R1 operating hours come from weekday/weekend settings, boundary inclusive; past/same-day permitted
+      ---
+      duration_ms: 55.6958
+      type: 'test'
+      ...
+    # Subtest: R1 malformed dates/times, required fields, nested types and unknown resources are validated
+    ok 6 - R1 malformed dates/times, required fields, nested types and unknown resources are validated
+      ---
+      duration_ms: 115.7351
+      type: 'test'
+      ...
+    # Subtest: R1 availability rejects missing, repeated and structured date queries with positive control
+    ok 7 - R1 availability rejects missing, repeated and structured date queries with positive control
+      ---
+      duration_ms: 24.7663
+      type: 'test'
+      ...
+    # Subtest: S4 schedule endpoints require active Admin authentication, with success controls
+    ok 8 - S4 schedule endpoints require active Admin authentication, with success controls
+      ---
+      duration_ms: 41.4963
+      type: 'test'
+      ...
+    # Subtest: S1 schedule injection-like values neither widen results nor mutate any table; reads are side-effect free
+    ok 9 - S1 schedule injection-like values neither widen results nor mutate any table; reads are side-effect free
+      ---
+      duration_ms: 112.4593
+      type: 'test'
+      ...
+    1..9
+ok 39 - R1 schedule HTTP contract on isolated PostgreSQL with rollback-only fixtures
+  ---
+  duration_ms: 907.4216
+  type: 'test'
+  ...
+# Dedicated schedule target: 127.0.0.1:5432/gradstudio_test; rollback-only fixtures
+# Subtest: database schema and deterministic seed integration
+    # Subtest: creates all application tables from an empty application schema
+    ok 1 - creates all application tables from an empty application schema
+      ---
+      duration_ms: 251.5222
+      type: 'test'
+      ...
+    # Subtest: fixtures match independent contract examples and passwords are bcrypt hashes
+    ok 2 - fixtures match independent contract examples and passwords are bcrypt hashes
+      ---
+      duration_ms: 871.5006
+      type: 'test'
+      ...
+    # Subtest: rejects broken relationships, nullable CHECK bypasses, duplicate payments and invalid metadata
+    ok 3 - rejects broken relationships, nullable CHECK bypasses, duplicate payments and invalid metadata
+      ---
+      duration_ms: 22.5515
+      type: 'test'
+      ...
+    # Subtest: repeated seed removes application mutations and restores identical rows and bytes without deleting unrelated data
+    ok 4 - repeated seed removes application mutations and restores identical rows and bytes without deleting unrelated data
+      ---
+      duration_ms: 263.8437
+      type: 'test'
+      ...
+    # Subtest: unsafe existing storage and missing assets fail before replacing database state
+    ok 5 - unsafe existing storage and missing assets fail before replacing database state
+      ---
+      duration_ms: 126.5391
+      type: 'test'
+      ...
+    # Subtest: external foreign keys stop reset atomically instead of cascading into unrelated tables
+    ok 6 - external foreign keys stop reset atomically instead of cascading into unrelated tables
+      ---
+      duration_ms: 128.176
+      type: 'test'
+      ...
+    # Subtest: payment session binding and database uniqueness preserve nonterminal evidence without double application
+    ok 7 - payment session binding and database uniqueness preserve nonterminal evidence without double application
+      ---
+      duration_ms: 10.0328
+      type: 'test'
+      ...
+    1..7
+ok 40 - database schema and deterministic seed integration
+  ---
+  duration_ms: 1717.8288
+  type: 'test'
+  ...
+# Dedicated test target: 127.0.0.1:5432/gradstudio_test
+# Subtest: R6 S1 S4 staff tasks on isolated PostgreSQL
+    # Subtest: R6 S4 list includes locked editing with exact dates, nulls and assignee scope
+    ok 1 - R6 S4 list includes locked editing with exact dates, nulls and assignee scope
+      ---
+      duration_ms: 146.9282
+      type: 'test'
+      ...
+    # Subtest: S1 S4 invalid filters, paths, bodies and authentication cannot mutate tasks
+    ok 2 - S1 S4 invalid filters, paths, bodies and authentication cannot mutate tasks
+      ---
+      duration_ms: 188.9536
+      type: 'test'
+      ...
+    # Subtest: R6 S4 forward/backward changes, protected identities and booking stays confirmed
+    ok 3 - R6 S4 forward/backward changes, protected identities and booking stays confirmed
+      ---
+      duration_ms: 156.2629
+      type: 'test'
+      ...
+    # Subtest: R6 each permanent task lock and editing prerequisites
+    ok 4 - R6 each permanent task lock and editing prerequisites
+      ---
+      duration_ms: 185.8448
+      type: 'test'
+      ...
+    # Subtest: R6 pending final payment blocks both completed jobs only while unexpired
+    ok 5 - R6 pending final payment blocks both completed jobs only while unexpired
+      ---
+      duration_ms: 181.1453
+      type: 'test'
+      ...
+    1..5
+ok 41 - R6 S1 S4 staff tasks on isolated PostgreSQL
+  ---
+  duration_ms: 1363.755
+  type: 'test'
+  ...
+# Subtest: S2 startup requires JWT_SECRET, with a working PostgreSQL and HTTP control
+ok 42 - S2 startup requires JWT_SECRET, with a working PostgreSQL and HTTP control
+  ---
+  duration_ms: 1004.3501
+  type: 'test'
+  ...
+1..42
+# tests 230
+# suites 0
+# pass 230
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 73292.0941
+EXIT CODE: 0
+Finished: 2026-12-30T19:48:10.8216252+07:00
+
+COMMAND: npm.cmd --prefix client run build
+Started: 2026-12-30T19:48:10.8301808+07:00
+
+> client@0.0.0 build
+> vite build
+
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 75 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.75 kB │ gzip:   0.36 kB
+dist/assets/index-C1ONtMdY.css   46.82 kB │ gzip:   9.52 kB
+dist/assets/index-_pHoUZ7U.js   387.91 kB │ gzip: 115.33 kB
+
+✓ built in 326ms
+EXIT CODE: 0
+Finished: 2026-12-30T19:48:12.2481843+07:00
+
+Completed: 2026-12-30T19:48:12.2567831+07:00
+
+Post-run verification: tracked build output restored; git status --short contains only ?? checks/gates-final.txt.
+All 3 setup commands and all 5 gate commands exited 0. Frontend 20/20; backend 230/230; no failures/skips/todos.
+No source, tests, configuration, documentation, commits or tags changed. Dependency installs remain ignored.
