@@ -1,5 +1,7 @@
 # GradStudio — PA#5 Harness and AI dossier
 
+Hồ sơ theo bảy mục PA#5. Timeline và incidents là bằng chứng lịch sử được giữ để đối chiếu Git; các đoạn còn thiếu bằng chứng được ghi rõ. Hướng dẫn hiện tại nằm trong FRONTEND.md/BACKEND.md.
+
 ## 1. Team
 
 | Full name | Student ID | Parts worked on |
@@ -22,7 +24,7 @@ Commands run from the repository root. Use `npm.cmd` in PowerShell, or `npm` on 
 
 [CI configuration](.github/workflows/ci.yml), added in `79abe2a`, runs these commands on push and pull request, with manual dispatch available, Node 22 and disposable PostgreSQL 17. No pre-commit hook, backend lint or type checker is configured. CI history and [Actions screenshot](checks/ci-runs.png) cover PA#5 only, not multiple milestones.
 
-**Gate exceptions:** `b01b8e0` added two reasoned ESLint suppressions in `AuthContext.jsx`: restoring browser session state on mount (`react-hooks/set-state-in-effect`) and exporting the auth hook beside its provider (`react-refresh/only-export-components`). Commit `a0ae895` relaxed the test database-name suffix guard to accept an explicitly supplied grading URL; disposable database selection is therefore a human responsibility. These exceptions can be inspected in the named commits. Formatter scope is defined by `.prettierignore` and `.prettierrc.json`; `ad0ef7d` applies Prettier formatting. SQL has no configured Prettier parser.
+**Gate exceptions:** `b01b8e0` added two reasoned ESLint suppressions in `AuthContext.jsx`: restoring browser session state on mount (`react-hooks/set-state-in-effect`) and exporting the auth hook beside its provider (`react-refresh/only-export-components`). Commit `a0ae895` relaxed the test database-name suffix guard to accept an explicitly supplied grading URL; disposable database selection is therefore a human responsibility. These exceptions can be inspected in the named commits. Formatter scope is defined by `.prettierignore` and `.prettierrc.json`; `ad0ef7d` applies Prettier formatting. SQL has no configured Prettier parser. ZIP-only commits `e22ff64` → `9ce30a9` → `7ebb41c` split work after implementation, as the earlier dossier notes acknowledged; their ordering is not evidence that a red-test commit preceded implementation.
 
 ## 3. How to run them
 
@@ -65,7 +67,11 @@ npm.cmd --prefix client run build
 
 Each command must exit 0. Tests prepare schema/fixtures; no manual seed or running application is required. Some tests reset data: use only the selected disposable database and run no concurrent backend suites against it. Manual setup and application verification are in [BACKEND.md](BACKEND.md) and [FRONTEND.md](FRONTEND.md).
 
-**Preparation check:** a clean-copy run at `a1348bf`, Node 22.24.0 / npm 10.9.9, reported all five commands exiting 0; frontend 20/20 and backend 230/230, no failures/skips/todos. This summarizes the preparation run, whose separate log is not included in the submission. It does not replace the required final-tag output in `checks/gates-final.txt`.
+**Recorded final-tag run:** [checks/gates-final.txt](checks/gates-final.txt) records a fresh-copy run at `590ae18` (tag `final`), started 2026-12-30, with Node 22.24.0, npm 10.9.9 and PostgreSQL 17.12. All five gate commands exited 0; frontend 20/20 and backend 230/230, with no failures/skips/todos. This is retained historical output, not a rerun for the current build.
+
+**Evidence packaging gap:** the log was added to Git in `b018e42`, after `final`; `git ls-tree -r --name-only final -- checks` lists only `checks/ci-runs.png`. Thus the tag does not contain `checks/gates-final.txt`, and its log predates the later UI/ZIP changes. A current-build submission still needs an agreed submission commit/tag, fresh-copy gate output and ZIP verification. This documentation update does not move the tag or claim those checks passed.
+
+For private ZIP support, use the non-destructive migration command documented in BACKEND.md section 2 when upgrading preserved data. Gate tests prepare their own schema and do not require manual migration/seed.
 
 
 ## 4. Rules file timeline
@@ -82,13 +88,13 @@ The rules moved from `CLAUDE.md` to `AGENT.md` and then [AGENTS.md](AGENTS.md). 
 | 2026-12-29 | `c8573b2`, `AGENT.md` → `AGENTS.md` | Shortened rules, standardized discovery filename, updated commands; explicitly linked role-aware login to `536a5ed` and UTF-8 password limits to `78f5791`. | PA#5 rules review; retrospective links to sections 5.1 and 5.3, not rules claimed to have been added on the incident dates. A dedicated rules-standardization AI-LOG entry is still missing. |
 | 2026-12-29 | `6200748`, `AGENTS.md` | Root formatter install/check/fix commands, scope/exclusions and formatting-only review. | Formatter setup `f7c64f1` and PA#5 formatter AI-LOG entry. |
 
-### AI-log integrity work still required
+### Evidence limitations
 
 `85a3715` rewrote the existing G11 entry, including its Tool and Rejected fields. The appended clarification dated 2026-12-30 in `a1348bf` states that both Codex and Claude were used and that the revision happened before PA#4 submission. The submitted PA#2–PA#4 ZIPs have not been independently compared. This clarification does not erase the rewrite. Several Changed/Rejected fields remain `N/A`; missing human-gate/rules-work entries and unexplained dates remain limitations of the log.
 
 ## 5. Self-review
 
-The three incidents span PA#3 and PA#4; sections 5.2–5.3 were caught by automated tests. Historical failure observations below are recorded in AI-LOG and regression commits; these backend historical failures were not rerun during dossier preparation.
+The three incidents span PA#3 and PA#4; sections 5.2–5.3 were caught by automated tests. Failure observations are recorded in AI-LOG and the named regression commits. The commits exist in the local repository; this documentation review did not rerun the historical failures.
 
 ### 5.1 PA#3 — Login returned an Admin to a Customer-only route
 
@@ -127,16 +133,4 @@ The three incidents span PA#3 and PA#4; sections 5.2–5.3 were caught by automa
 
 ## 7. What we would change
 
-We would set up CI first, before feature work, running the same formatter, lint and test commands used locally with a disposable PostgreSQL service. GradStudio has useful regression commits, but its CI history starts only in PA#5. Starting earlier would catch failures at every milestone and preserve red runs together with their fixing commits.
-
-We would also automate backup/restore checks covering both PostgreSQL metadata and private uploads. Missing GS-1023 preview bytes and the GS-1024 storage diagnosis show why database-only backups cannot restore photos. ZIP replacement retains older private bytes, so a documented retention/cleanup policy is useful future work; no automatic deletion policy is introduced here.
-
-### ZIP-only delivery UI — 2027-01-02 (pending, uncommitted)
-
-Maintainer confirmed old bookings have ZIP uploads and requested removal of delivery links. Admin now offers ZIP upload only; Customer receipt/journey/download requires active archive metadata and never opens a legacy URL. API URL endpoints/fields, fixture data, server checks and storage remain unchanged for compatibility. No new general rules.
-
-Regression in delivery.test.mjs failed before implementation (URL alone incorrectly enabled receipt), then passed. Current checks: 32/32 frontend tests, formatter, lint and production build passed. Edge production fixture verifies no Admin URL mode/input, retained file/note after rejected upload, multipart upload, receipt with the real minimal response shape, exact ZIP download without navigation, 404 retry, hidden legacy URL and 390px layout. Backend suite was not rerun for this frontend change. These checks do not replace final-tag/provider/real-data acceptance; checks/gates-final.txt is preserved. No commit, tag or push performed.
-
-Commit authorization clarification — 2027-01-02: maintainer requested contract → test → code commits. Contract is 5f8b1d3 and regression is 54a2acf; source/build/docs are in the implementation commit containing this note. The pending wording above records the earlier state. These commits split already implemented work; they do not recreate a historical test-first commit sequence. No new general rules, tag or push. The current user request authorizes these commits.
-
-Commit ID clarification — 2027-01-02: implementation/build is cd1edc5, following contract 5f8b1d3 and tests 54a2acf. The preceding note's implementation reference resolves to cd1edc5. Commit-turn 32/32 frontend tests, lint, formatter, build and diff checks passed; no backend rerun.
+We would set up CI first, before feature work, running the same formatter, lint and test commands used locally with a disposable PostgreSQL service. GradStudio has useful regression commits, but CI history starts only in PA#5. Starting earlier would catch failures throughout the milestones and preserve red runs with their fixes; each submission should also verify its tagged build and include reproducible gate output.
