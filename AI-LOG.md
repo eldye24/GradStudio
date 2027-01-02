@@ -696,3 +696,11 @@ Asked for: Changed GradStudio web icon.
 Kept: The template favicon with a small two-color camera SVG; added a descriptive favicon URL version to refresh cached icons; rebuilt tracked client/dist assets.
 Changed: N/A
 Rejected: N/A
+
+## 2027-01-02 — Private ZIP delivery
+
+Tool: Codex
+Asked for: Downloading final photos as ZIP, agreed old links should keep working and old bookings could receive ZIPs.
+Kept: Private ZIP upload/download endpoints, nullable migration 003 and explicit migration CLI, Admin ZIP/link controls, Customer authenticated download with retry, regression tests and production assets. The accepted implementation uses private generated storage paths, a 100 MiB limit, structural ZIP validation and stored SHA-256 checks while supporting legacy delivery URLs.
+Changed: Expanded the contract, which initially listed the ZIP routes without their detailed specifications, to document requests/responses, validation, permissions, migration/storage behavior, errors and binary examples.
+Rejected: N/A 
