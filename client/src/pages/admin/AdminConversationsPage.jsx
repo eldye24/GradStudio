@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Link, NavLink, useParams } from 'react-router-dom';
+import { NavLink, useParams } from 'react-router-dom';
 import { chatButton } from '../../chat/ChatHistory.jsx';
 import {
   conversationsPath,
@@ -26,10 +26,7 @@ export default function AdminConversationsPage() {
   );
   const visible = filterConversations(conversations, search, status);
   const listPanel = (
-    <nav
-      aria-label="Danh sách hội thoại"
-      className={`${panel} p-4 ${conversationId ? 'hidden lg:block' : ''}`}
-    >
+    <nav aria-label="Danh sách hội thoại" className={`${panel} p-4`}>
       <h2 className={heading}>Hội thoại</h2>
       <div className="my-3 grid gap-3" role="search" aria-label="Lọc hội thoại">
         <label className="grid gap-1 text-sm">
@@ -138,18 +135,12 @@ export default function AdminConversationsPage() {
   }, []);
 
   return (
-    <section className="customer-chat mx-auto box-border w-full max-w-7xl space-y-4 px-4 py-6 text-left text-slate-800 [color-scheme:light] sm:px-6 lg:px-8">
+    <section className="customer-chat admin-chat-workspace mx-auto box-border w-full space-y-4 px-4 py-6 text-left text-slate-800 [color-scheme:light] sm:px-6 lg:px-8">
       <h1 className="m-0 text-3xl leading-tight font-bold tracking-tight text-slate-950 sm:text-4xl">
         {conversationId ? 'Chi tiết hội thoại' : 'Danh sách hội thoại'}
       </h1>
       {conversationId ? (
         <>
-          <Link
-            to="/chat"
-            className={`${chatButton} box-border inline-flex items-center no-underline lg:hidden`}
-          >
-            Về danh sách hội thoại
-          </Link>
           <AdminConversationPage
             key={conversationId}
             id={conversationId}

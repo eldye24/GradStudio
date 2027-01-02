@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { apiFetch } from '../../api/apiFetch.js';
 import ChatComposer from '../../chat/ChatComposer.jsx';
 import ChatHistory, { chatButton } from '../../chat/ChatHistory.jsx';
@@ -12,13 +13,21 @@ import AdminBookingForm from './AdminBookingForm.jsx';
 import { LoadState } from './AdminChatField.jsx';
 import AdminScheduleForm from './AdminScheduleForm.jsx';
 import ResourceCalendar from './ResourceCalendar.jsx';
-import { heading, panel, useChatResource, validDate } from './adminChatData.js';
+import {
+  heading,
+  panel,
+  timeRange,
+  useChatResource,
+  validDate,
+} from './adminChatData.js';
+import './conversationWorkspace.css';
 
 const studioDate = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Ho_Chi_Minh',
 });
 const columns = 'conversation-workspace';
 const workspaceTabs = [
+  ['list', 'Hội thoại'],
   ['chat', 'Trò chuyện'],
   ['schedule', 'Lịch & đặt chỗ'],
 ];
@@ -71,6 +80,7 @@ function ConversationWorkspace({
 
   useEffect(() => {
     const viewport = history.current;
+    if (!viewport) return;
     viewport.scrollTop = viewport.scrollHeight;
   }, [lastMessageId, activePanel]);
 
@@ -191,29 +201,37 @@ function ConversationWorkspace({
 
   return (
     <div className={columns}>
-      {listPanel}
+      <div
+        className="conversation-tabs"
+        role="tablist"
+        aria-label="Nội dung hội thoại"
+        onKeyDown={handleTabKey}
+      >
+        {workspaceTabs.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            id={`workspace-tab-${key}`}
+            aria-selected={activePanel === key}
+            aria-controls={`workspace-panel-${key}`}
+            tabIndex={activePanel === key ? 0 : -1}
+            onClick={() => setActivePanel(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div
+        className="conversation-panel conversation-list-panel"
+        id="workspace-panel-list"
+        role="tabpanel"
+        aria-labelledby="workspace-tab-list"
+        hidden={activePanel !== 'list'}
+      >
+        {listPanel}
+      </div>
       <div className="conversation-content">
-        <div
-          className="conversation-tabs"
-          role="tablist"
-          aria-label="Nội dung hội thoại"
-          onKeyDown={handleTabKey}
-        >
-          {workspaceTabs.map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              id={`workspace-tab-${key}`}
-              aria-selected={activePanel === key}
-              aria-controls={`workspace-panel-${key}`}
-              tabIndex={activePanel === key ? 0 : -1}
-              onClick={() => setActivePanel(key)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
         <div
           className="conversation-panel"
           id="workspace-panel-chat"
@@ -269,6 +287,53 @@ function ConversationWorkspace({
           tabIndex={0}
           hidden={activePanel !== 'schedule'}
         >
+          <section
+            className={`${panel} conversation-context space-y-3 p-4`}
+            aria-label="Thông tin tư vấn và lịch liên quan"
+          >
+            <p className="studio-eyebrow">THÔNG TIN ĐANG TƯ VẤN</p>
+            <h2 className={heading}>
+              {inquiry?.packageName ?? 'Chưa chọn gói chụp'}
+            </h2>
+            {inquiry?.serviceType && (
+              <p className="text-sm">{inquiry.serviceType}</p>
+            )}
+            <h3 className="text-sm font-semibold">Lịch đề xuất gần nhất</h3>
+            {proposals.length ? (
+              (() => {
+                const latest = proposals.at(-1);
+                return (
+                  <p className="text-sm">
+                    {latest.shootDate.split('-').reverse().join('/')} ·{' '}
+                    {timeRange(latest.shootSlot)}
+                    <br />
+                    {latest.shootSlot.staffName} · {latest.shootSlot.roomName}
+                    <br />
+                    {latest.status === 'accepted'
+                      ? 'Khách đã đồng ý'
+                      : latest.status === 'pending'
+                        ? 'Chờ khách phản hồi'
+                        : latest.status === 'rejected'
+                          ? 'Khách đã từ chối'
+                          : 'Đã hết hiệu lực'}
+                  </p>
+                );
+              })()
+            ) : (
+              <p className="text-sm text-slate-600">Chưa có lịch đề xuất.</p>
+            )}
+            {conversation.bookingId && (
+              <Link
+                className="booking-view-link"
+                to={
+                  '/admin/bookings/' +
+                  encodeURIComponent(conversation.bookingId)
+                }
+              >
+                Xem lịch {booking?.bookingCode ?? conversation.bookingId} ↗
+              </Link>
+            )}
+          </section>
           <div className="min-w-0 space-y-5">
             <div className={panel}>
               <AdminScheduleForm

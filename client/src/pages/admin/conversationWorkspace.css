@@ -1,0 +1,78 @@
+.studio-workspace .admin-chat-workspace {
+  max-width: 1600px;
+}
+.admin-chat-workspace .conversation-workspace {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.admin-chat-workspace .conversation-content {
+  display: contents;
+}
+.admin-chat-workspace .conversation-tabs {
+  width: 100%;
+  margin: 0;
+}
+.admin-chat-workspace .conversation-tabs button {
+  flex: 1;
+}
+.admin-chat-workspace .conversation-panel {
+  min-width: 0;
+}
+.admin-chat-workspace .conversation-tools {
+  grid-template-columns: minmax(0, 1fr);
+}
+.admin-chat-workspace .conversation-tools > * {
+  min-width: 0;
+}
+.admin-chat-workspace .conversation-history {
+  min-height: 260px;
+  max-height: 52svh;
+}
+.conversation-context h3 {
+  margin-bottom: 6px;
+}
+.conversation-context p {
+  margin: 0;
+  line-height: 1.8;
+}
+.conversation-context .booking-view-link {
+  color: var(--accent);
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+@media (min-width: 1280px) {
+  .admin-chat-workspace .conversation-workspace {
+    grid-template-columns: 240px minmax(0, 1fr) 360px;
+    align-items: start;
+  }
+  .admin-chat-workspace .conversation-tabs {
+    display: none;
+  }
+  .admin-chat-workspace .conversation-panel[hidden] {
+    display: block;
+  }
+  .admin-chat-workspace .conversation-list-panel {
+    grid-column: 1;
+  }
+  .admin-chat-workspace #workspace-panel-chat {
+    grid-column: 2;
+  }
+  .admin-chat-workspace .conversation-tools {
+    grid-column: 3;
+    display: grid;
+    max-height: 78svh;
+    overflow-y: auto;
+    padding-right: 4px;
+    scrollbar-gutter: stable;
+  }
+  .admin-chat-workspace .conversation-list-panel > nav {
+    max-height: 78svh;
+    overflow-y: auto;
+  }
+  .admin-chat-workspace .conversation-tools .sm\:grid-cols-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

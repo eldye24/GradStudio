@@ -562,3 +562,12 @@ Kept: Controlled GET-only API fixtures; no database or conversation mutations.
 Changed: Added checks/ui-chat.js, executable by the browser tool with an existing Playwright page; tests side-by-side geometry, related package/proposal/booking, mobile tabs, retained composer input, keyboard and overflow.
 Rejected: Treating fixture UI checks as real backend evidence.
 Checks: After correcting test harness route matching, check fails at the intended assertion: Desktop must show schedule beside chat. Current implementation hides it. No chat implementation changes yet.
+
+## 2027-01-02 — Admin chat regions
+
+Tool: Codex / Playwright
+Asked for: Simultaneous conversation list, messages/composer and context on wide screens; tabs on mobile.
+Kept: Existing send/propose/create controllers, duplicate-submit locks and mounted forms to preserve drafts.
+Changed: At 1280px+ all three regions appear together; narrower screens use Hội thoại / Trò chuyện / Lịch & đặt chỗ with arrow/Home/End keys. Context includes package, latest proposal status and linked booking. Tools/list scroll independently on wide screens.
+Rejected: New API/dependency, actual chat sends in tests.
+Checks: checks/ui-chat.js now passes all six browser fixture groups after red commit c40537b; ESLint/diff check passed; no API writes. Existing tests/gates not weakened.
