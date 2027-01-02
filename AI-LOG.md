@@ -661,3 +661,12 @@ Kept: Original logs/prompts, user data, initial historical gates-final.txt and A
 Changed: FRONTEND/HARNESS now describe final responsive behavior, browser-check invocation, actual verification and limits; current gate output retained separately. Source is through f3529a6; production build is f703958.
 Rejected: Claiming actual photo permission, successful missing-file reads, rerun backend/provider tests or whole-submission ZIP acceptance.
 Checks: 29/29 frontend tests; format/lint/build/diff passed on Node 22.24.0; production home/chat/booking fixtures and optional real Express read smoke completed. Test/gate diffs reviewed with no skips, weakened expectations or CI disables. Only the pre-existing untracked checks/gates-final.txt is intended to remain outside task commits.
+
+## 2027-01-02 — Red package consultation alignment regression
+
+Tool: Codex / Playwright
+Asked for: Fix misaligned Tư vấn gói này links shown in the user's screenshot and make package comparison more visual.
+Kept: Existing package data, prices, per-package inquiry links and unrelated historical gates-final.txt.
+Changed: Added browser layout regression with three cards and unequal feature counts, desktop/tablet/mobile geometry, hover stability and package destinations.
+Rejected: Equalizing feature content or hard-coding card heights to hide the layout defect.
+Checks: The new regression fails as intended at 1920px: Consultation buttons must align despite different feature counts. No implementation changes before this run.
