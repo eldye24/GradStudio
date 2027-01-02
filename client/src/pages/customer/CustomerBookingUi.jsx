@@ -7,8 +7,9 @@ const statusStyles = {
 export function BookingStatus({ status }) {
   return (
     <span
+      data-status={status}
       className={
-        'inline-flex w-fit rounded-full px-3 py-1 text-sm font-bold ' +
+        'studio-status inline-flex w-fit rounded-full px-3 py-1 text-sm font-bold ' +
         (statusStyles[status] ?? 'bg-slate-100 text-slate-700')
       }
     >

@@ -20,6 +20,8 @@ export default function CustomerChatPage() {
   const { token } = useAuth();
   const [list, setList] = useState({ status: 'loading', conversations: [] });
   const [selectedId, setSelectedId] = useState(null);
+  const [showConversations, setShowConversations] = useState(false);
+  const threadHeading = useRef(null);
   const [details, setDetails] = useState({});
   const [detailAttempt, setDetailAttempt] = useState(0);
   const [sending, setSending] = useState(false);
@@ -27,6 +29,13 @@ export default function CustomerChatPage() {
   const [responseError, setResponseError] = useState(null);
   const actionInFlight = useRef(false);
   const detail = details[selectedId];
+  const historyViewport = useRef(null);
+  const lastMessageId = detail?.messages?.at(-1)?.id;
+
+  useEffect(() => {
+    const viewport = historyViewport.current;
+    if (viewport) viewport.scrollTop = viewport.scrollHeight;
+  }, [lastMessageId, selectedId, showConversations]);
   const needsDetail = Boolean(selectedId && !detail?.loaded);
   const selected =
     detail?.conversation ??
@@ -245,8 +254,27 @@ export default function CustomerChatPage() {
         </div>
       )}
       {ready && (
-        <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)] lg:gap-6">
-          <aside className={`${panel} p-4`} aria-labelledby="chat-list-heading">
+        <div
+          className="customer-chat-workspace grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)] lg:gap-6"
+          data-view={showConversations ? 'list' : 'thread'}
+        >
+          <button
+            type="button"
+            className={`${chatButton} conversation-switch`}
+            aria-expanded={showConversations}
+            aria-controls="customer-conversation-list"
+            disabled={busy}
+            onClick={() => setShowConversations((value) => !value)}
+          >
+            {showConversations
+              ? '← Về cuộc trò chuyện'
+              : `☰ Hội thoại (${list.conversations.length})`}
+          </button>
+          <aside
+            id="customer-conversation-list"
+            className={`${panel} conversation-list p-4`}
+            aria-labelledby="chat-list-heading"
+          >
             <h2
               id="chat-list-heading"
               className="mt-0 mb-3 text-lg font-semibold text-slate-950"
@@ -264,7 +292,13 @@ export default function CustomerChatPage() {
                     aria-pressed={item.id === selectedId}
                     disabled={busy}
                     className={`${chatButton} grid w-full gap-1 text-left [overflow-wrap:anywhere] aria-pressed:border-indigo-600 aria-pressed:bg-indigo-50`}
-                    onClick={() => selectConversation(item.id)}
+                    onClick={() => {
+                      selectConversation(item.id);
+                      setShowConversations(false);
+                      requestAnimationFrame(() =>
+                        threadHeading.current?.focus(),
+                      );
+                    }}
                   >
                     <span>
                       {item.inquiry?.packageName || 'Tư vấn chụp ảnh'}
@@ -283,10 +317,14 @@ export default function CustomerChatPage() {
               ))}
             </ul>
           </aside>
-          <div className={panel}>
+          <div className={`${panel} customer-chat-thread`}>
             <header className="flex flex-wrap items-center justify-between gap-2 border-0 border-b border-solid border-slate-200 p-4 sm:p-5">
               <div className="min-w-0 [overflow-wrap:anywhere]">
-                <h2 className="m-0 text-lg font-semibold text-slate-950">
+                <h2
+                  ref={threadHeading}
+                  tabIndex={-1}
+                  className="m-0 text-lg font-semibold text-slate-950"
+                >
                   {selected?.inquiry?.packageName || 'Lịch sử trò chuyện'}
                 </h2>
                 {selected && (
@@ -309,15 +347,23 @@ export default function CustomerChatPage() {
                 </button>
               )}
             </header>
-            <ChatHistory
-              detail={detail}
-              loading={needsDetail && !detail?.error}
-              error={detail?.error}
-              refresh={() => refresh()}
-              respond={respond}
-              busy={busy || needsDetail}
-              responseError={responseError}
-            />
+            <div
+              ref={historyViewport}
+              className="customer-message-history"
+              role="region"
+              aria-label="Tin nhắn hội thoại"
+              tabIndex={0}
+            >
+              <ChatHistory
+                detail={detail}
+                loading={needsDetail && !detail?.error}
+                error={detail?.error}
+                refresh={() => refresh()}
+                respond={respond}
+                busy={busy || needsDetail}
+                responseError={responseError}
+              />
+            </div>
             <ChatComposer
               send={send}
               busy={sending}

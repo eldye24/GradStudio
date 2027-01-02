@@ -82,3 +82,71 @@
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
+
+.booking-payment > dl > div:nth-child(3) {
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.booking-payment > dl > div:nth-child(3) dd {
+  font-size: 22px;
+  letter-spacing: -0.6px;
+}
+.payment-value {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.payment-value small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.booking-next-step {
+  display: grid;
+  gap: 12px;
+  margin-top: 4px;
+  padding: 20px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+}
+.booking-next-step > p:not(.studio-eyebrow) {
+  font-size: 13px;
+  color: var(--muted);
+}
+.booking-next-step .booking-button {
+  width: 100%;
+}
+.reminder-details {
+  margin-block: 4px 14px;
+  font-size: 14px;
+}
+.reminder-details summary {
+  display: list-item;
+  padding-block: 10px;
+  min-height: 44px;
+  color: var(--accent);
+  cursor: pointer;
+  font-weight: 600;
+}
+.reminder-details p {
+  margin-block: 8px;
+  color: var(--muted);
+}
+.booking-schedule ol {
+  counter-reset: schedule-step;
+}
+.booking-schedule li {
+  position: relative;
+  padding-left: 48px;
+  counter-increment: schedule-step;
+}
+.booking-schedule li::before {
+  content: counter(schedule-step, decimal-leading-zero);
+  position: absolute;
+  top: 16px;
+  left: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}

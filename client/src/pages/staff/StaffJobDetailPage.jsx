@@ -70,7 +70,9 @@ function StaffJob({ initialTask, token, onAccessLost, onRefresh }) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1>{task.taskTitle}</h1>
-        <p className="staff-status">{task.status}</p>
+        <p className="staff-status studio-status" data-status={task.status}>
+          {task.status}
+        </p>
       </div>
       <div className="grid items-start gap-4 md:grid-cols-2">
         <section

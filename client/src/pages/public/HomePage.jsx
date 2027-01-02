@@ -4,6 +4,7 @@ import { apiFetch } from '../../api/apiFetch.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { linksByRole } from '../../layouts/roleLinks.js';
 import StudioBrand from '../../components/StudioBrand.jsx';
+import StudioNavigation from '../../components/StudioNavigation.jsx';
 import './home.css';
 
 const shell = 'home-shell';
@@ -410,42 +411,46 @@ export default function HomePage() {
           className={`${shell} flex flex-wrap items-center justify-between gap-x-6 py-2 sm:py-4`}
         >
           <StudioBrand />
-          <nav
-            aria-label="Điều hướng chính"
-            className="flex flex-wrap items-center gap-x-4 text-sm sm:gap-x-6"
-          >
-            <a href="#services" className={navLink}>
-              Dịch vụ
-            </a>
-            <a href="#gallery" className={navLink}>
-              Ảnh mẫu
-            </a>
-            <a href="#reviews" className={navLink}>
-              Đánh giá
-            </a>
-            {accountLinks.map(([path, label]) => (
-              <Link key={path} to={path} className={navLink}>
-                {label}
-              </Link>
-            ))}
-            {user && (
-              <div className="flex flex-wrap items-center gap-x-3">
-                <span className="font-medium text-slate-600">{user.name}</span>
-                <button
-                  type="button"
-                  onClick={logout}
-                  className={`${secondary} cursor-pointer`}
-                >
-                  Đăng xuất
-                </button>
-              </div>
-            )}
-            {!loading && !user && (
-              <Link to="/login" className={navLink}>
-                Đăng nhập
-              </Link>
-            )}
-          </nav>
+          <StudioNavigation>
+            <nav
+              aria-label="Điều hướng chính"
+              className="flex flex-wrap items-center gap-x-4 text-sm sm:gap-x-6"
+            >
+              <a href="#services" className={navLink}>
+                Dịch vụ
+              </a>
+              <a href="#gallery" className={navLink}>
+                Ảnh mẫu
+              </a>
+              <a href="#reviews" className={navLink}>
+                Đánh giá
+              </a>
+              {accountLinks.map(([path, label]) => (
+                <Link key={path} to={path} className={navLink}>
+                  {label}
+                </Link>
+              ))}
+              {user && (
+                <div className="flex flex-wrap items-center gap-x-3">
+                  <span className="font-medium text-slate-600">
+                    {user.name}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={logout}
+                    className={`${secondary} cursor-pointer`}
+                  >
+                    Đăng xuất
+                  </button>
+                </div>
+              )}
+              {!loading && !user && (
+                <Link to="/login" className={navLink}>
+                  Đăng nhập
+                </Link>
+              )}
+            </nav>
+          </StudioNavigation>
         </div>
       </header>
 

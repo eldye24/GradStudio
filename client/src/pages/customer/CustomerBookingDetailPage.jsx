@@ -43,8 +43,11 @@ function BookingReminders({ bookingId }) {
                   ? 'Lịch hiện hành'
                   : 'Lịch sử — lịch cũ đã ngừng hiệu lực'}
               </p>
-              <p>{reminder.subject}</p>
-              <p>{reminder.content}</p>
+              <details className="reminder-details">
+                <summary>Nội dung nhắc lịch</summary>
+                <p>{reminder.subject}</p>
+                <p>{reminder.content}</p>
+              </details>
               <dl className="m-0 grid gap-2">
                 <BookingField label="Dự kiến gửi">
                   <time dateTime={reminder.scheduledSendAt}>
@@ -85,7 +88,7 @@ function BookingDetails({ booking }) {
   return (
     <div className="grid min-w-0 gap-4 lg:grid-cols-[3fr_2fr]">
       <section
-        className="booking-card grid content-start gap-4"
+        className="booking-card booking-schedule grid content-start gap-4"
         aria-labelledby="booking-schedule"
       >
         <h2 id="booking-schedule">Lịch đã thống nhất</h2>
@@ -114,21 +117,31 @@ function BookingDetails({ booking }) {
         </ol>
       </section>
       <section
-        className="booking-card grid content-start gap-4"
+        className="booking-card booking-payment grid content-start gap-4"
         aria-labelledby="booking-info"
       >
         <h2 id="booking-info">Thông tin đặt lịch</h2>
         <dl className="m-0 grid gap-3">
           <BookingField label="Gói">{booking.packageName}</BookingField>
           <BookingField label="Loại chụp">{booking.serviceType}</BookingField>
-          <BookingField label="Giá gói">
+          <BookingField label="Tổng tiền">
             {formatAmount(payment.totalAmount)}
           </BookingField>
           <BookingField label={`Cọc ${payment.depositPercent}%`}>
-            {formatAmount(payment.depositAmount)}
+            <span className="payment-value">
+              {formatAmount(payment.depositAmount)}
+              <small>
+                {payment.depositPaid ? 'Đã thanh toán' : 'Chưa thanh toán'}
+              </small>
+            </span>
           </BookingField>
           <BookingField label={`Còn lại ${100 - payment.depositPercent}%`}>
-            {formatAmount(payment.remainingAmount)}
+            <span className="payment-value">
+              {formatAmount(payment.remainingAmount)}
+              <small>
+                {payment.remainingPaid ? 'Đã thanh toán' : 'Chưa thanh toán'}
+              </small>
+            </span>
           </BookingField>
         </dl>
         {payment.lastPaymentError && (
@@ -146,17 +159,22 @@ function BookingDetails({ booking }) {
           </p>
         )}
         {booking.status === awaitingDeposit && !payment.depositPaid && (
-          <BookingCheckout bookingId={booking.id} phase="deposit">
-            Thanh toán cọc {payment.depositPercent}%
-          </BookingCheckout>
+          <div className="booking-next-step">
+            <p className="studio-eyebrow">Bước tiếp theo</p>
+            <p>Thanh toán cọc để studio xác nhận lịch chụp.</p>
+            <BookingCheckout bookingId={booking.id} phase="deposit">
+              Thanh toán cọc {payment.depositPercent}%
+            </BookingCheckout>
+          </div>
         )}
         {['Đã đặt lịch', 'Hoàn thành'].includes(booking.status) && (
-          <Link
-            className="booking-button booking-button-secondary"
-            to={galleryPath(booking.id)}
-          >
-            Xem thư viện ảnh
-          </Link>
+          <div className="booking-next-step">
+            <p className="studio-eyebrow">Thư viện của bạn</p>
+            <p>Xem ảnh và theo dõi tiến trình giao ảnh tại thư viện.</p>
+            <Link className="booking-button" to={galleryPath(booking.id)}>
+              Xem thư viện ảnh
+            </Link>
+          </div>
         )}
       </section>
     </div>
