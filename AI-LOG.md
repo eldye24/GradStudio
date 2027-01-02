@@ -517,3 +517,12 @@ Asked for: Record the reason for the G11 log revision in 85a3715.
 Kept: The earlier entries remain unchanged by this clarification.
 Changed: During PA#4, before submission, I changed Tool from Codex to Claude for consistency with preceding entries and Rejected to N/A because switching tools produced different outputs. Both tools were used.
 Rejected: N/A
+
+## 2027-01-02 — Admin booking list completion
+
+Tool: Codex
+Asked for: Audit and complete all five UI improvements, split into small commits.
+Kept: Existing responsive table/cards and weekly calendar from 43ba05a, API contracts and filters.
+Changed: d68f4f2 adds seven explicit desktop columns and toggleable waiting/confirmed shortcuts inside the toolbar. Related spacing and the in-scope detail draft are pending separate commits.
+Rejected: Extra dependencies, schema/seed/payment changes and claiming the older gates-final.txt as a current run.
+Checks: booking-list.test.mjs 2/2 passed; git diff --check passed. Browser and final frontend gates pending. The first documentation append command failed before writing; this entry records the actual commit.

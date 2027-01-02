@@ -61,11 +61,40 @@
 .booking-table tbody th {
   font-weight: 600;
 }
-.booking-table :is(th, td) > span {
+.booking-table .booking-cell-secondary {
   display: block;
   margin-top: 5px;
   font-size: 13px;
   color: var(--muted);
+}
+.booking-overview .list-toolbar {
+  gap: 12px;
+  padding: 16px;
+}
+.booking-overview .list-toolbar label {
+  flex: 1 1 140px;
+}
+.booking-overview .list-toolbar label:first-child {
+  flex: 2 1 180px;
+}
+.booking-overview .booking-quick-filters {
+  gap: 6px;
+}
+.booking-overview .booking-quick-filters button {
+  padding-inline: 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.booking-table :is(th, td) {
+  padding: 12px 10px;
+}
+.booking-table .studio-status {
+  white-space: nowrap;
+}
+.booking-table tbody th a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 .booking-table tbody tr:last-child > * {
   border-bottom: 0;

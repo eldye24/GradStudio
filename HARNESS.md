@@ -129,3 +129,9 @@ The three incidents span PA#3 and PA#4; sections 5.2–5.3 were caught by automa
 ## 7. What we would change
 
 We would set up CI first, before feature work, running the same formatter, lint and test commands used locally with a disposable PostgreSQL service. GradStudio has useful regression commits, but its CI history starts only in PA#5. Starting earlier would catch failures at every milestone and preserve red runs together with their fixing commits.
+
+## 8. UI completion — 2027-01-02
+
+Maintainer requested all five UI improvements and small commits in the current chat. No new general rules, dependencies or API contracts are required. Existing contract 02/05 fields suffice; server remains authoritative for prerequisites and payments. Original rubric/assignment documents and final submission ZIP are not present in this workspace, so no new whole-submission acceptance is claimed.
+
+Initial audit: 43ba05a/a611308 already implement responsive booking table/cards, week navigation and filter tests; the detail sidebar draft was initially uncommitted. d68f4f2 separates the seven table columns and places quick filters in the toolbar. Remaining work and current verification are pending; the existing untracked checks/gates-final.txt is historical and is preserved outside these commits.

@@ -220,3 +220,11 @@ Kiểm tra Node 22: 20/20 frontend tests, lint và build đạt. Test tự độ
 
 
 Nam cũng đã thử trọn quy trình trên cùng booking, gồm upload ảnh, trả 70% và nhận ảnh. Chi tiết ở BACKEND.md C15.
+
+## Cải thiện giao diện — 2027-01-02
+
+Rà soát ban đầu: bảng/thẻ và lịch tuần đã có (43ba05a); chi tiết Admin có bản nháp hai cột chưa commit; hướng dẫn khách mới là văn bản; chat đang dùng hai tab; trang chủ thiếu FAQ và thông số gói đồng nhất. Triển khai trong các commit nhỏ theo yêu cầu hiện tại của maintainer.
+
+Danh sách Admin dùng bảy cột: mã lịch, khách hàng, ngày/giờ, gói, trạng thái, thanh toán, chi tiết; mobile dùng thẻ. Bộ lọc cùng hàng trên desktop, tự xuống hàng khi thiếu chỗ; Chờ cọc / Đã đặt lịch bấm lại để bỏ lọc. Hai chế độ dùng chung bộ lọc. Giờ lịch theo Asia/Ho_Chi_Minh; lịch chờ cọc chưa giữ tài nguyên.
+
+Không cần đổi API: contract 02 cung cấp thời lượng/số ảnh; contract 05 cung cấp photographyCompleted, editingCompleted, selectedPhotoIds và paymentSummary cho tiến trình. Bản rubric gốc/ZIP không có trong workspace hiện tại; brief.md là tập prompt PA#4, HARNESS.md là hồ sơ PA#5. Đây là đợt hoàn thiện UI, chưa phải nghiệm thu lại toàn bộ bài nộp/ZIP.
