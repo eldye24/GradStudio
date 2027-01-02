@@ -526,3 +526,12 @@ Kept: Existing responsive table/cards and weekly calendar from 43ba05a, API cont
 Changed: d68f4f2 adds seven explicit desktop columns and toggleable waiting/confirmed shortcuts inside the toolbar. Related spacing and the in-scope detail draft are pending separate commits.
 Rejected: Extra dependencies, schema/seed/payment changes and claiming the older gates-final.txt as a current run.
 Checks: booking-list.test.mjs 2/2 passed; git diff --check passed. Browser and final frontend gates pending. The first documentation append command failed before writing; this entry records the actual commit.
+
+## 2027-01-02 — Red journey regression
+
+Tool: Codex
+Asked for: Server-driven customer next action and Admin detail progression.
+Kept: Contract 05 and existing guidance tests unchanged.
+Changed: Added booking-journey.test.mjs covering held deposits, cancellation, completion, photography prerequisites, selection/payment locks, editing and receipt.
+Rejected: Deriving photography completion from dates or preview presence.
+Checks: New test failed as intended because bookingJourney/adminBookingAction exports do not exist yet. No implementation added before this run. Test committed separately; initial detail draft remains separate.
