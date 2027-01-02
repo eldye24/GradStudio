@@ -57,6 +57,14 @@ test('held deposits and cancellation never offer another deposit or advance the 
   assert.equal(bookingJourney(held).id, 'held');
   assert.equal(bookingJourney(held).action.type, 'chat');
   assert.equal(
+    bookingJourney(held).steps.find((s) => s.id === 'deposit').state,
+    'done',
+  );
+  assert.equal(
+    bookingJourney(held).steps.find((s) => s.id === 'schedule').state,
+    'current',
+  );
+  assert.equal(
     bookingJourney(held).steps.find((s) => s.id === 'shoot').state,
     'upcoming',
   );

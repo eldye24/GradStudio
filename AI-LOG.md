@@ -607,3 +607,12 @@ Kept: Real API data unchanged; production preview on 4187 and existing dev/API l
 Changed: Extended chat regression for a text-only conversation with a linked booking; parameterized browser checks to use the currently open local origin so they can run on production preview.
 Rejected: Treating current GS-1023 preview 404s as a reason to reseed preserved data.
 Checks: Production fixture regression fails as intended when inquiry is null: Existing text-only consultation must use linked booking package. Real API reads confirmed four bookings and three chat regions; two GS-1023 preview routes return NOT_FOUND, an existing data/storage limitation. New fallback not implemented yet.
+
+## 2027-01-02 — Red held-deposit progress regression
+
+Tool: Codex
+Asked for: Server-derived, understandable booking progress.
+Kept: Existing held-deposit action and no-repeat-payment guard.
+Changed: Added assertions that a server-recorded held deposit is shown as paid while scheduling is the current issue.
+Rejected: Showing an already received deposit as the outstanding milestone.
+Checks: Node 22 regression observed current !== done on deposit milestone (2/3 tests passed). Progress implementation not yet changed. Text-only chat fallback and Admin copy changes are pending separately.
