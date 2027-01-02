@@ -571,3 +571,12 @@ Kept: Existing send/propose/create controllers, duplicate-submit locks and mount
 Changed: At 1280px+ all three regions appear together; narrower screens use Hội thoại / Trò chuyện / Lịch & đặt chỗ with arrow/Home/End keys. Context includes package, latest proposal status and linked booking. Tools/list scroll independently on wide screens.
 Rejected: New API/dependency, actual chat sends in tests.
 Checks: checks/ui-chat.js now passes all six browser fixture groups after red commit c40537b; ESLint/diff check passed; no API writes. Existing tests/gates not weakened.
+
+## 2027-01-02 — Red homepage regression
+
+Tool: Codex / Playwright
+Asked for: Comparable package metrics, hero portfolio and policy FAQ.
+Kept: Current public catalog schema and approved-contract policy facts.
+Changed: Added checks/ui-home.js with two distinct package fixtures, per-package inquiry destinations, supplied portfolio switching, three FAQs and mobile width.
+Rejected: Fetching or inventing licensed photography; tests use local fixture SVG and make no API mutations.
+Checks: Browser regression fails at intended missing server duration display. Home implementation unchanged before this check.
