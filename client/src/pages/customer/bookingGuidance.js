@@ -123,13 +123,19 @@ export function bookingJourney(booking) {
       id: key,
       label,
       state:
-        step < 0
-          ? 'upcoming'
-          : index < step
+        id === 'held'
+          ? key === 'deposit'
             ? 'done'
-            : index === step
+            : key === 'schedule'
               ? 'current'
-              : 'upcoming',
+              : 'upcoming'
+          : step < 0
+            ? 'upcoming'
+            : index < step
+              ? 'done'
+              : index === step
+                ? 'current'
+                : 'upcoming',
     })),
   };
 }
@@ -155,6 +161,42 @@ export function adminBookingAction(booking) {
       label: 'Nhắc khách nhận ảnh',
       description:
         'Link giao ảnh đã lưu. Khách cần xác nhận nhận ảnh trong thư viện.',
+    };
+  const followUp = {
+    deposit: [
+      'Nhắc khách thanh toán cọc',
+      'Lịch đang chờ cọc 30%. Trao đổi với khách để hoàn tất bước xác nhận.',
+    ],
+    shoot: [
+      'Trao đổi trước buổi chụp',
+      'Lịch đã xác nhận. Kiểm tra nhân sự và trao đổi thông tin chuẩn bị với khách.',
+    ],
+    previews: [
+      'Theo dõi ảnh xem trước',
+      'Buổi chụp đã hoàn thành. Ảnh xem trước chưa được đăng để khách lựa chọn.',
+    ],
+    select: [
+      'Nhắc khách chọn ảnh',
+      'Ảnh xem trước đã có. Khách cần chọn và lưu ảnh muốn chỉnh sửa trong thư viện.',
+    ],
+    'final-payment': [
+      'Nhắc thanh toán phần còn lại',
+      'Khách đã lưu ảnh được chọn và đủ điều kiện thanh toán phần 70% còn lại.',
+    ],
+    editing: [
+      'Theo dõi tiến trình chỉnh ảnh',
+      'Khách đã thanh toán đủ. Công việc chỉnh ảnh cần hoàn thành trước khi giao link.',
+    ],
+    complete: [
+      'Xem lại hội thoại',
+      'Khách đã xác nhận nhận ảnh; lịch chụp đã hoàn thành.',
+    ],
+  }[journey.id];
+  if (followUp)
+    return {
+      type: 'conversation',
+      label: followUp[0],
+      description: followUp[1],
     };
   return {
     type: 'conversation',

@@ -616,3 +616,12 @@ Kept: Existing held-deposit action and no-repeat-payment guard.
 Changed: Added assertions that a server-recorded held deposit is shown as paid while scheduling is the current issue.
 Rejected: Showing an already received deposit as the outstanding milestone.
 Checks: Node 22 regression observed current !== done on deposit milestone (2/3 tests passed). Progress implementation not yet changed. Text-only chat fallback and Admin copy changes are pending separately.
+
+## 2027-01-02 — Finish context and held-deposit copy
+
+Tool: Codex / Playwright
+Asked for: Complete findings from production review.
+Kept: API contracts and payment evidence as the authority.
+Changed: Text-only chat context falls back to its linked booking package/service; Admin next-step copy addresses the operator; held deposits show Cọc done and Chốt lịch current.
+Rejected: Claiming a held deposit is still unpaid or asking Admin to perform the customer's selection.
+Checks: Journey 3/3 and lint pass on Node 22.24.0; production build succeeds. Chat and booking browser fixture suites pass. The fallback browser check now waits for its separately loaded booking heading before asserting content; the original missing-fallback expectation is retained. Test reds are 02aa376 and f6d2a92.

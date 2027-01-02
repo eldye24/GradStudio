@@ -40,6 +40,7 @@ async (page) => {
     conversation.inquiry = null;
     await page.reload();
     await tools.getByRole('link', {name:/GS-UI/}).waitFor();
+    await tools.getByRole('heading', {name:'Gói kiểm thử',exact:true}).waitFor({timeout:5000});
     assert((await tools.innerText()).includes('Gói kiểm thử'), 'Existing text-only consultation must use linked booking package');
     await page.setViewportSize({ width: 390, height: 844 });
     const listTab = page.getByRole('tab', {name:'Hội thoại',exact:true});

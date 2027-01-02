@@ -293,10 +293,14 @@ function ConversationWorkspace({
           >
             <p className="studio-eyebrow">THÔNG TIN ĐANG TƯ VẤN</p>
             <h2 className={heading}>
-              {inquiry?.packageName ?? 'Chưa chọn gói chụp'}
+              {inquiry?.packageName ??
+                booking?.packageName ??
+                'Chưa chọn gói chụp'}
             </h2>
-            {inquiry?.serviceType && (
-              <p className="text-sm">{inquiry.serviceType}</p>
+            {(inquiry?.serviceType ?? booking?.serviceType) && (
+              <p className="text-sm">
+                {inquiry?.serviceType ?? booking?.serviceType}
+              </p>
             )}
             <h3 className="text-sm font-semibold">Lịch đề xuất gần nhất</h3>
             {proposals.length ? (
