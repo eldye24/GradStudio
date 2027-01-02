@@ -553,3 +553,12 @@ Kept: Initial in-scope uncommitted layout draft, reschedule/cancel guards, payme
 Changed: Main column now shows assigned retoucher, server-driven progress, protected lazy preview gallery/selection markers and delivery. Sidebar shows current booking/payment status, one contextual primary action and separate management controls. Mobile stacks columns.
 Rejected: Making payment or task changes from UI guesses; initial checks/gates-final.txt remains untouched.
 Checks: Journey and private-preview tests 7/7 passed; ESLint and diff check passed; test diffs reviewed unchanged. Browser verification pending.
+
+## 2027-01-02 — Red chat layout regression
+
+Tool: Codex / Playwright
+Asked for: Three simultaneous Admin chat regions on wide screens and three mobile tabs.
+Kept: Controlled GET-only API fixtures; no database or conversation mutations.
+Changed: Added checks/ui-chat.js, executable by the browser tool with an existing Playwright page; tests side-by-side geometry, related package/proposal/booking, mobile tabs, retained composer input, keyboard and overflow.
+Rejected: Treating fixture UI checks as real backend evidence.
+Checks: After correcting test harness route matching, check fails at the intended assertion: Desktop must show schedule beside chat. Current implementation hides it. No chat implementation changes yet.
