@@ -110,7 +110,14 @@ export async function verifyArchiveDelivery(page, origin, zip) {
     }
     if (path === endpoint + '/confirm-delivery') {
       booking = { ...booking, status: 'Hoàn thành' };
-      return json({ booking, conversationStatus: 'Hoàn thành' });
+      return json({
+        booking: {
+          id: booking.id,
+          status: booking.status,
+          finalFileUrl: booking.finalFileUrl,
+        },
+        conversationStatus: 'Hoàn thành',
+      });
     }
     if (path === endpoint) return json({ booking });
     return json({ bookings: [], reminders: [] });
@@ -136,6 +143,15 @@ export async function verifyArchiveDelivery(page, origin, zip) {
   try {
     await session('Admin');
     await page.goto(origin + '/admin/bookings/GS-ZIP');
+    await page.getByLabel('File ZIP ảnh hoàn thiện', { exact: true }).waitFor();
+    assert(
+      (await page.getByText('Dùng đường link', { exact: true }).count()) === 0,
+      'Admin must not offer URL mode',
+    );
+    assert(
+      (await page.locator('input[name=finalFileUrl]').count()) === 0,
+      'Admin must not accept a delivery URL',
+    );
     await page
       .getByLabel('File ZIP ảnh hoàn thiện', { exact: true })
       .setInputFiles({
@@ -221,8 +237,14 @@ export async function verifyArchiveDelivery(page, origin, zip) {
     assert(
       (await page
         .getByRole('link', { name: 'Mở file ảnh', exact: true })
-        .getAttribute('href')) === 'https://example.test/legacy-album',
-      'Legacy URL not preserved',
+        .count()) === 0,
+      'URL fallback must not be displayed',
+    );
+    assert(
+      (await page
+        .getByRole('button', { name: 'Tải ảnh ZIP', exact: true })
+        .count()) === 0,
+      'URL-only booking must not offer a ZIP',
     );
     await page.setViewportSize({ width: 390, height: 844 });
     assert(
@@ -241,7 +263,7 @@ export async function verifyArchiveDelivery(page, origin, zip) {
         'exact ZIP browser download',
         'no navigation',
         'retry after 404',
-        'legacy link',
+        'no URL mode or URL fallback',
         '390px layout',
       ],
     };

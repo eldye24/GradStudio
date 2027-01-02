@@ -89,7 +89,7 @@ test('payment, editing and delivery have distinct next actions until receipt is 
   const edited = { ...paid, editingCompleted: true };
   assert.equal(bookingJourney(edited).id, 'delivery-pending');
   assert.equal(adminBookingAction(edited).type, 'delivery');
-  const ready = { ...edited, finalFileUrl: '/assets/deliveries/photos.zip' };
+  const ready = { ...edited, finalArchive: { filename: 'photos.zip' } };
   assert.equal(bookingJourney(ready).id, 'receive');
   assert.equal(bookingJourney(ready).action.label, 'Nhận ảnh');
   const done = bookingJourney({ ...ready, status: 'Hoàn thành' });

@@ -9,10 +9,28 @@ const endpoint = '/api/bookings/GS-1025';
 const confirmed = {
   id: 'GS-1025',
   status: 'Đã đặt lịch',
-  finalFileUrl: '/assets/deliveries/gs-1025-final.zip',
+  finalFileUrl: endpoint + '/final-delivery/archive',
+  finalArchive: {
+    filename: 'album.zip',
+    downloadUrl: endpoint + '/final-delivery/archive',
+  },
   paymentSummary: { remainingPaid: true },
 };
 const completed = { ...confirmed, status: 'Hoàn thành' };
+
+test('ZIP-only receipt requires an uploaded archive, not a delivery URL', () => {
+  assert.equal(
+    canConfirmDelivery({ ...confirmed, finalArchive: undefined }),
+    false,
+  );
+  assert.equal(
+    canConfirmDelivery({
+      ...confirmed,
+      finalArchive: { filename: 'album.zip' },
+    }),
+    true,
+  );
+});
 const post = ['POST', endpoint + '/confirm-delivery'];
 const read = ['GET', endpoint];
 const apiError = (status, code) =>
